@@ -1,0 +1,827 @@
+:root {
+  --ink: #233044;
+  --soft: #5b6b82;
+  --sun: #f59e0b;
+  --green: #22c55e;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100%;
+  background: linear-gradient(180deg, #dff1ff 0%, #fef9e8 100%);
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  user-select: none;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.app-3d {
+  max-width: 1280px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 6px 10px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: nowrap;
+  min-height: 48px;
+  padding: 6px 11px;
+  background: rgba(255, 255, 255, 0.95);
+  border: 1.5px solid #fde68a;
+  border-radius: 14px;
+  box-shadow: 0 4px 14px rgba(245, 158, 11, 0.12);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+}
+
+.brand > div {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.sun-ico { font-size: 22px; flex-shrink: 0; }
+
+.brand h1 {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 900;
+  color: #b45309;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.tag-3d {
+  background: linear-gradient(135deg, #f59e0b, #ea580c);
+  color: #fff;
+  font-size: 10.5px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.sub {
+  font-size: 11.5px;
+  color: var(--soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.top-btns {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: nowrap;
+  flex: 0 0 auto;
+}
+
+/* 顶栏实时物理遥测胶囊（固定稳态宽度，切关绝不抖动排版！） */
+.temp-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 184px;
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  border: 1.5px solid #cbd5e1;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: #334155;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex-shrink: 0;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.temp-pill.warm {
+  background: #fef3c7;
+  border-color: #f59e0b;
+  color: #92400e;
+}
+
+.temp-pill.hot {
+  background: #ffedd5;
+  border-color: #f97316;
+  color: #c2410c;
+}
+
+.temp-pill.blazing {
+  background: #fee2e2;
+  border-color: #ef4444;
+  color: #b91c1c;
+}
+
+.temp-pill.cool {
+  background: #e0f2fe;
+  border-color: #38bdf8;
+  color: #0369a1;
+}
+
+.temp-pill.good {
+  background: #dcfce7;
+  border-color: #22c55e;
+  color: #15803d;
+}
+
+.temp-goal {
+  font-size: 11px;
+  opacity: 0.8;
+}
+
+.pill-btn, .icon-btn {
+  border: 1.5px solid #e2e8f0;
+  background: #ffffff;
+  color: var(--ink);
+  border-radius: 10px;
+  height: 30px;
+  padding: 0 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.pill-btn {
+  min-width: 98px;
+  text-align: center;
+}
+
+.ghost-hide {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+.icon-btn {
+  width: 30px;
+  padding: 0;
+}
+
+.pill-btn.active {
+  background: #e0f2fe;
+  border-color: #38bdf8;
+  color: #0369a1;
+}
+
+.pill-btn:hover, .icon-btn:hover {
+  background: #fef3c7;
+}
+
+/* 三态视角切换胶囊组：自由视角 | 本关全局(2D感) | 全屋全景 */
+.view-switch {
+  display: inline-flex;
+  align-items: center;
+  background: #f1f5f9;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.vsw-btn {
+  border: none;
+  background: transparent;
+  color: #475569;
+  border-radius: 7px;
+  height: 26px;
+  padding: 0 8px;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.12s ease;
+}
+
+.vsw-btn:hover {
+  background: #e2e8f0;
+}
+
+.vsw-btn.active {
+  background: #0284c7;
+  color: #ffffff;
+  box-shadow: 0 1px 4px rgba(2, 132, 199, 0.35);
+}
+
+/* 第 5 关镜外真实光学模糊层（用径向蒙版在 3D 镜片圆框处精准挖孔，仅镜内清晰、镜外永保模糊！） */
+.s5-blur-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  backdrop-filter: blur(8.5px);
+  -webkit-backdrop-filter: blur(8.5px);
+  background: rgba(255, 252, 245, 0.04);
+}
+
+/* 8 关自适应导航条（1–6 光学篇 · 7–8 电磁/声学进阶篇） */
+.stage-tabs {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.stage-tab {
+  border: 1.5px solid #e2e8f0;
+  background: rgba(255, 255, 255, 0.88);
+  color: #475569;
+  border-radius: 9px;
+  padding: 6px 4px;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: all 0.12s ease;
+}
+
+.stage-tab.tab-hard {
+  border-color: #bae6fd;
+  background: rgba(240, 249, 255, 0.94);
+  color: #0369a1;
+}
+
+.stage-tab:hover {
+  background: #fffbeb;
+  border-color: #fcd34d;
+}
+
+.stage-tab.tab-hard:hover {
+  background: #e0f2fe;
+  border-color: #38bdf8;
+}
+
+.stage-tab.active {
+  background: #f59e0b;
+  color: #ffffff;
+  border-color: #d97706;
+  box-shadow: 0 3px 10px rgba(245, 158, 11, 0.28);
+}
+
+.stage-tab.tab-hard.active {
+  background: #0284c7;
+  color: #ffffff;
+  border-color: #0369a1;
+  box-shadow: 0 3px 10px rgba(2, 132, 199, 0.30);
+}
+
+@media (max-width: 820px) {
+  .stage-tabs {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.stage-tab.cleared::after {
+  content: ' ✓';
+}
+
+/* 3D 视口（大幅向下拉展，占据绝大部分屏幕高度，视野宽阔沉浸！） */
+.viewport-wrap {
+  position: relative;
+  width: 100%;
+  height: calc(100vh - 154px);
+  min-height: 440px;
+  max-height: 820px;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 14px 34px rgba(25, 38, 58, 0.18);
+  background: #cbe7fa;
+  touch-action: none;
+}
+
+.viewport-wrap canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  transition: filter 0.12s ease-out;
+}
+
+.loading-mask {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(235, 247, 255, 0.92);
+  z-index: 10;
+}
+
+.loading-box {
+  background: #ffffff;
+  border: 2px solid #fbbf24;
+  border-radius: 14px;
+  padding: 14px 22px;
+  font-size: 14px;
+  font-weight: 800;
+  color: #92400e;
+}
+
+.status-chip {
+  position: absolute;
+  left: 50%;
+  top: 10px;
+  transform: translateX(-50%);
+  max-width: 92%;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.93);
+  border: 1.5px solid #fcd34d;
+  color: #78350f;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  pointer-events: none;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  z-index: 3;
+}
+
+/* 底部极简瘦长进度条（紧贴底边不挡画面主体！） */
+.heat-bar-wrap {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  width: min(88%, 440px);
+  background: rgba(255, 255, 255, 0.91);
+  border: 1.5px solid rgba(251, 191, 36, 0.7);
+  border-radius: 12px;
+  padding: 5px 12px 6px;
+  pointer-events: none;
+  backdrop-filter: blur(4px);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
+  z-index: 3;
+}
+
+.heat-bar-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #334155;
+  margin-bottom: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.heat-track {
+  width: 100%;
+  height: 7px;
+  background: #e2e8f0;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.heat-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #38bdf8, #fbbf24, #f97316, #ef4444);
+  transition: width 0.08s linear;
+}
+
+.heat-fill.cool-fill {
+  background: linear-gradient(90deg, #38bdf8, #22c55e);
+}
+
+/* 底部操控条（稳态高度，切关不上下跳动） */
+.control-dock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  min-height: 48px;
+  padding: 6px 10px;
+  background: rgba(255, 255, 255, 0.95);
+  border: 1.5px solid #e2e8f0;
+  border-radius: 14px;
+}
+
+.btn-group {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.sel-btn {
+  border: 1.5px solid #cbd5e1;
+  background: #f8fafc;
+  color: #334155;
+  border-radius: 9px;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.sel-btn.active {
+  background: #f59e0b;
+  color: #fff;
+  border-color: #d97706;
+}
+
+.sel-btn.lit {
+  border-color: #22c55e;
+  box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.25);
+}
+
+.ctrl-btn {
+  border: 2px solid #cbd5e1;
+  background: #ffffff;
+  color: var(--ink);
+  border-radius: 10px;
+  padding: 7px 11px;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.ctrl-btn:hover {
+  border-color: #f59e0b;
+  background: #fffbeb;
+}
+
+.action-btn {
+  border: none;
+  border-radius: 10px;
+  padding: 8px 15px;
+  font-size: 13px;
+  font-weight: 900;
+  color: #ffffff;
+  background: linear-gradient(135deg, #0284c7, #0ea5e9);
+  box-shadow: 0 3px 0 #0369a1;
+  cursor: pointer;
+}
+
+.action-btn:hover {
+  filter: brightness(1.06);
+}
+
+.action-btn.green {
+  background: linear-gradient(135deg, #16a34a, #22c55e);
+  box-shadow: 0 3px 0 #15803d;
+}
+
+.slider-wrap {
+  flex: 1;
+  min-width: 170px;
+  max-width: 330px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #fffbeb;
+  border: 1.5px solid #fde68a;
+  border-radius: 11px;
+  padding: 5px 11px;
+}
+
+.slider-lbl {
+  font-size: 12px;
+  font-weight: 800;
+  color: #92400e;
+  white-space: nowrap;
+}
+
+#main-slider {
+  flex: 1;
+  accent-color: #f59e0b;
+  cursor: pointer;
+}
+
+/* 底部过关原理卡片 */
+.win-card {
+  background: #ffffff;
+  border: 2.5px solid #22c55e;
+  border-radius: 15px;
+  padding: 11px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: 0 8px 20px rgba(34, 197, 94, 0.16);
+}
+
+.win-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.win-title {
+  font-size: 15px;
+  font-weight: 800;
+  color: #15803d;
+}
+
+.win-btns {
+  display: flex;
+  gap: 8px;
+}
+
+.btn-main, .btn-sub {
+  border: none;
+  border-radius: 10px;
+  padding: 8px 15px;
+  font-size: 13.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.btn-main {
+  background: #22c55e;
+  color: #ffffff;
+  box-shadow: 0 3px 0 #15803d;
+}
+
+.btn-sub {
+  background: #f1f5f9;
+  color: #334155;
+}
+
+.win-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.why-box {
+  background: #eff6ff;
+  border: 1.5px solid #93c5fd;
+  border-radius: 11px;
+  padding: 9px 12px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: #1e3a8a;
+}
+
+.use-box {
+  background: #fffbeb;
+  border: 1.5px solid #fde68a;
+  border-radius: 11px;
+  padding: 9px 12px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: #78350f;
+}
+
+@media (max-width: 960px) {
+  .top-bar { flex-wrap: wrap; row-gap: 6px; }
+  .top-btns { flex-wrap: wrap; }
+}
+
+/* 手机竖屏专属合理排布（<= 680px：100dvh 满屏防遮挡 + 360px 严丝合缝零溢出 + 关卡横滑条 + 拇指友好大滑杆！） */
+@media (max-width: 680px) {
+  html, body {
+    width: 100%;
+    max-width: 100vw;
+    height: 100%;
+    overflow-x: hidden;
+  }
+
+  .app-3d {
+    width: 100%;
+    max-width: 100vw;
+    min-height: 100dvh;
+    padding: max(5px, env(safe-area-inset-top)) 6px max(7px, env(safe-area-inset-bottom));
+    gap: 5px;
+    overflow-x: hidden;
+  }
+
+  .top-bar {
+    width: 100%;
+    max-width: 100%;
+    flex-wrap: wrap;
+    min-height: auto;
+    padding: 5px 7px;
+    gap: 5px;
+    border-radius: 12px;
+  }
+
+  .brand {
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 4px;
+  }
+
+  .sun-ico { font-size: 17px; }
+
+  .brand h1 { font-size: 14px; }
+
+  .tag-3d, .sub { display: none; }
+
+  .temp-pill {
+    width: auto;
+    min-width: 112px;
+    max-width: 185px;
+    height: 25px;
+    padding: 0 7px;
+    font-size: 11px;
+  }
+
+  .temp-goal { font-size: 10px; }
+
+  .top-btns {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    justify-content: space-between;
+    flex-wrap: nowrap;
+    gap: 3px;
+  }
+
+  .view-switch {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding: 2px;
+    gap: 1px;
+  }
+
+  .vsw-btn {
+    padding: 0 2px;
+    height: 25px;
+    font-size: 10.5px;
+    text-align: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .pill-btn {
+    min-width: 58px;
+    max-width: 68px;
+    height: 27px;
+    padding: 0 4px;
+    font-size: 10px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .icon-btn {
+    width: 26px;
+    height: 26px;
+    font-size: 11px;
+  }
+
+  /* 手机端关卡导航改为清爽单行横向滑动胶囊条（不占两行高度、每关名称完整显示！） */
+  .stage-tabs {
+    width: 100%;
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 5px;
+    padding: 1px 1px 2px;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+
+  .stage-tabs::-webkit-scrollbar { display: none; }
+
+  .stage-tab {
+    flex: 0 0 auto;
+    padding: 5px 10px;
+    font-size: 11.5px;
+    border-radius: 999px;
+    scroll-snap-align: center;
+  }
+
+  /* 3D 视口在手机上占据屏幕绝大部分可用高度，100% 严丝合缝不溢出！ */
+  .viewport-wrap {
+    flex: 1 1 auto;
+    width: 100%;
+    height: calc(100dvh - 208px);
+    min-height: 300px;
+    max-height: none;
+    border-radius: 13px;
+    border-width: 2px;
+  }
+
+  .status-chip {
+    top: 7px;
+    max-width: 92%;
+    padding: 4px 9px;
+    font-size: 10.5px;
+    line-height: 1.35;
+    border-radius: 10px;
+  }
+
+  .heat-bar-wrap {
+    bottom: 7px;
+    width: 92%;
+    padding: 4px 9px 5px;
+    border-radius: 10px;
+  }
+
+  .heat-bar-head {
+    font-size: 10px;
+    gap: 5px;
+  }
+
+  /* 底部操控区：上方居中道具切换 + 下方拇指友好宽滑杆与全宽主按钮 */
+  .control-dock {
+    width: 100%;
+    max-width: 100%;
+    padding: 6px 7px;
+    gap: 5px;
+    border-radius: 13px;
+  }
+
+  .btn-group {
+    width: 100%;
+    justify-content: center;
+    gap: 4px;
+  }
+
+  .sel-btn {
+    flex: 1 1 auto;
+    padding: 6px 5px;
+    font-size: 11px;
+    text-align: center;
+  }
+
+  .ctrl-btn {
+    padding: 0 7px;
+    height: 36px;
+    font-size: 11px;
+    flex-shrink: 0;
+  }
+
+  .slider-wrap {
+    flex: 1 1 100px;
+    min-width: 0;
+    max-width: none;
+    height: 36px;
+    padding: 3px 8px;
+    gap: 5px;
+  }
+
+  .slider-lbl { font-size: 10.5px; }
+
+  #main-slider {
+    min-width: 0;
+    height: 22px;
+  }
+
+  .action-btn {
+    width: 100%;
+    height: 38px;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+
+  .win-card {
+    padding: 9px 10px;
+    border-radius: 13px;
+  }
+
+  .win-title { font-size: 13.5px; }
+
+  .win-cols { grid-template-columns: 1fr; }
+
+  .why-box, .use-box {
+    font-size: 11.5px;
+    padding: 7px 9px;
+  }
+}
+
+/* 手机横屏紧凑适配（高度受限时保持操控不挤出画面） */
+@media (max-height: 500px) and (orientation: landscape) {
+  .tag-3d, .sub { display: none; }
+  .viewport-wrap {
+    height: calc(100dvh - 138px);
+    min-height: 220px;
+  }
+  .stage-tab { padding: 4px 8px; font-size: 11px; }
+  .control-dock { padding: 4px 8px; min-height: 40px; }
+}

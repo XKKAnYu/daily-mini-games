@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#dff1ff" />
+  <title>每天一个小游</title>
+  <style>
+    :root {
+      --ink: #1e293b;
+      --soft: #5b6b82;
+      --card: rgba(255, 255, 255, 0.94);
+      --sun: #f59e0b;
+      --sun-dark: #d97706;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      background: linear-gradient(180deg, #dff1ff 0%, #fef9e8 60%, #fffdf7 100%);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    .page {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: max(20px, env(safe-area-inset-top)) 16px max(32px, env(safe-area-inset-bottom));
+    }
+    .hero {
+      background: var(--card);
+      border: 1.5px solid #fde68a;
+      border-radius: 20px;
+      padding: 20px 22px;
+      box-shadow: 0 10px 28px rgba(245, 158, 11, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .hero-title {
+      margin: 0 0 6px;
+      font-size: 24px;
+      font-weight: 900;
+      color: #b45309;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .hero-desc {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.6;
+      color: var(--soft);
+    }
+    .hero-stats {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .stat-pill {
+      background: #fffbeb;
+      border: 1.5px solid #fcd34d;
+      color: #92400e;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 6px 12px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .grid {
+      margin-top: 18px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1.5px solid #e2e8f0;
+      border-radius: 18px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 8px 22px rgba(30, 41, 59, 0.07);
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+    .card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 28px rgba(30, 41, 59, 0.11);
+    }
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .day-badge {
+      font-size: 12px;
+      font-weight: 900;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #fef3c7;
+      color: #b45309;
+    }
+    .date-txt {
+      font-size: 12px;
+      color: var(--soft);
+      font-variant-numeric: tabular-nums;
+    }
+    .card-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card-desc {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.6;
+      color: #475569;
+    }
+    .tags {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .tag {
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 8px;
+      background: #f1f5f9;
+      color: #334155;
+    }
+    .tag.blue { background: #e0f2fe; color: #0369a1; }
+    .tag.amber { background: #fef3c7; color: #92400e; }
+    .hi-list {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 12.5px;
+      line-height: 1.6;
+      color: #475569;
+    }
+    .card-actions {
+      margin-top: auto;
+      padding-top: 6px;
+      display: flex;
+      gap: 8px;
+    }
+    .btn-play {
+      flex: 1;
+      text-decoration: none;
+      text-align: center;
+      padding: 11px 16px;
+      border-radius: 12px;
+      font-size: 14.5px;
+      font-weight: 900;
+      color: #ffffff;
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      box-shadow: 0 4px 0 #c2410c;
+    }
+    .btn-play:active { transform: translateY(1px); }
+    .card-next {
+      border-style: dashed;
+      border-color: #cbd5e1;
+      background: rgba(255, 255, 255, 0.62);
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      min-height: 220px;
+      color: var(--soft);
+    }
+    .card-next .ico { font-size: 32px; }
+    .card-next h3 { margin: 4px 0 0; font-size: 16px; color: #334155; }
+    .card-next p { margin: 0; font-size: 12.5px; line-height: 1.6; max-width: 240px; }
+    .footer {
+      margin-top: 24px;
+      text-align: center;
+      font-size: 12px;
+      color: #64748b;
+    }
+    @media (max-width: 520px) {
+      .hero { padding: 16px; }
+      .hero-title { font-size: 20px; }
+      .grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="hero">
+      <div>
+        <h1 class="hero-title">☀️ 每天一个小游</h1>
+        <p class="hero-desc">动手玩懂身边真实的科学规律 · 12–60 岁零门槛 · 纯网页免安装，手机电脑随开随玩</p>
+      </div>
+      <div class="hero-stats">
+        <span id="stat-count" class="stat-pill">已上线 1 款</span>
+        <span class="stat-pill">持续连载更新</span>
+      </div>
+    </header>
+
+    <main id="game-grid" class="grid"></main>
+
+    <footer class="footer">
+      《每天一个小游》持续连载中 · 零广告 · 零恐怖 · 全静态离线可玩
+    </footer>
+  </div>
+
+  <script src="./games_manifest.js"></script>
+  <script>
+    (function () {
+      const list = window.DAILY_GAMES || [];
+      const grid = document.getElementById('game-grid');
+      const stat = document.getElementById('stat-count');
+      if (stat) stat.textContent = '已上线 ' + list.length + ' 款';
+
+      list.forEach(function (g) {
+        const card = document.createElement('article');
+        card.className = 'card';
+        const hiHtml = (g.highlights || []).map(function (h) {
+          return '<li>' + h + '</li>';
+        }).join('');
+        card.innerHTML =
+          '<div class="card-top">' +
+            '<span class="day-badge">' + g.day + ' · ' + g.stagesCount + '</span>' +
+            '<span class="date-txt">' + g.date + '</span>' +
+          '</div>' +
+          '<h2 class="card-title"><span>' + g.emoji + '</span><span>' + g.title + '</span></h2>' +
+          '<p class="card-desc">' + g.tagline + '</p>' +
+          '<div class="tags">' +
+            '<span class="tag amber">' + g.subjectTag + '</span>' +
+            '<span class="tag blue">' + g.platformTag + '</span>' +
+          '</div>' +
+          (hiHtml ? '<ul class="hi-list">' + hiHtml + '</ul>' : '') +
+          '<div class="card-actions">' +
+            '<a class="btn-play" href="' + encodeURI(g.playUrl) + '">▶ 立即开玩</a>' +
+          '</div>';
+        grid.appendChild(card);
+      });
+
+      const nextCard = document.createElement('article');
+      nextCard.className = 'card card-next';
+      nextCard.innerHTML =
+        '<div class="ico">🧪</div>' +
+        '<h3>Day 0' + (list.length + 1) + ' 正在打造中…</h3>' +
+        '<p>后续将陆续上线化学、地理、生物、数学、历史等更多好玩又实用的每日小游。</p>';
+      grid.appendChild(nextCard);
+    })();
+  </script>
+</body>
+</html>
