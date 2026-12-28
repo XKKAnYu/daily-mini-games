@@ -174,8 +174,8 @@
       const x1 = px + dx1;
       const y1 = Math.max(8, Math.min(92, py + dy1));
       const x2 = Math.max(13, Math.min(87, x1 + dx2));
-      // SVG viewBox 为 100 x 75（严格匹配 4:3）
-      const sy0 = py * 0.75, sy1 = y1 * 0.75;
+      // SVG viewBox 为 100 x 84.21（严格匹配 1140:960 紧裁放大沙盘！）
+      const sy0 = py * 0.8421, sy1 = y1 * 0.8421;
       mapLeaderLine.setAttribute('points', px.toFixed(2) + ',' + sy0.toFixed(2) + ' ' + x1.toFixed(2) + ',' + sy1.toFixed(2) + ' ' + x2.toFixed(2) + ',' + sy1.toFixed(2));
       mapLeaderEnd.setAttribute('cx', x2.toFixed(2));
       mapLeaderEnd.setAttribute('cy', sy1.toFixed(2));

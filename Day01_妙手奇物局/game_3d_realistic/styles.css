@@ -701,8 +701,8 @@ html, body {
 }
 
 .map-modal {
-  width: min(95vw, 1040px);
-  max-height: 92dvh;
+  width: min(96vw, 1140px);
+  max-height: 94dvh;
   background: #15100c;
   border: 1.5px solid rgba(230, 184, 92, 0.72);
   border-radius: 22px;
@@ -789,10 +789,10 @@ html, body {
 }
 .map-close:hover { border-color: var(--gold-bright); background: rgba(230, 184, 92, 0.18); }
 
-/* 桌面端双栏：左 65% 无缝暗金满幅沙盘 + 右 35% 竖排 8 章印章名录 */
+/* 桌面端双栏：左 68% 满幅放大沙盘 + 右 32% 竖排 8 章印章名录 */
 .map-body {
   display: grid;
-  grid-template-columns: 1.78fr 1fr;
+  grid-template-columns: 2.08fr 1fr;
   min-height: 0;
   flex: 1 1 auto;
   overflow: hidden;
@@ -802,7 +802,7 @@ html, body {
   background: radial-gradient(ellipse at 50% 52%, #241910 0%, #15100c 72%);
   display: grid;
   place-items: center;
-  padding: 6px 10px;
+  padding: 2px 4px;
   position: relative;
   overflow: hidden;
 }
@@ -810,9 +810,9 @@ html, body {
 .map-canvas-4x3 {
   position: relative;
   width: 100%;
-  aspect-ratio: 4 / 3;
-  max-height: 76dvh;
-  max-width: calc(76dvh * 4 / 3);
+  aspect-ratio: 1140 / 960;
+  max-height: 82dvh;
+  max-width: calc(82dvh * 1140 / 960);
 }
 
 .map-canvas-4x3 img {
@@ -887,32 +887,32 @@ html, body {
 
 .pin-jewel {
   position: relative;
-  width: 9px;
-  height: 9px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: radial-gradient(circle at 35% 35%, #fff6d1, #e6b85c 68%, #9a6016);
-  box-shadow: 0 0 0 2px rgba(20, 14, 9, 0.72), 0 0 10px rgba(230, 184, 92, 0.75);
+  box-shadow: 0 0 0 1.5px rgba(20, 14, 9, 0.75), 0 0 6px rgba(230, 184, 92, 0.7);
   transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
   animation: jewelPulse 2.4s ease-in-out infinite;
 }
 
 @keyframes jewelPulse {
-  0%, 100% { box-shadow: 0 0 0 2px rgba(20, 14, 9, 0.72), 0 0 8px rgba(230, 184, 92, 0.55); }
-  50% { box-shadow: 0 0 0 2px rgba(20, 14, 9, 0.72), 0 0 14px rgba(253, 224, 138, 0.95); }
+  0%, 100% { box-shadow: 0 0 0 1.5px rgba(20, 14, 9, 0.75), 0 0 5px rgba(230, 184, 92, 0.5); }
+  50% { box-shadow: 0 0 0 1.5px rgba(20, 14, 9, 0.75), 0 0 9px rgba(253, 224, 138, 0.9); }
 }
 
 .map-pin.cleared .pin-jewel {
   background: radial-gradient(circle at 35% 35%, #ffdfc2, #d86545 65%, #96261d);
-  box-shadow: 0 0 0 2px rgba(250, 220, 165, 0.78), 0 0 10px rgba(184, 50, 38, 0.65);
+  box-shadow: 0 0 0 1.5px rgba(250, 220, 165, 0.78), 0 0 6px rgba(184, 50, 38, 0.65);
 }
 
 .map-pin.active .pin-jewel,
 .map-pin.previewing .pin-jewel,
 .map-pin:hover .pin-jewel {
-  width: 12px;
-  height: 12px;
+  width: 8px;
+  height: 8px;
   background: radial-gradient(circle at 35% 35%, #ffffff, #fde4a6 55%, #d68a1c);
-  box-shadow: 0 0 0 3px rgba(230, 184, 92, 0.92), 0 0 0 8px rgba(230, 184, 92, 0.26), 0 0 22px rgba(253, 210, 110, 0.95);
+  box-shadow: 0 0 0 2px rgba(230, 184, 92, 0.92), 0 0 0 4.5px rgba(230, 184, 92, 0.24), 0 0 12px rgba(253, 210, 110, 0.9);
   animation: none;
 }
 
@@ -1152,8 +1152,8 @@ html, body {
     grid-template-columns: 1fr;
     grid-template-rows: auto 1fr;
   }
-  .map-stage-pane { padding: 4px 6px; }
-  .map-canvas-4x3 { max-height: 44dvh; max-width: calc(44dvh * 4 / 3); }
+  .map-stage-pane { padding: 2px 4px; }
+  .map-canvas-4x3 { max-height: 50dvh; max-width: calc(50dvh * 1140 / 960); }
   .map-leader-svg, .map-callout { display: none !important; }
 
   .map-dir-pane { border-left: none; border-top: 1px solid rgba(226, 184, 108, 0.2); }
