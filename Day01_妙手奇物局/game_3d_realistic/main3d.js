@@ -388,42 +388,50 @@
     const g = s5BookCanvas.getContext('2d');
     g.save();
     g.filter = 'none';
-    g.fillStyle = '#fffdf7';
+    // 复古泛黄羊皮纸底色 + 中缝书脊自然阴影，与古董皮面书本融为一体！
+    g.fillStyle = '#f2e5c8';
     g.fillRect(0, 0, s5BookCanvas.width, s5BookCanvas.height);
-    g.strokeStyle = '#d97706';
-    g.lineWidth = 8;
-    g.strokeRect(18, 18, s5BookCanvas.width - 36, s5BookCanvas.height - 36);
-    g.beginPath();
-    g.moveTo(384, 24); g.lineTo(384, 488);
-    g.strokeStyle = '#e2e8f0'; g.lineWidth = 5; g.stroke();
+    const spineGrad = g.createLinearGradient(340, 0, 428, 0);
+    spineGrad.addColorStop(0.0, 'rgba(92, 62, 32, 0.0)');
+    spineGrad.addColorStop(0.46, 'rgba(72, 46, 22, 0.24)');
+    spineGrad.addColorStop(0.50, 'rgba(54, 34, 16, 0.38)');
+    spineGrad.addColorStop(0.54, 'rgba(72, 46, 22, 0.24)');
+    spineGrad.addColorStop(1.0, 'rgba(92, 62, 32, 0.0)');
+    g.fillStyle = spineGrad;
+    g.fillRect(340, 0, 88, s5BookCanvas.height);
+    // 左右双页复古细墨线框
+    g.strokeStyle = 'rgba(136, 92, 46, 0.55)';
+    g.lineWidth = 4;
+    g.strokeRect(20, 20, 344, s5BookCanvas.height - 40);
+    g.strokeRect(404, 20, 344, s5BookCanvas.height - 40);
 
     g.filter = blurPx > 0.2 ? ('blur(' + blurPx.toFixed(1) + 'px)') : 'none';
-    g.fillStyle = '#92400e';
-    g.font = 'bold 36px "Microsoft YaHei", sans-serif';
+    g.fillStyle = '#7c2d12';
+    g.font = 'bold 34px "Songti SC", "SimSun", Georgia, serif';
     g.textAlign = 'center';
-    g.fillText('《今日暖阳报》', 196, 86);
-    g.fillStyle = '#1e293b';
-    g.font = 'bold 26px "Microsoft YaHei", sans-serif';
-    g.fillText('☀️ 天气晴 · 24°C', 196, 152);
-    g.fillText('🫖 三镜烧水 100°C', 196, 212);
-    g.fillText('🍡 凸镜烤糖 260°C', 196, 272);
-    g.fillStyle = '#0369a1';
+    g.fillText('《今日暖阳报》', 192, 86);
+    g.fillStyle = '#2c1e12';
+    g.font = 'bold 25px "Microsoft YaHei", sans-serif';
+    g.fillText('午后晴暖 · 24°C', 192, 152);
+    g.fillText('三镜沸茶 · 100°C', 192, 212);
+    g.fillText('凸镜烤糖 · 260°C', 192, 272);
+    g.fillStyle = '#1e40af';
     g.font = 'bold 22px "Microsoft YaHei", sans-serif';
-    g.fillText('爷爷的老花镜', 196, 354);
-    g.fillText('中间厚、边缘薄', 196, 396);
+    g.fillText('爷爷的老花镜', 192, 354);
+    g.fillText('中间厚 · 边缘薄', 192, 396);
 
-    g.fillStyle = '#15803d';
-    g.font = 'bold 32px "Microsoft YaHei", sans-serif';
-    g.fillText('光学小贴士', 572, 92);
-    g.fillStyle = '#334155';
+    g.fillStyle = '#14532d';
+    g.font = 'bold 32px "Songti SC", "SimSun", Georgia, serif';
+    g.fillText('光学手记', 576, 86);
+    g.fillStyle = '#2c1e12';
     g.font = 'bold 24px "Microsoft YaHei", sans-serif';
-    g.fillText('看近处总爱把书', 572, 168);
-    g.fillText('拿远一点才清楚？', 572, 214);
-    g.fillText('戴上凸透镜帮忙', 572, 276);
-    g.fillText('把光线提前聚拢！', 572, 322);
-    g.fillStyle = '#ea580c';
+    g.fillText('看近处总爱把书', 576, 162);
+    g.fillText('拿远一点才清楚？', 576, 208);
+    g.fillText('戴上凸透镜帮忙', 576, 272);
+    g.fillText('把光线提前聚拢！', 576, 318);
+    g.fillStyle = '#b45309';
     g.font = 'bold 28px "Microsoft YaHei", sans-serif';
-    g.fillText('👓 清晰 100%！', 572, 412);
+    g.fillText('字迹清晰 100%', 576, 404);
     g.restore();
     s5BookTex.needsUpdate = true;
   }
@@ -1297,7 +1305,7 @@
       }
     }
 
-    // 7. 第 5 关复古精装摊开故事书（保留动态可模糊文字页叠加在古董书页上方！）
+    // 7. 第 5 关复古精装摊开故事书（用双拱曲面网格贴合书页弧度，彻底消除平板穿模！）
     if (hunyuanScenes.book && s5BookRoot) {
       s5BookRoot.children.forEach(function (ch) {
         if (ch !== s5BookPageOverlay) ch.visible = false;
@@ -1308,8 +1316,21 @@
       bk.scale.setScalar(1.04);
       s5BookRoot.add(bk);
       if (s5BookPageOverlay) {
-        s5BookPageOverlay.position.set(0, 0.068, 0.01);
-        s5BookPageOverlay.scale.set(0.92, 0.90, 1);
+        // 构造双页自然拱起的 3D 书页曲面，完整贴覆于古董精装书页上方 4mm 处，零穿模！
+        const curvedGeo = new THREE.PlaneGeometry(0.415, 0.278, 28, 4);
+        const pos = curvedGeo.attributes.position;
+        for (let vi = 0; vi < pos.count; vi++) {
+          const lx = pos.getX(vi);
+          const u = Math.min(1, Math.abs(lx) / 0.2075);
+          // 中缝略低，左右书页柔和隆起，完整包住古董书最大高度 0.078m
+          const archZ = 0.015 * Math.sin(u * Math.PI);
+          pos.setZ(vi, archZ);
+        }
+        curvedGeo.computeVertexNormals();
+        s5BookPageOverlay.geometry.dispose();
+        s5BookPageOverlay.geometry = curvedGeo;
+        s5BookPageOverlay.position.set(0, 0.080, 0.004);
+        s5BookPageOverlay.scale.set(1, 1, 1);
       }
     }
 
@@ -2103,7 +2124,8 @@
   }
 
   function updateStage5Optics() {
-    // 3D 眼球实验台（高角全景时可完整细看 )( 凹透镜 vs () 凸透镜光路；第一人称时在下方辅助展示）
+    // 3D 眼球原理实验台：仅在【本关全局】剖面视角或【全屋全景】展示；第 5 关第一人称配镜时隐藏，避免挡在视力表下方！
+    s5BenchGroup.visible = (currentStage !== 6) && !(currentStage === 5 && viewMode === 'fp');
     Object.keys(s5ProfileLenses).forEach(function (k) {
       s5ProfileLenses[k].visible = (k === s5LensType);
     });
