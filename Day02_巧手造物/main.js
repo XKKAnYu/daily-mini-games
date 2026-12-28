@@ -42,8 +42,12 @@
     doneMap[String(stageId)] = true;
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(doneMap)); } catch (e) {}
     try {
-      const doneCount = Object.keys(doneMap).filter(function (k) { return doneMap[k]; }).length;
-      localStorage.setItem('daily_day02_progress', JSON.stringify({ done: doneCount, total: E.LEVELS.length }));
+      const clearedArr = Object.keys(doneMap).filter(function (k) { return doneMap[k]; }).map(Number).sort(function (a, b) { return a - b; });
+      localStorage.setItem('daily_day02_progress', JSON.stringify({ done: clearedArr.length, total: E.LEVELS.length }));
+      const raw = localStorage.getItem('DAILY_GAMES_PROGRESS_V1');
+      const all = raw ? JSON.parse(raw) : {};
+      all.day02 = { cleared: clearedArr, lastStage: Math.min(E.LEVELS.length, stageId + 1) };
+      localStorage.setItem('DAILY_GAMES_PROGRESS_V1', JSON.stringify(all));
     } catch (e) {}
   }
 
@@ -107,7 +111,7 @@
   controls.dampingFactor = 0.07;
   controls.target.set(0, 0.24, 0);
   controls.minDistance = 0.78;
-  controls.maxDistance = 2.45;
+  controls.maxDistance = 3.25;
   controls.minPolarAngle = 0.25;
   controls.maxPolarAngle = Math.PI * 0.47;
   controls.minAzimuthAngle = -Math.PI * 0.46;
@@ -625,14 +629,17 @@
     hemiLight.intensity = isNight ? 0.35 : 0.78;
     goboPlane.visible = !isNight;
 
-    // Camera framing per stage (automatically pulls back slightly on portrait phones!)
-    const mobPull = (camera.aspect < 0.85) ? Math.min(1.85, 0.92 / Math.max(0.45, camera.aspect)) : 1.0;
+    // Camera framing per stage (automatically widens FOV & pulls back on portrait phones!)
+    const isPort = camera.aspect < 0.92;
+    const mobPull = isPort ? Math.min(1.65, 1.05 / Math.max(0.45, camera.aspect)) : 1.0;
+    camera.fov = isPort ? Math.min(58, 38 * (0.98 / Math.max(0.48, camera.aspect))) : 38;
+    camera.updateProjectionMatrix();
     if (isNight) {
-      camera.position.set(0, 0.65, 1.72 * mobPull);
-      controls.target.set(0, 0.38, -0.05);
+      camera.position.set(0, 0.68, 1.72 * mobPull);
+      controls.target.set(0, 0.36, -0.05);
     } else {
-      camera.position.set(0, 0.74, 1.44 * mobPull);
-      controls.target.set(0, 0.23, -0.02);
+      camera.position.set(0, 0.78, 1.46 * mobPull);
+      controls.target.set(0, 0.22, -0.02);
     }
 
     // ---- STAGE 1: 变色秘水与汽水喷塞 ----
@@ -1753,6 +1760,8 @@
     const h = canvas.parentElement.clientHeight || window.innerHeight;
     renderer.setSize(w, h, false);
     camera.aspect = w / Math.max(1, h);
+    const isPort = camera.aspect < 0.92;
+    camera.fov = isPort ? Math.min(58, 38 * (0.98 / Math.max(0.48, camera.aspect))) : 38;
     camera.updateProjectionMatrix();
   }
   window.addEventListener('resize', onResize);
@@ -1825,7 +1834,9 @@
   preloadAllGlbs();
   rebuildShelfTrophies();
   const params = new URLSearchParams(window.location.search);
-  const initStage = Math.max(1, Math.min(E.LEVELS.length, parseInt(params.get('stage') || '1', 10) || 1));
+  const hashStageMatch = (window.location.hash || '').match(/stage=(\d+)/);
+  const rawStage = params.get('stage') || (hashStageMatch ? hashStageMatch[1] : '1');
+  const initStage = Math.max(1, Math.min(E.LEVELS.length, parseInt(rawStage || '1', 10) || 1));
   loadStage(initStage - 1);
   if (params.get('demo') === '1') {
     suppressAutoWin = true;

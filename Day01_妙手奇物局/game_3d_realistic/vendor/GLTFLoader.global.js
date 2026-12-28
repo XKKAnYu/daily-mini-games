@@ -3300,13 +3300,17 @@ class GLTFParser {
 				}
 
 				if ( typeof createImageBitmap === 'function' ) {
-					return createImageBitmap( blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' } )
-						.then( function ( bitmap ) {
-							const tex = new Texture( bitmap );
-							tex.needsUpdate = true;
-							return tex;
-						} )
-						.catch( decodeViaDataURL );
+					try {
+						return createImageBitmap( blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' } )
+							.then( function ( bitmap ) {
+								const tex = new Texture( bitmap );
+								tex.needsUpdate = true;
+								return tex;
+							} )
+							.catch( decodeViaDataURL );
+					} catch ( e ) {
+						return decodeViaDataURL();
+					}
 				}
 
 				return decodeViaDataURL();
