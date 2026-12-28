@@ -321,6 +321,12 @@ html, body {
   touch-action: none;
 }
 
+/* 过关后自动让出底部物理原理卡空间，桌面一屏完整可见 3D 画面 + 原理卡 + 下一关按钮（无需滚动！） */
+.app-3d.stage-won .viewport-wrap {
+  height: calc(100vh - 310px);
+  min-height: 290px;
+}
+
 .viewport-wrap canvas {
   display: block;
   width: 100% !important;
@@ -347,12 +353,21 @@ html, body {
   color: #92400e;
 }
 
-.status-chip {
+.status-bar-overlay {
   position: absolute;
   left: 50%;
   top: 10px;
   transform: translateX(-50%);
-  max-width: 92%;
+  max-width: 94%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.status-chip {
   padding: 6px 14px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.93);
@@ -363,7 +378,37 @@ html, body {
   text-align: center;
   pointer-events: none;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-  z-index: 3;
+}
+
+.app-3d.stage-won .status-chip {
+  background: rgba(240, 253, 244, 0.96);
+  border-color: #22c55e;
+  color: #166534;
+}
+
+.chip-next-btn {
+  pointer-events: auto;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 999px;
+  padding: 6px 14px;
+  background: linear-gradient(135deg, #16a34a, #22c55e);
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 900;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(22, 163, 74, 0.38);
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+
+.chip-next-btn:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+
+.chip-next-btn:active {
+  transform: translateY(0);
 }
 
 /* 底部极简瘦长进度条（紧贴底边不挡画面主体！） */
@@ -727,13 +772,28 @@ html, body {
     border-width: 2px;
   }
 
-  .status-chip {
+  .app-3d.stage-won .viewport-wrap {
+    height: calc(100dvh - 355px);
+    min-height: 210px;
+  }
+
+  .status-bar-overlay {
     top: 7px;
-    max-width: 92%;
+    max-width: 94%;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+
+  .status-chip {
     padding: 4px 9px;
     font-size: 10.5px;
     line-height: 1.35;
     border-radius: 10px;
+  }
+
+  .chip-next-btn {
+    padding: 5px 11px;
+    font-size: 11px;
   }
 
   .heat-bar-wrap {

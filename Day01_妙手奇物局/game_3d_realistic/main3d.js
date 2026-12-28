@@ -19,10 +19,12 @@
   const Audio = window.LightAudio;
 
   // DOM 引用
+  const appRoot = document.querySelector('.app-3d');
   const wrap = document.getElementById('viewport-wrap');
   const loadingMask = document.getElementById('loading-mask');
   const stageSub = document.getElementById('stage-sub');
   const statusChip = document.getElementById('status-chip');
+  const btnChipNext = document.getElementById('btn-chip-next');
   const tempPill = document.getElementById('temp-pill');
   const tempIco = document.getElementById('temp-ico');
   const tempVal = document.getElementById('temp-val');
@@ -1326,6 +1328,9 @@
       ? '👆 拖镜子或拉滑杆照暖橘猫！单指拖空白环顾，双指捏合可前后漫步！'
       : meta.status;
     winCard.classList.add('hidden');
+    if (appRoot) appRoot.classList.remove('stage-won');
+    if (btnChipNext) btnChipNext.classList.add('hidden');
+    syncViewportSize();
     setAllBeamsHidden();
 
     // 室内 8 大关卡（1–5 光学 + 7–9 电磁/声学/风洞）永久共存于同一扩建阳光大客厅！仅第 6 关户外才隐藏室内
@@ -1961,9 +1966,16 @@
     winWhy.innerHTML = meta.why;
     winUse.innerHTML = meta.use;
     btnNextStage.classList.toggle('hidden', currentStage >= 8);
+    if (btnChipNext) btnChipNext.classList.toggle('hidden', currentStage >= 8);
     winCard.classList.remove('hidden');
+    if (appRoot) appRoot.classList.add('stage-won');
+    syncViewportSize();
+    requestAnimationFrame(function () {
+      syncViewportSize();
+      try { winCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
+    });
     statusChip.textContent = currentStage < 8
-      ? '🎉 过关啦！看清下方物理原理后，可以点【玩下一关 →】继续挑战！'
+      ? '🎉 过关啦！下方已展开物理原理，看完可点【玩下一关 →】！'
       : '🏆 全 8 关《妙手奇物局》物理大师大满贯！随时切回任意关卡自由复玩与漫步探索！';
     document.querySelectorAll('.stage-tab').forEach(function (b) {
       if (Number(b.getAttribute('data-stage')) === currentStage) b.classList.add('cleared');
@@ -2295,10 +2307,12 @@
     if (Audio) Audio.playPop(340);
     loadStage(currentStage);
   };
-  btnNextStage.onclick = function () {
+  function goNextStage() {
     if (Audio) Audio.playPop(520);
     if (currentStage < 8) loadStage(currentStage + 1);
-  };
+  }
+  btnNextStage.onclick = goNextStage;
+  if (btnChipNext) btnChipNext.onclick = goNextStage;
 
   function syncViewportSize() {
     const w = Math.max(100, wrap.clientWidth);
