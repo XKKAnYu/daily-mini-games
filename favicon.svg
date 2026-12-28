@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#332215"/>
+      <stop offset="100%" stop-color="#140d08"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fff1bc"/>
+      <stop offset="50%" stop-color="#eab652"/>
+      <stop offset="100%" stop-color="#b56c16"/>
+    </linearGradient>
+    <radialGradient id="gem" cx="38%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#ffe7b8"/>
+      <stop offset="45%" stop-color="#e35634"/>
+      <stop offset="100%" stop-color="#8c1c12"/>
+    </radialGradient>
+  </defs>
+  <!-- Dark walnut rounded square with brushed brass border -->
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#bg)" stroke="url(#gold)" stroke-width="3.6"/>
+  <!-- Outer precision brass compass ring -->
+  <circle cx="32" cy="32" r="21" fill="none" stroke="url(#gold)" stroke-width="2.2" opacity="0.72"/>
+  <!-- Diagonal minor ticks -->
+  <path d="M18.5 18.5 L22.5 22.5 M45.5 18.5 L41.5 22.5 M18.5 45.5 L22.5 41.5 M45.5 45.5 L41.5 41.5" stroke="#f5d284" stroke-width="2.2" stroke-linecap="round" opacity="0.65"/>
+  <!-- Bold 4-point artisan compass star (razor sharp at 16px) -->
+  <path d="M32 7 L37.8 26.2 L57 32 L37.8 37.8 L32 57 L26.2 37.8 L7 32 L26.2 26.2 Z" fill="url(#gold)"/>
+  <!-- Warm cinnabar seal jewel center -->
+  <circle cx="32" cy="32" r="6.2" fill="url(#gem)" stroke="#fff0c2" stroke-width="1.6"/>
+</svg>
