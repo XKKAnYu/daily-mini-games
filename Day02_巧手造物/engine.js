@@ -1,652 +1,502 @@
 /**
- * 《巧手造物》V2 写实 3D 化学造物台 — 纯确定性核心反应引擎（零依赖，浏览器与 Node 共用）
- * 7 关 = 7 件真实可造实物 × 7 条亲手试错就能秒懂的身边化学原理：
- *   1. 变色汽水（花青素酸碱指示 + 柠檬酸/小苏打中和产气 & 限制反应物）
- *   2. 古法香皂（油脂 + 碱液温热皂化 + 乳化去油）
- *   3. 封窑炼炭（氧气量决定产物：足氧成灰 / 半氧产 CO / 绝氧干馏成炭）
- *   4. 培育蓝晶（热饱和溶解度 + 急冷碎渣 vs 慢冷单晶重结晶）
- *   5. 焰色烟花（Na/Cu/Sr/K 金属焰色反应试烧 + 三色装填发射）
- *   6. 柠檬点灯（原电池：两种不同金属活动性差 + 柠檬酸电解质 + 串联升压）
- *   7. 铁钉镀铜（稀醋酸除锈 + 铁铜置换反应 Fe + CuSO4 -> FeSO4 + Cu）
+ * 《巷口焕新铺》— 纯确定性核心玩法与严谨生活化学判定引擎（零依赖，浏览器与 Node 共用）
+ * 彻底告别化学实验室！7 位街坊/奸商上门委托翻新旧物，统一手势：
+ *   选超市日用品 -> 手指直接在 3D 老物件上擦拭/浸泡/吸磁 -> 看脏垢层实时剥落、身价暴涨成交或拍桌打假！
  */
 (function (root) {
   'use strict';
 
-  const FLAME_SALTS = {
-    Na: { id: 'Na', formula: 'NaCl',  name: '氯化钠', metal: '钠', colorName: '金黄色', hex: 0xffbe24, css: '#ffbe24' },
-    Cu: { id: 'Cu', formula: 'CuCl₂', name: '氯化铜', metal: '铜', colorName: '翠绿色', hex: 0x1ee882, css: '#1ee882' },
-    Sr: { id: 'Sr', formula: 'SrCl₂', name: '氯化锶', metal: '锶', colorName: '猩红色', hex: 0xff2f4a, css: '#ff2f4a' },
-    K:  { id: 'K',  formula: 'KCl',   name: '氯化钾', metal: '钾', colorName: '淡紫色', hex: 0xc57bff, css: '#c57bff' }
-  };
-
-  const ELECTRODES = {
-    Cu:      { id: 'Cu',      name: '红铜片', symbol: 'Cu', potential:  0.34, conductive: true,  hex: 0xd97342 },
-    Fe:      { id: 'Fe',      name: '纯铁片', symbol: 'Fe', potential: -0.44, conductive: true,  hex: 0x9aa3ad },
-    Zn:      { id: 'Zn',      name: '白锌片', symbol: 'Zn', potential: -0.76, conductive: true,  hex: 0xcbd5e1 },
-    Plastic: { id: 'Plastic', name: '塑料棒', symbol: '--', potential:  0.00, conductive: false, hex: 0x475569 }
+  const TOOLS = {
+    vinegar:          { id: 'vinegar',          name: '白醋',       tag: '酸溶水垢',   color: '#e8d8b0', tip: '厨房食用白醋（pH≈2.5）' },
+    soap:             { id: 'soap',             name: '温和洗洁精', tag: '温和去油',   color: '#7ed6b0', tip: '中性表面活性剂，不伤铝与娇嫩表面' },
+    degreaser:        { id: 'degreaser',        name: '强力重油污净', tag: '含强碱NaOH', color: '#f59e0b', tip: '强碱性厨房除油王（严禁碰铝！）' },
+    cooking_oil:      { id: 'cooking_oil',      name: '食用油',     tag: '涂油封釉',   color: '#e5a93c', tip: '在净铁表面涂薄油隔绝空气防返锈' },
+    vinegar_salt:     { id: 'vinegar_salt',     name: '白醋+食盐',  tag: '剥离铜绿',   color: '#d4c8a2', tip: '酸与氯离子协同溶解碱式碳酸铜绿锈' },
+    vinegar_soda_mix: { id: 'vinegar_soda_mix', name: '醋混小苏打', tag: '网红偏方?',  color: '#f8fafc', tip: '短视频爆火的“双倍去污神招”？' },
+    steel_wool:       { id: 'steel_wool',       name: '钢丝球',     tag: '暴力硬搓',   color: '#94a3b8', tip: '硬质金属丝，专治顽固但极易刮花软金属' },
+    hot_water:        { id: 'hot_water',        name: '一盆热水',   tag: '清水浸泡',   color: '#bae6fd', tip: '滚烫白开水（无锡纸/无电解质）' },
+    foil_bath:        { id: 'foil_bath',        name: '锡纸热盐盆', tag: '原电池洗银', color: '#cbd5e1', tip: '厨房铝箔纸 + 热水 + 盐/小苏打（无损还原黑银）' },
+    magnet:           { id: 'magnet',           name: '强力磁铁',   tag: '鉴铁探芯',   color: '#ef4444', tip: '真金、纯铜、纯铝均不被磁铁吸引' }
   };
 
   const LEVELS = [
     {
       id: 1,
-      roman: '壹',
-      title: '变色汽水',
-      trophy: 'soda',
-      trophyName: '鲜果冒泡汽水',
-      subtitle: '先用紫甘蓝汁测出酸碱变色，再配准柠檬酸与小苏打，让气泡“砰”地顶开汽水木塞！',
-      goalShort: '① 测出紫甘蓝遇酸变红、遇弱碱变青蓝  ② 酸碱配平让汽水瓶刚好冲开木塞',
-      hint: '白醋和小苏打水都是无色透明的！先各按住滴几滴看紫甘蓝汁遇酸变玫红、遇弱碱变青蓝；再往右瓶加 2 勺柠檬酸 + 2 勺小苏打（1:1 刚好），封塞摇匀！',
-      equation: '花青素(pH 2.5玫红 · 7.0紫 · 8.4青蓝) ｜ C₆H₈O₇ + 3NaHCO₃ → Na₃C₆H₅O₇ + 3H₂O + 3CO₂↑',
-      why: '白醋（pH≈2.5）和小苏打水（pH≈8.4）本身都是<strong>无色透明</strong>的，滴入紫甘蓝汁后，其中的<strong>花青素</strong>分子结构随酸碱度改变而显出玫红或青蓝；柠檬酸与小苏打在水中中和释放大量<strong>二氧化碳气体</strong>，气压顶开木塞！',
-      use: '家庭发面蒸馒头、泡腾片入水冒泡、自制苏打水全靠酸碱中和放气；而且放气量由“较少的那一味原料”决定。'
+      key: 'kettle',
+      customer: '茶馆王大爷',
+      itemName: '十年老水垢紫铜壶',
+      trophyName: '镜面紫铜茶壶',
+      quote: '“小老板帮帮忙！这把老紫铜壶结满灰白厚水垢，我拿洗洁精死搓半小时纹丝不动，能救活不？”',
+      basePrice: 40,
+      targetPrice: 1680,
+      tools: ['vinegar', 'soap', 'steel_wool', 'vinegar_soda_mix'],
+      grimeType: 'limescale', // chalky white CaCO3
+      mode: 'scrub',
+      needsOilSeal: false,
+      isScam: false,
+      hint: '水垢主要是碳酸钙，选【白醋】后直接在 3D 茶壶上划动擦拭（拖空白处可 360° 旋转检查背面）！',
+      receiptRule: '白醋里的醋酸能把不溶于水的碳酸钙水垢（CaCO₃）分解成可溶盐和二氧化碳气泡，轻轻一擦就露紫铜本色！',
+      receiptTip: '家里烧水壶结厚垢不用买昂贵除垢剂，倒半碗白醋加水泡一泡立马亮如新。'
     },
     {
       id: 2,
-      roman: '贰',
-      title: '古法香皂',
-      trophy: 'soap',
-      trophyName: '莲纹古法手工皂',
-      subtitle: '油和水天生分层死活不融，加入适量草木灰碱液、控好温火并充分搅拌，把油水炼成温润手工皂！',
-      goalShort: '油水 + 2~3 勺碱液 + 60~78°C 温火 + 搅拌乳化成皂',
-      hint: '先试着直接搅拌会发现油水立刻重新分层；加入 2~3 勺草木灰碱液，把酒精灯调到 65°C 左右温火，连点「搅拌」直到凝成青白皂膏！',
-      equation: '植物油脂 + 草木灰碱液(强碱) —(60~75°C 皂化)→ 脂肪酸盐(肥皂) + 甘油',
-      why: '油和水天生互不相溶，但油脂遇碱受热发生<strong>皂化反应</strong>后，生成的肥皂分子一头亲油、一头亲水，能把油污拉进水里冲走。',
-      use: '古代没有化工洗洁精，人们用灶灰泡水（含碳酸钾碱性）加猪油/茶油熬煮成胰子，就是最早的天然手工皂。'
+      key: 'wok',
+      customer: '面馆张大厨',
+      itemName: '焦油黑垢老铁锅',
+      trophyName: '油亮防锈老铁锅',
+      quote: '“后厨这口传家铁锅糊满十年黑油垢，洗完我还怕明早又生锈！你给洗透再上层护锅油呗！”',
+      basePrice: 30,
+      targetPrice: 980,
+      tools: ['degreaser', 'soap', 'vinegar', 'cooking_oil'],
+      grimeType: 'grease',
+      mode: 'scrub_then_oil',
+      needsOilSeal: true,
+      isScam: false,
+      hint: '油垢不怕酸！先选【强力重油污净】或【温和洗洁精】把锅面黑油搓干净，再选【食用油】均匀涂一层防锈封釉！',
+      receiptRule: '强碱与表面活性剂能把顽固油脂乳化/皂化分解，而洗净的纯铁暴露在潮湿空气中极易氧化返锈，抹一层薄食用油正好隔绝水与氧气！',
+      receiptTip: '刚开锅或洗净的铸铁锅，烘干后薄刷一层食用油就能长久黑亮不生锈。'
     },
     {
       id: 3,
-      roman: '叁',
-      title: '封窑炼炭',
-      trophy: 'kiln',
-      trophyName: '黑亮上等窑炭',
-      subtitle: '同样烧一窑柴，氧气多寡天差地别——调好进风口挡板与窑温，炼出黑亮木炭（千万别烧成灰或闷出毒气）！',
-      goalShort: '封紧风门（含氧 ≤15%）+ 高温（≥480°C）干馏出黑亮木炭',
-      hint: '大开风门木头会烧成白灰，半开风门会闷出剧毒一氧化碳(CO)警报！把风门关到 0~10% 隔绝氧气、窑温升至 500°C 以上再点火。',
-      equation: '足氧：C + O₂ → CO₂(白灰) ｜ 半氧：2C + O₂ → 2CO(毒气) ｜ 绝氧干馏：木材 → 黑亮木炭',
-      why: '木头烧透变成白灰是因为<strong>氧气太足</strong>把碳全氧化成了 CO₂；只有<strong>隔绝空气高温干馏</strong>赶走水分与木焦油，才能留下纯度极高的致密木炭。',
-      use: '冬日室内炭炉切忌半封门闷烧！氧气半缺不缺时最容易产生无色无味的剧毒一氧化碳(CO)，必须保持室内通风。'
+      key: 'mirror',
+      customer: '胡同李奶奶',
+      itemName: '绿锈祖传青铜镜',
+      trophyName: '鎏金雕花青铜镜',
+      quote: '“箱底翻出个老祖宗留下的青铜圆镜，满身绿锈照不出人影啦！听说网上教白醋混小苏打特好用，真的假的？”',
+      basePrice: 80,
+      targetPrice: 4200,
+      tools: ['vinegar_salt', 'vinegar_soda_mix', 'soap', 'steel_wool'],
+      grimeType: 'verdigris',
+      mode: 'scrub',
+      needsOilSeal: false,
+      isScam: false,
+      hint: '千万别信【醋混小苏打】——酸碱混合会互相中和失效！选【白醋+食盐】在 3D 铜镜正反面擦拭，绿锈立刻脱落！',
+      receiptRule: '铜绿是碱式碳酸铜，白醋中的酸与食盐里的氯离子协同络合能快速剥离铜绿；而把白醋和小苏打混一起只会酸碱中和变成无效盐水，冒大泡全是演戏！',
+      receiptTip: '全网爆火的“白醋+小苏打混用万能清洁法”是经典化学伪科普，酸和碱要分开对症用才有效！'
     },
     {
       id: 4,
-      roman: '肆',
-      title: '培育蓝晶',
-      trophy: 'crystal',
-      trophyName: '湛蓝硫酸铜大晶簇',
-      subtitle: '冷水化不开蓝粉、急冷只出碎渣渣——用热水配出饱和深蓝液，再选对降温法长出宝石级大晶簇！',
-      goalShort: '① 加热至 ≥78°C 溶入 ≥4 勺蓝粉饱和  ② 选择保温慢冷长出大晶簇',
-      hint: '先开酒精灯把水烧到 80°C 以上并加入 4~5 勺硫酸铜蓝粉至完全溶解；接着选「保温慢冷 + 悬晶种」（选冰水急冷只会析出碎渣）。',
-      equation: 'CuSO₄(高温高溶解度饱和液) —(缓慢降温重结晶)→ CuSO₄·5H₂O(五水硫酸铜蓝宝石单晶)',
-      why: '大多数固体<strong>越热越能溶</strong>；冷却时若骤冷，溶质来不及排队只能结成细碎粉末；<strong>保温慢冷</strong>让离子顺着晶种整齐生长，才出棱角分明的大晶体。',
-      use: '冰糖厂吊线养大块黄冰糖、半导体工厂缓慢拉制单晶硅棒，背后的核心原理都是控制过饱和度与慢速结晶。'
+      key: 'bangle',
+      customer: '绣娘小芳',
+      itemName: '发黑祖传雕花银镯',
+      trophyName: '雪亮雕花纯银镯',
+      quote: '“奶奶留的雕花银手镯放太久发黑得像铁圈！雕花可娇贵了，千万别拿硬刷子给我刮花了呀！”',
+      basePrice: 120,
+      targetPrice: 3600,
+      tools: ['foil_bath', 'hot_water', 'steel_wool', 'soap'],
+      grimeType: 'tarnish',
+      mode: 'bath',
+      needsOilSeal: false,
+      isScam: false,
+      hint: '千万别用钢丝球硬搓（会刮花扣钱）！选【锡纸热盐盆】点一下银镯放进盆里，铝箔纸与热盐水构成原电池，3 秒无损还原本色！',
+      receiptRule: '银饰发黑是表面生成了硫化银（Ag₂S）。把银镯紧贴铝箔纸放进热盐/小苏打水中，更活泼的铝会充当负极把电子送给硫化银，把黑垢无损还原成雪亮纯银！',
+      receiptTip: '家里发黑的银项链、银戒指，碗底铺张厨房锡纸加一勺盐和开水泡 3 分钟就能无损回春，一克银都不损耗！'
     },
     {
       id: 5,
-      roman: '伍',
-      title: '焰色烟花',
-      trophy: 'firework',
-      trophyName: '三色鎏金礼花筒',
-      subtitle: '先用酒精灯亲自试烧 4 瓶金属盐（氯化铜蓝绿，其余三瓶白色）辨认焰色，再按庆典订单装填礼花筒！',
-      goalShort: '订单：内圈【翠绿】 · 中圈【猩红】 · 外圈【金黄】',
-      hint: '先点 4 瓶盐的「试色」观察火焰变成什么颜色，再往礼花筒 1/2/3 仓依次装入 氯化铜(翠绿) → 氯化锶(猩红) → 氯化钠(金黄)，点「点火升空」！',
-      equation: '金属焰色反应：Cu²⁺(翠绿) · Sr²⁺(猩红) · Na⁺(金黄) · K⁺(淡紫)',
-      why: '不同金属元素的电子被高温火焰激发后，落回低能级时会放出<strong>固定颜色的特征光谱</strong>，这是元素自带的“彩色指纹”。',
-      use: '节日夜空里漫天红绿金紫的烟花、以及天文学家靠星光判断几百光年外恒星含有什么金属元素，用的全是这一原理。'
+      key: 'camera',
+      customer: '老摄影师周叔',
+      itemName: '复古铝壳双反相机',
+      trophyName: '银光复古铝壳相机',
+      quote: '“这台老铝合金胶片机外壳沾满陈年油灰，刚才看你用那瓶强力重油污净洗铁锅贼快，能给我喷两下不？”',
+      basePrice: 200,
+      targetPrice: 5800,
+      tools: ['soap', 'degreaser', 'steel_wool', 'vinegar'],
+      grimeType: 'grease',
+      mode: 'scrub',
+      needsOilSeal: false,
+      isScam: false,
+      hint: '【高能防坑】绝对不能用强力重油污净（含强碱 NaOH，会把铝合金直接腐蚀发黑起麻点）！选【温和洗洁精】轻柔擦净机身！',
+      receiptRule: '铝是典型的两性金属，表面虽然有氧化铝保护膜，但一遇到强碱（氢氧化钠 NaOH）就会剧烈反应生成偏铝酸钠并放出氢气，瞬间把光亮铝壳啃出黑斑麻坑！',
+      receiptTip: '血泪厨房防坑：油烟机铝滤网、铝合金锅具和金属机身千万别喷强碱型重油污净，必须用中性洗洁精！'
     },
     {
       id: 6,
-      roman: '陆',
-      title: '柠檬点灯',
-      trophy: 'lemon',
-      trophyName: '柠檬原电池暖灯',
-      subtitle: '挑对两种不同金属片插进酸柠檬，再串联足够节数把电压推过 1.8V，点亮桌上的暖光小灯泡！',
-      goalShort: '选两种不同导电金属（如铜+锌）并串联 ≥2 颗柠檬，电压达到 ≥1.80V',
-      hint: '插两片相同金属或塑料棒都是 0V！把左右电极分别换成「红铜片(Cu)」和「白锌片(Zn)」（电位差最大），再串联 2~3 颗柠檬即可突破 1.8V 点亮！',
-      equation: '原电池：Zn(负极失电子) | 柠檬酸电解质 | Cu(正极) ≈ 0.92V/节 × 串联节数',
-      why: '电池发电需要三个条件：<strong>两种活动性不同的金属</strong> + <strong>电解质溶液</strong> + <strong>闭合回路</strong>。锌比铜更活泼，电子顺着铜线从锌流向铜形成电流！',
-      use: '一节普通干电池只有 1.5V，遥控器/手电筒里把两节电池首尾相连（串联），正是为了把电压叠加到 3.0V 驱动电路。'
+      key: 'buddha',
+      customer: '神秘钱老板',
+      itemName: '“传世纯金宝瓶”',
+      trophyName: '识破高仿铁芯骗局',
+      quote: '“小兄弟发财机会来了！刚出土的传世纯金宝瓶，表面只是沾了泥巴，算你友情价 5 万块，敢收不？”',
+      basePrice: 50000,
+      targetPrice: 6600,
+      tools: ['soap', 'vinegar_salt', 'magnet', 'steel_wool'],
+      grimeType: 'scam_mud',
+      mode: 'scam',
+      needsOilSeal: false,
+      isScam: true,
+      hint: '先用【温和洗洁精】擦掉表层泥巴露馅（居然有绿锈！），再用【白醋+食盐】擦掉铜绿露红铜底，最后点【强力磁铁】吸瓶身——发现实锤立刻【拍桌打假】！',
+      receiptRule: '真金化学性质极其稳定，绝不会生绿锈，也绝不会被磁铁吸住！骗子用废铁铸芯、外层镀铜涂泥做旧，一擦铜绿+一贴磁铁立刻原形毕露！',
+      receiptTip: '民间鉴宝三道铁律：真金不生铜绿、不被磁铁吸、密度极高（19.3 g/cm³，远沉于铁和铜）。'
     },
     {
       id: 7,
-      roman: '柒',
-      title: '铁钉镀铜',
-      trophy: 'nail',
-      trophyName: '玫瑰金镀铜铁钉',
-      subtitle: '生锈的旧铁钉直接浸蓝液没反应！先选对溶液洗掉氧化铁锈，再浸入硫酸铜蓝液见证“铁把铜抢出来”！',
-      goalShort: '① 用稀醋酸洗净铁锈露纯铁  ② 浸入硫酸铜蓝液镀出红铜、蓝水变浅绿',
-      hint: '清水洗不掉锈、盐水反而生更多锈！先选「稀醋酸」浸洗除锈露出银亮铁钉，再切换到「硫酸铜蓝液」静置镀上一层闪亮玫瑰金红铜！',
-      equation: '除锈：Fe₂O₃ + 6H⁺ → 2Fe³⁺ + 3H₂O ｜ 置换：Fe + CuSO₄(蓝) → FeSO₄(浅绿) + Cu↓(红铜)',
-      why: '铁锈会隔绝反应，用<strong>酸液溶解铁锈</strong>露出纯铁后，由于<strong>铁比铜更活泼</strong>，铁原子主动进入溶液变成浅绿 Fe²⁺，把蓝液里的铜离子“置换”成亮红铜镀在钉子上！',
-      use: '我国西汉《淮南万毕术》记载的“曾青得铁则化为铜”，以及宋代湿法炼铜工艺，正是世界上最早大规模利用这一置换反应的智慧。'
+      key: 'musicbox',
+      customer: '藏家林先生',
+      itemName: '三材古董八音盒',
+      trophyName: '华彩传世八音盒',
+      quote: '“这件镇馆八音盒最棘手——顶盖是生了绿锈的青铜、雕环是发黑纯银、底座是沾油的精铸铝，全靠你分区妙手回春！”',
+      basePrice: 500,
+      targetPrice: 18800,
+      tools: ['vinegar_salt', 'foil_bath', 'soap', 'degreaser'],
+      grimeType: 'composite',
+      mode: 'composite',
+      needsOilSeal: false,
+      isScam: false,
+      hint: '分区对症下药：① 【白醋+食盐】擦青铜顶盖；② 【锡纸热盐盆】点银雕花环无损还原；③ 【温和洗洁精】擦铝合金底座（千万别拿重油污净碰铝座）！',
+      receiptRule: '不同金属脾气天差地别：铜绿靠酸盐溶解、银黑靠铝箔原电池无损还原、铝件怕强碱只能用中性表面活性剂温和去油——因材施治才是真功夫！',
+      receiptTip: '恭喜毕业！你已经掌握了居家清洁、金属防腐、厨房避坑与古玩防骗的全套硬核生活化学！'
     }
   ];
 
   function createStageState(stageId) {
-    switch (stageId) {
-      case 1:
-        return {
-          stageId: 1,
-          ph: 7.0,
-          sawAcid: false,
-          sawBase: false,
-          citric: 0,
-          soda: 0,
-          sealed: false,
-          shaken: false,
-          shakeProgress: 0,
-          livePressure: 0,
-          pressure: 0,
-          corkPopped: false,
-          foamOverflow: false,
-          solved: false,
-          feedback: '按住左侧【白醋/苏打液滴瓶】滴落羽流测变色；再往右瓶加柠檬酸、往木塞糯米纸斗加小苏打，旋紧木塞亲手左右摇匀！',
-          mood: 'info'
-        };
-      case 2:
-        return {
-          stageId: 2,
-          alkali: 0,
-          temp: 25,
-          stir: 0,
-          emulsified: 0,
-          failedReason: '',
-          solved: false,
-          feedback: '油层浮在水面上，试着直接搅拌看看，再加入草木灰碱液并调好酒精灯温火！',
-          mood: 'info'
-        };
-      case 3:
-        return {
-          stageId: 3,
-          oxygen: 70,
-          temp: 320,
-          outcome: 'idle', // idle | scorched | ash | co_danger | charcoal
-          firedCount: 0,
-          solved: false,
-          feedback: '调节下方「风门含氧量」和「窑温」，点【点火烧窑】观察不同氧气量下木头会变成什么！',
-          mood: 'info'
-        };
-      case 4:
-        return {
-          stageId: 4,
-          temp: 25,
-          powder: 0,
-          dissolved: 0,
-          saturatedHot: false,
-          cooling: 'none', // none | quench | slow
-          crystalGrowth: 0,
-          solved: false,
-          feedback: '先试着往冷水或热水里加硫酸铜蓝粉，配出 80°C 热饱和深蓝液，再选择降温结晶方式！',
-          mood: 'info'
-        };
-      case 5:
-        return {
-          stageId: 5,
-          activeFlameSalt: null,
-          testedSalts: {},
-          slots: [null, null, null], // target: ['Cu', 'Sr', 'Na']
-          target: ['Cu', 'Sr', 'Na'],
-          lastLaunchColors: null,
-          launchSeq: 0,
-          solved: false,
-          feedback: '点击 4 瓶金属盐的【焰色试烧】找出各自火焰颜色，按订单「内绿 · 中红 · 外黄」装填礼花筒！',
-          mood: 'info'
-        };
-      case 6:
-        return {
-          stageId: 6,
-          leftEl: 'Cu',
-          rightEl: 'Cu',
-          lemons: 1,
-          cellV: 0,
-          totalV: 0,
-          bulbLit: false,
-          solved: false,
-          feedback: '当前两片都是红铜片，电压表为 0.00V！换两种不同金属并调整串联柠檬数，冲破 1.80V 点亮小灯！',
-          mood: 'info'
-        };
-      case 7:
-        return {
-          stageId: 7,
-          bath: 'water', // water | acid | cuso4 | salt
-          rust: 100,
-          copperPlate: 0,
-          solutionShift: 0, // 0 = sapphire blue, 1 = pale green FeSO4
-          dipped: false,
-          solved: false,
-          feedback: '这枚铁钉满身红锈！选择下方溶液并点击【浸入反应】，亲手除锈并镀出玫瑰金红铜！',
-          mood: 'info'
-        };
-      default:
-        throw new Error('Unknown stageId: ' + stageId);
-    }
+    const lvl = LEVELS[Math.max(0, Math.min(LEVELS.length - 1, stageId - 1))];
+    return {
+      stageId: lvl.id,
+      key: lvl.key,
+      activeTool: lvl.tools[0],
+      cleanPct: 0,           // 0..100 overall clean progress
+      oilPct: 0,             // 0..100 oil seal progress (Level 2)
+      damagePct: 0,          // 0..100 scratches or alkali corrosion
+      bathDone: false,       // Level 4 & Level 7 silver galvanic bath completed
+      // Level 6 Scam clues
+      mudCleaned: false,
+      patinaExposed: false,
+      magnetSnapped: false,
+      scamExposed: false,
+      scamFailed: false,
+      // Level 7 Composite zone progress
+      zones: { copper: 0, silver: 0, aluminum: 0 },
+      mythTriggered: false,
+      ruined: false,
+      solved: false,
+      stars: 3,
+      currentValue: lvl.basePrice,
+      feedback: lvl.quote,
+      mood: 'info'
+    };
   }
 
+  function calcStars(s) {
+    if (s.ruined || s.scamFailed) return 0;
+    if (s.damagePct >= 20) return 1;
+    if (s.damagePct >= 6 || s.mythTriggered) return 2;
+    return 3;
+  }
+
+  function recomputeValue(s, lvl) {
+    if (lvl.isScam) {
+      s.currentValue = s.scamExposed ? lvl.targetPrice : (s.scamFailed ? -50000 : lvl.basePrice);
+      return;
+    }
+    const progress = lvl.needsOilSeal
+      ? (s.cleanPct * 0.72 + s.oilPct * 0.28) / 100
+      : (s.cleanPct / 100);
+    const raw = lvl.basePrice + (lvl.targetPrice - lvl.basePrice) * Math.max(0, Math.min(1, progress));
+    const dmgPenalty = Math.max(0.12, 1 - s.damagePct * 0.016);
+    s.currentValue = Math.round(raw * dmgPenalty);
+    s.stars = calcStars(s);
+  }
+
+  /**
+   * Pure interaction evaluator:
+   * - action = 'select_tool', payload = toolId
+   * - action = 'interact', payload = { amount: 0..100 (or delta), zone: 'main'|'copper'|'silver'|'aluminum' }
+   * - action = 'sell' (try to hand over item or trigger deal)
+   * - action = 'expose_scam' (Level 6 slam desk!)
+   */
   function applyAction(st, action, payload) {
     const s = JSON.parse(JSON.stringify(st));
+    const lvl = LEVELS[s.stageId - 1];
     const events = [];
 
-    if (s.stageId === 1) {
-      if (action === 'add_vinegar' || action === 'drop_vinegar') {
-        const step = action === 'drop_vinegar' ? 1.15 : 2.2;
-        s.ph = Math.max(2.5, +(s.ph - step).toFixed(1));
-        if (s.ph <= 4.8) s.sawAcid = true;
-        s.feedback = s.ph <= 4.8
-          ? '无色白醋入水瞬间引爆玫红羽流！紫甘蓝花青素遇酸（pH ' + s.ph + '）已显樱桃玫红！再按住小苏打水看弱碱青蓝。'
-          : '无色白醋滴入紫水激起涟漪（pH ' + s.ph + '），继续按住再滴两滴看酸性变色！';
-        s.mood = 'good';
-        events.push('pour');
-      } else if (action === 'add_baking_soda' || action === 'drop_alkali') {
-        const step = action === 'drop_alkali' ? 0.9 : 1.8;
-        s.ph = Math.min(8.5, +(s.ph + step).toFixed(1));
-        if (s.ph >= 8.0) s.sawBase = true;
-        s.feedback = s.ph >= 8.0
-          ? '无色小苏打水入水扩散出清澈孔雀青蓝（弱碱最高约 pH ' + s.ph + '）！现在去调配右侧鲜果汽水瓶吧！'
-          : '无色小苏打水滴入水中（pH ' + s.ph + '），继续按住再滴两滴看弱碱变青蓝！';
-        s.mood = 'good';
-        events.push('pour');
-      } else if (action === 'reset_beaker') {
-        s.ph = 7.0;
-        s.feedback = '已换回中性紫甘蓝原汁（pH 7.0）。';
+    if (action === 'select_tool') {
+      if (TOOLS[payload]) {
+        s.activeTool = payload;
+        s.feedback = '已拿起【' + TOOLS[payload].name + '】— ' + TOOLS[payload].tip;
         s.mood = 'info';
-      } else if (action === 'set_citric') {
-        s.citric = Math.max(0, Math.min(5, Number(payload) || 0));
-        s.sealed = false; s.shaken = false; s.shakeProgress = 0; s.livePressure = 0; s.corkPopped = false; s.foamOverflow = false;
-        s.feedback = '冰水中已溶入 ' + s.citric + ' 勺柠檬酸（无碱不冒泡），木塞糯米纸斗内有 ' + s.soda + ' 勺小苏打。配好后点【旋紧木塞】！';
-        s.mood = 'info';
-        events.push('scoop');
-      } else if (action === 'set_soda') {
-        s.soda = Math.max(0, Math.min(5, Number(payload) || 0));
-        s.sealed = false; s.shaken = false; s.shakeProgress = 0; s.livePressure = 0; s.corkPopped = false; s.foamOverflow = false;
-        s.feedback = '木塞下干燥糯米纸斗已装入 ' + s.soda + ' 勺小苏打（封塞摇晃才会遇酸反应！），冰水中已有 ' + s.citric + ' 勺柠檬酸。';
-        s.mood = 'info';
-        events.push('scoop');
-      } else if (action === 'seal_cork') {
-        s.sealed = true; s.shaken = false; s.shakeProgress = 0; s.livePressure = 0; s.corkPopped = false; s.foamOverflow = false;
-        s.feedback = '软木塞已旋紧封口！现在【在 3D 汽水瓶上左右拖拽摇晃】（或按住下方摇匀键）让糯米纸溶破、酸碱反应！';
-        s.mood = 'good';
-        events.push('slide');
-      } else if (action === 'shake_step') {
-        if (!s.sealed) s.sealed = true;
-        if (!s.corkPopped && !s.foamOverflow) {
-          const delta = Math.max(0.05, Number(payload) || 0.25);
-          s.shakeProgress = Math.min(1, s.shakeProgress + delta);
-          const limiting = Math.min(s.citric, s.soda);
-          const targetP = +(limiting * 0.78).toFixed(2);
-          s.livePressure = +(targetP * s.shakeProgress).toFixed(2);
-          if (s.shakeProgress >= 1) {
-            action = 'shake_bottle';
-          } else if (limiting > 0) {
-            s.feedback = '摇晃反应中（' + Math.round(s.shakeProgress * 100) + '%）… 糯米纸溶破释放小苏打，气压表攀升至 ' + s.livePressure + ' atm！';
-            s.mood = 'good';
-          }
-        }
+        events.push('pick');
       }
-      if (action === 'shake_bottle') {
-        s.sealed = true;
-        s.shaken = true;
-        s.shakeProgress = 1;
-        const limiting = Math.min(s.citric, s.soda);
-        const diff = Math.abs(s.citric - s.soda);
-        s.pressure = +(limiting * 0.78).toFixed(2);
-        s.livePressure = s.pressure;
-        s.corkPopped = false;
-        s.foamOverflow = false;
-        if (limiting === 0) {
-          s.feedback = '毫无气泡（0.00 atm）！光有酸或光有碱不会中和产气，瓶底粉末纹丝不动——必须酸碱同时相遇！';
-          s.mood = 'warn';
-          events.push('bump');
-        } else if (limiting === 1) {
-          s.feedback = '气压仅 ' + s.pressure + ' atm，软木塞只微微顶松 4mm 就卡住了！把较少的那一味也加到 2~3 勺再封塞摇匀。';
-          s.mood = 'warn';
-          events.push('fizz');
-        } else if (limiting >= 4) {
-          s.foamOverflow = true;
-          s.feedback = '噗嗤——气压冲进红区（' + s.pressure + ' atm），泡沫柱井喷洒满桌面！酸碱过量太猛啦，减回 2~3 勺刚刚好！';
-          s.mood = 'danger';
-          events.push('overflow');
-        } else if (diff >= 2) {
-          s.feedback = '瓶底剩了一大堆没反应完的多余白粉（限制反应物效应！），气压 ' + s.pressure + ' atm 但口感太酸/太涩，请尽量 1:1 配平（如 2:2 或 3:3）！';
-          s.mood = 'warn';
-          events.push('fizz');
-        } else {
-          s.corkPopped = true;
-          events.push('pop');
-          if (s.sawAcid && s.sawBase) {
-            s.solved = true;
-            s.feedback = '砰！气压冲入绿区弹飞木塞、腾起清凉白雾与冷凝水珠！花青素双色测试也已达标，一号房成器！';
-            s.mood = 'win';
-            events.push('win');
-          } else {
-            s.feedback = '砰！冰镇汽水完美冲塞！别忘了再去左侧紫甘蓝汁按住滴瓶测出「酸红」「弱碱青蓝」，即可圆满成器！';
-            s.mood = 'good';
-          }
-        }
-      }
-      if (s.corkPopped && s.sawAcid && s.sawBase && !s.solved) {
+      return { state: s, events: events };
+    }
+
+    if (action === 'expose_scam' && lvl.isScam) {
+      if (s.magnetSnapped || (s.mudCleaned && s.patinaExposed)) {
+        s.scamExposed = true;
         s.solved = true;
-        s.feedback = '花青素扩散变色与冰镇汽水弹塞全部圆满！你可以切到【小屋全景】逛逛其他 6 间实验房！';
+        s.stars = s.magnetSnapped && s.patinaExposed ? 3 : 2;
+        recomputeValue(s, lvl);
+        s.feedback = '啪！铁证如山！钱老板脸色煞白落荒而逃，街坊鼓掌叫好，反诈赏金 ¥6,600 到账！';
         s.mood = 'win';
-        events.push('win');
-      }
-    }
-
-    else if (s.stageId === 2) {
-      if (action === 'set_alkali') {
-        s.alkali = Math.max(0, Math.min(5, Number(payload) || 0));
-        s.failedReason = '';
-        s.feedback = '已加入 ' + s.alkali + ' 勺草木灰碱液（推荐 2~3 勺），调好酒精灯温火后开始搅拌！';
-        s.mood = 'info';
-        events.push('pour');
-      } else if (action === 'set_temp') {
-        s.temp = Math.max(25, Math.min(100, Number(payload) || 25));
-        s.failedReason = '';
-        if (s.temp >= 90) {
-          s.feedback = '火力太猛（' + s.temp + '°C）！高温会把皂液煮沸飞溅糊锅，调回 60~78°C 温火！';
-          s.mood = 'danger';
-          events.push('sizzle');
-        } else if (s.temp >= 58 && s.temp <= 78) {
-          s.feedback = '火候绝佳（' + s.temp + '°C 温火），正是皂化反应黄金温区！';
-          s.mood = 'good';
-          events.push('flame');
-        } else {
-          s.feedback = '当前锅温 ' + s.temp + '°C，偏凉反应慢，建议调高至 60~78°C。';
-          s.mood = 'info';
-          events.push('flame');
-        }
-      } else if (action === 'stir') {
-        if (s.alkali === 0) {
-          s.stir = 10;
-          s.emulsified = 0;
-          s.feedback = '白搅了一场！油和水天生互不相溶，手一停又分成上下两层。必须先加【草木灰碱液】！';
-          s.mood = 'warn';
-          events.push('stir_fail');
-        } else if (s.temp < 55) {
-          s.stir = Math.min(25, s.stir + 8);
-          s.feedback = '锅太凉（' + s.temp + '°C），油脂与碱液反应极慢结不成膏！先把酒精灯调到 60~78°C！';
-          s.mood = 'warn';
-          events.push('stir');
-        } else if (s.temp >= 90) {
-          s.failedReason = 'boil';
-          s.stir = 0; s.emulsified = 0;
-          s.feedback = '咕嘟溢锅了！' + s.temp + '°C 高温把皂液煮成焦糊粗泡，快把火降到 60~78°C 重搅！';
-          s.mood = 'danger';
-          events.push('overflow');
-        } else if (s.alkali >= 4) {
-          s.stir = Math.min(100, s.stir + 35);
-          s.emulsified = s.stir / 100;
-          if (s.stir >= 100) {
-            s.failedReason = 'caustic';
-            s.feedback = '结块发白脆裂！碱液加过量（' + s.alkali + ' 勺，pH>12）变成了烧手的强碱废皂！减到 2~3 勺再搅！';
-            s.mood = 'danger';
-            events.push('bump');
-          } else {
-            s.feedback = '正在搅拌（' + s.stir + '%），但锅里碱味刺鼻偏重……';
-            s.mood = 'warn';
-            events.push('stir');
-          }
-        } else if (s.alkali === 1) {
-          s.stir = Math.min(60, s.stir + 20);
-          s.emulsified = 0.35;
-          s.feedback = '碱液只有 1 勺不够把油全部皂化，表层还浮着一层油花！再补 1~2 勺草木灰碱液！';
-          s.mood = 'warn';
-          events.push('stir');
-        } else {
-          s.stir = Math.min(100, s.stir + 34);
-          s.emulsified = s.stir / 100;
-          events.push('stir');
-          if (s.stir >= 100) {
-            s.solved = true;
-            s.feedback = '皂化乳化圆满完成！油水彻底交融，冷却脱模出一块温润莲纹古法手工皂！';
-            s.mood = 'win';
-            events.push('win');
-          } else {
-            s.feedback = '油水正在肉眼可见地乳化变浓稠（' + s.stir + '%），再搅一两下就成皂膏！';
-            s.mood = 'good';
-          }
-        }
-      }
-    }
-
-    else if (s.stageId === 3) {
-      if (action === 'set_oxygen') {
-        s.oxygen = Math.max(0, Math.min(100, Number(payload) || 0));
-        s.outcome = 'idle';
-        s.feedback = '风门已调至 ' + s.oxygen + '% 进氧量（0~15% 封窑绝氧 / 20~55% 半焖 / 60%+ 大开），点【点火烧窑】检验产物！';
-        s.mood = 'info';
-        events.push('slide');
-      } else if (action === 'set_temp') {
-        s.temp = Math.max(200, Math.min(650, Number(payload) || 200));
-        s.outcome = 'idle';
-        s.feedback = '窑温设定 ' + s.temp + '°C，点【点火烧窑】查看木材变化！';
-        s.mood = 'info';
-        events.push('flame');
-      } else if (action === 'fire_kiln') {
-        s.firedCount++;
-        if (s.temp < 420) {
-          s.outcome = 'scorched';
-          s.feedback = '窑温太低（' + s.temp + '°C < 450°C），木头只是表皮烤焦发黑，内部还是生木！把窑温升到 500°C 以上。';
-          s.mood = 'warn';
-          events.push('bump');
-        } else if (s.oxygen >= 60) {
-          s.outcome = 'ash';
-          s.feedback = '轰！进风口大开（含氧 ' + s.oxygen + '%），木头剧烈燃烧全变成了惨白草木灰（C + O₂ → CO₂），一块木炭都没留下！';
-          s.mood = 'warn';
-          events.push('flame');
-        } else if (s.oxygen > 15) {
-          s.outcome = 'co_danger';
-          s.feedback = '⚠️ 毒气警报！风门半掩（含氧 ' + s.oxygen + '%）闷烧产生大量无色剧毒一氧化碳(CO)！炼炭必须彻底封死风门（≤15% 绝氧干馏）！';
-          s.mood = 'danger';
-          events.push('alarm');
-        } else {
-          s.outcome = 'charcoal';
-          s.solved = true;
-          s.feedback = '开窑大吉！封窑绝氧（' + s.oxygen + '%）+ ' + s.temp + '°C 高温干馏成功，一窑黑亮泛金光的优质木炭出炉！';
-          s.mood = 'win';
-          events.push('win');
-        }
-      }
-    }
-
-    else if (s.stageId === 4) {
-      if (action === 'set_temp') {
-        s.temp = Math.max(20, Math.min(92, Number(payload) || 20));
-        s.cooling = 'none';
-        const cap = s.temp >= 78 ? 5 : (s.temp >= 55 ? 3 : 1.5);
-        s.dissolved = Math.min(s.powder, cap);
-        s.saturatedHot = (s.temp >= 78 && s.powder >= 4);
-        s.feedback = s.saturatedHot
-          ? '水温 ' + s.temp + '°C，' + s.powder + ' 勺蓝粉全部溶透成浓蓝饱和液！现在选右侧【冷却方式】长晶体！'
-          : (s.powder > s.dissolved
-            ? '水温 ' + s.temp + '°C 还不够高，杯底仍有未化的蓝色颗粒！继续加热到 80°C 以上。'
-            : '当前水温 ' + s.temp + '°C，趁热多加几勺硫酸铜蓝粉（需 ≥4 勺）配成热饱和液！');
-        s.mood = s.saturatedHot ? 'good' : 'info';
-        events.push('flame');
-      } else if (action === 'add_powder') {
-        s.powder = Math.min(5, s.powder + 1);
-        s.cooling = 'none';
-        const cap = s.temp >= 78 ? 5 : (s.temp >= 55 ? 3 : 1.5);
-        s.dissolved = Math.min(s.powder, cap);
-        s.saturatedHot = (s.temp >= 78 && s.powder >= 4);
-        s.feedback = s.powder > cap
-          ? '已加 ' + s.powder + ' 勺蓝粉，但冷水（' + s.temp + '°C）溶解度太低，多余蓝粉沉底化不开！快开酒精灯加热！'
-          : (s.saturatedHot
-            ? '完美热饱和！' + s.powder + ' 勺硫酸铜全部化入 ' + s.temp + '°C 热水，快选降温方式培育晶体！'
-            : '已溶入 ' + s.powder + ' 勺蓝粉（还需加到 4~5 勺并在 ≥78°C 达到热饱和）。');
-        s.mood = s.saturatedHot ? 'good' : (s.powder > cap ? 'warn' : 'info');
-        events.push('scoop');
-      } else if (action === 'cool_quench') {
-        if (!s.saturatedHot) {
-          s.feedback = '还没配成热饱和蓝液（需 ≥78°C 且溶入 ≥4 勺蓝粉），冷却也析不出晶体！';
-          s.mood = 'warn';
-          events.push('bump');
-        } else {
-          s.cooling = 'quench';
-          s.temp = 12;
-          s.crystalGrowth = 0.2;
-          s.feedback = '冰水急冷失败！温度骤降导致全杯同时乱成晶核，只析出一堆浑浊细碎蓝渣渣！重新加热回溶，换【保温慢冷】试试！';
-          s.mood = 'danger';
-          events.push('sizzle');
-        }
-      } else if (action === 'cool_slow') {
-        if (!s.saturatedHot) {
-          s.feedback = '还没配成热饱和蓝液（需 ≥78°C 且溶入 ≥4 勺蓝粉），先加热并加够蓝粉！';
-          s.mood = 'warn';
-          events.push('bump');
-        } else {
-          s.cooling = 'slow';
-          s.temp = 24;
-          s.crystalGrowth = 1.0;
-          s.solved = true;
-          s.feedback = '晶莹剔透！在保温慢冷与晶种引导下，硫酸铜离子整齐排列，长出一整簇湛蓝宝石大晶体！';
-          s.mood = 'win';
-          events.push('win');
-        }
-      }
-    }
-
-    else if (s.stageId === 5) {
-      if (action === 'test_salt') {
-        const salt = FLAME_SALTS[payload];
-        if (salt) {
-          s.activeFlameSalt = salt.id;
-          s.testedSalts[salt.id] = true;
-          s.feedback = '焰色实测：' + salt.name + '（' + salt.formula + '）一碰酒精灯火苗，立刻燃起耀眼的【' + salt.colorName + '】！';
-          s.mood = 'good';
-          events.push('flame_color');
-        }
-      } else if (action === 'load_slot') {
-        const idx = payload.index;
-        const saltId = payload.saltId;
-        if (idx >= 0 && idx < 3 && FLAME_SALTS[saltId]) {
-          s.slots[idx] = saltId;
-          const names = s.slots.map(function (id) { return id ? FLAME_SALTS[id].name : '空仓'; });
-          s.feedback = '礼花筒装药：内圈[' + names[0] + '] · 中圈[' + names[1] + '] · 外圈[' + names[2] + ']。装满 3 仓即可点【点火升空】！';
-          s.mood = 'info';
-          events.push('scoop');
-        }
-      } else if (action === 'launch') {
-        if (s.slots.some(function (x) { return !x; })) {
-          s.feedback = '礼花筒 3 个药仓还没装满（内圈 / 中圈 / 外圈都要选好金属盐）！';
-          s.mood = 'warn';
-          events.push('bump');
-        } else {
-          s.launchSeq++;
-          s.lastLaunchColors = s.slots.map(function (id) { return FLAME_SALTS[id].hex; });
-          const exact = s.slots[0] === s.target[0] && s.slots[1] === s.target[1] && s.slots[2] === s.target[2];
-          events.push('firework');
-          if (exact) {
-            s.solved = true;
-            s.feedback = '盛大绽放！内圈翠绿(Cu) · 中圈猩红(Sr) · 外圈金黄(Na) 精准命中庆典订单！';
-            s.mood = 'win';
-            events.push('win');
-          } else {
-            const actual = s.slots.map(function (id) { return FLAME_SALTS[id].colorName; }).join(' · ');
-            s.feedback = '发射出的是【' + actual + '】，与订单「翠绿 · 猩红 · 金黄」不符！用火焰试烧核对金属盐再重装！';
-            s.mood = 'warn';
-          }
-        }
-      }
-    }
-
-    else if (s.stageId === 6) {
-      if (action === 'set_left' && ELECTRODES[payload]) {
-        s.leftEl = payload;
-        events.push('slide');
-      } else if (action === 'set_right' && ELECTRODES[payload]) {
-        s.rightEl = payload;
-        events.push('slide');
-      } else if (action === 'set_lemons') {
-        s.lemons = Math.max(1, Math.min(3, Number(payload) || 1));
-        events.push('scoop');
-      }
-      const L = ELECTRODES[s.leftEl];
-      const R = ELECTRODES[s.rightEl];
-      if (!L.conductive || !R.conductive) {
-        s.cellV = 0;
-        s.totalV = 0;
-        s.bulbLit = false;
-        s.feedback = '塑料棒是绝缘体，根本无法传导电子（0.00V）！必须换成两种不同的导电金属片！';
-        s.mood = 'danger';
-      } else if (L.id === R.id) {
-        s.cellV = 0;
-        s.totalV = 0;
-        s.bulbLit = false;
-        s.feedback = '两侧插了同一种金属（' + L.name + ' + ' + R.name + '），没有活动性电位差，电子不流动（0.00V）！';
-        s.mood = 'warn';
+        events.push('slam', 'win');
       } else {
-        const diff = Math.abs(L.potential - R.potential);
-        // Realistic lemon practical cell voltage (~0.84x theoretical diff)
-        s.cellV = +(diff * 0.84).toFixed(2);
-        s.totalV = +(s.cellV * s.lemons).toFixed(2);
-        s.bulbLit = s.totalV >= 1.80;
-        if (s.bulbLit) {
-          if (!s.solved) {
-            s.solved = true;
-            events.push('win');
-          }
-          s.feedback = '亮起来啦！' + L.name + ' + ' + R.name + '（单节 ' + s.cellV + 'V）× ' + s.lemons + ' 颗柠檬串联 = ' + s.totalV + 'V，成功点亮暖光小灯！';
-          s.mood = 'win';
-        } else {
-          s.feedback = '电压表动了！当前 ' + L.name + ' + ' + R.name + ' 单节 ' + s.cellV + 'V × ' + s.lemons + ' 颗 = ' + s.totalV + 'V，还差一点到 1.80V（换电位差更大的铜+锌，或增加串联柠檬数）！';
-          s.mood = 'good';
-        }
+        s.feedback = '还缺铁证！先洗掉泥巴看看有没有铜绿露底，再用【强力磁铁】吸一下测铁芯！';
+        s.mood = 'warn';
+        events.push('bump');
       }
+      return { state: s, events: events };
     }
 
-    else if (s.stageId === 7) {
-      if (action === 'select_bath') {
-        s.bath = payload;
-        s.dipped = false;
-        const labels = { water: '清水', acid: '稀醋酸（酸洗）', cuso4: '硫酸铜蓝液（CuSO₄）', salt: '食盐水' };
-        s.feedback = '已换上【' + (labels[payload] || payload) + '】玻璃缸，点【浸入反应】观察铁钉变化！';
-        s.mood = 'info';
-        events.push('slide');
-      } else if (action === 'dip') {
-        s.dipped = true;
-        if (s.bath === 'water') {
-          s.feedback = '铁锈（氧化铁）根本不溶于水，浸在清水里毫无变化！换一种能溶解氧化物的溶液试试。';
+    if (action === 'sell') {
+      if (lvl.isScam) {
+        s.scamFailed = true;
+        s.ruined = true;
+        recomputeValue(s, lvl);
+        s.feedback = '血亏 ¥50,000！回家一擦全是废铁镀铜，钱老板早跑没影啦！点右上角重来，拆穿他！';
+        s.mood = 'danger';
+        events.push('alarm');
+        return { state: s, events: events };
+      }
+      if (s.ruined) {
+        s.feedback = '宝贝已经被弄坏了，客人拒收！点右上角【重做】再来一次吧。';
+        s.mood = 'danger';
+        events.push('bump');
+        return { state: s, events: events };
+      }
+      if (lvl.needsOilSeal && s.cleanPct >= 88 && s.oilPct < 80) {
+        s.feedback = '锅洗干净了，但张大厨提醒：纯铁裸露明天就生锈！再选【食用油】涂一层护锅油吧！';
+        s.mood = 'warn';
+        events.push('bump');
+        return { state: s, events: events };
+      }
+      if (s.cleanPct >= 88) {
+        s.solved = true;
+        recomputeValue(s, lvl);
+        s.feedback = '成交！' + lvl.customer + '乐得合不拢嘴，' + lvl.trophyName + '卖出 ¥' + s.currentValue.toLocaleString() + ' 高价！';
+        s.mood = 'win';
+        events.push('cash', 'win');
+      } else {
+        s.feedback = '还有不少脏污死角（当前焕新度 ' + Math.round(s.cleanPct) + '%，需达到 88% 以上），拖空白处转转背面继续擦！';
+        s.mood = 'warn';
+        events.push('bump');
+      }
+      return { state: s, events: events };
+    }
+
+    if (action === 'interact') {
+      const tool = s.activeTool;
+      const amt = Math.max(1, Number((payload && payload.amount) || 12));
+      const zone = (payload && payload.zone) || 'main';
+      const absolutePct = payload && typeof payload.absolutePct === 'number' ? payload.absolutePct : null;
+
+      // ---- Global Viral Myth Buster: Vinegar + Baking Soda Mixed ----
+      if (tool === 'vinegar_soda_mix') {
+        s.mythTriggered = true;
+        s.feedback = '噗嗤白沫漫天——泡沫一消，污垢纹丝不动！酸碱一混早中和成无效盐水演戏呢，别信短视频偏方！';
+        s.mood = 'warn';
+        events.push('myth_foam');
+        recomputeValue(s, lvl);
+        return { state: s, events: events };
+      }
+
+      // ---- Level 1: Copper Kettle (Limescale CaCO3) ----
+      if (lvl.key === 'kettle') {
+        if (tool === 'vinegar') {
+          s.cleanPct = absolutePct !== null ? Math.max(s.cleanPct, absolutePct) : Math.min(100, s.cleanPct + amt);
+          s.feedback = s.cleanPct >= 88
+            ? '滋啦冒泡！厚水垢彻底溶净，紫铜壶镜面反光！点【成交收钱】让王大爷惊掉下巴！'
+            : '白醋“滋啦”冒泡正在溶解碳酸钙水垢（焕新 ' + Math.round(s.cleanPct) + '%），转一转把壶嘴背面也擦亮！';
+          s.mood = 'good';
+          events.push('fizz_scrub');
+        } else if (tool === 'soap') {
+          s.feedback = '洗洁精只在白水垢上打滑！王大爷直乐：“洗洁精专去油，拿碳酸钙水垢没辙呀！”换瓶酸的试试！';
           s.mood = 'warn';
-          events.push('pour');
-        } else if (s.bath === 'salt') {
-          s.rust = Math.min(100, s.rust + 20);
-          s.feedback = '糟糕！食盐水里的氯离子会加速电化学腐蚀，铁钉反而锈得更厚了！快换酸液除锈！';
+          events.push('squeak');
+        } else if (tool === 'steel_wool') {
+          s.damagePct = Math.min(100, s.damagePct + 14);
+          s.cleanPct = Math.min(100, s.cleanPct + amt * 0.25);
+          s.feedback = '刺啦！钢丝球把软紫铜壶身刮出好几道深划痕，身价暴跌！快换【白醋】温和溶垢！';
           s.mood = 'danger';
-          events.push('sizzle');
-        } else if (s.bath === 'acid') {
-          if (s.rust > 0) {
-            s.rust = 0;
-            s.feedback = '滋滋冒泡！稀醋酸彻底溶解了表面氧化铁锈，露出银光闪闪的纯铁钉！现在立刻换入【硫酸铜蓝液】！';
-            s.mood = 'good';
-            events.push('fizz');
-          } else {
-            s.feedback = '铁钉已经除锈洗得雪亮啦，现在换【硫酸铜蓝液】看看金属置换魔法吧！';
-            s.mood = 'info';
-            events.push('pour');
-          }
-        } else if (s.bath === 'cuso4') {
-          if (s.rust > 20) {
-            s.copperPlate = 8;
-            s.feedback = '几乎没反应！厚厚的红铁锈挡住了蓝液与纯铁接触，铜置换不出来！先换【稀醋酸】把锈洗干净！';
+          events.push('scratch');
+        }
+      }
+
+      // ---- Level 2: Cast-Iron Wok (Thick Grease + Oil Seal) ----
+      else if (lvl.key === 'wok') {
+        if (tool === 'degreaser' || tool === 'soap') {
+          const speed = tool === 'degreaser' ? 1.25 : 0.95;
+          s.cleanPct = absolutePct !== null ? Math.max(s.cleanPct, absolutePct) : Math.min(100, s.cleanPct + amt * speed);
+          s.feedback = s.cleanPct >= 88
+            ? '厚黑油垢洗得一干二净！趁热换【食用油】给铁锅抹一层护锅油防生锈！'
+            : (tool === 'degreaser' ? '强力重油污碱液迅速皂化瓦解黑油垢' : '洗洁精正在乳化黑油垢') + '（' + Math.round(s.cleanPct) + '%）！';
+          s.mood = 'good';
+          events.push('soap_scrub');
+        } else if (tool === 'vinegar') {
+          s.feedback = '白醋滑溜溜滚落了！油垢怕碱和表面活性剂，白醋根本化不开黑油！换【重油污净】或【洗洁精】！';
+          s.mood = 'warn';
+          events.push('squeak');
+        } else if (tool === 'cooking_oil') {
+          if (s.cleanPct < 80) {
+            s.feedback = '黑油垢还没洗干净呢，往脏垢上抹油只会更糊手！先去油再涂护锅油！';
             s.mood = 'warn';
             events.push('bump');
           } else {
-            s.copperPlate = 100;
-            s.solutionShift = 1.0;
-            s.solved = true;
-            s.feedback = '奇迹发生！纯铁把铜从蓝液里“抢”了出来——铁钉瞬间镀上一层闪亮玫瑰金红铜，蓝水也渐变为浅绿硫酸亚铁！';
-            s.mood = 'win';
-            events.push('win');
+            s.oilPct = Math.min(100, s.oilPct + amt * 1.4);
+            s.feedback = s.oilPct >= 85
+              ? '乌黑油亮！薄油层彻底隔绝空气水分防返锈，点【成交收钱】交货给张大厨！'
+              : '正在给净铁锅薄涂护锅油封釉（' + Math.round(s.oilPct) + '%）……';
+            s.mood = 'good';
+            events.push('oil_gloss');
           }
         }
       }
+
+      // ---- Level 3: Bronze Mirror (Verdigris Patina) ----
+      else if (lvl.key === 'mirror') {
+        if (tool === 'vinegar_salt') {
+          s.cleanPct = absolutePct !== null ? Math.max(s.cleanPct, absolutePct) : Math.min(100, s.cleanPct + amt);
+          s.feedback = s.cleanPct >= 88
+            ? '耀眼夺目！绿锈尽褪，祖传青铜镜重现鎏金寒光！点【成交收钱】！'
+            : '白醋+食盐协同剥离碱式碳酸铜绿锈（' + Math.round(s.cleanPct) + '%），别忘了转到背面擦雕花！';
+          s.mood = 'good';
+          events.push('fizz_scrub');
+        } else if (tool === 'soap') {
+          s.feedback = '洗洁精对付不了矿物质铜绿锈层！换成【白醋+食盐】试试！';
+          s.mood = 'warn';
+          events.push('squeak');
+        } else if (tool === 'steel_wool') {
+          s.damagePct = Math.min(100, s.damagePct + 16);
+          s.feedback = '刺啦！钢丝球把镜面和古代雕花磨毛了！李奶奶急得直跺脚，快换【白醋+食盐】！';
+          s.mood = 'danger';
+          events.push('scratch');
+        }
+      }
+
+      // ---- Level 4: Silver Bangle (Galvanic Aluminum Foil + Hot Saltwater Restoration) ----
+      else if (lvl.key === 'bangle') {
+        if (tool === 'foil_bath') {
+          s.bathDone = true;
+          s.cleanPct = 100;
+          s.feedback = '奇迹还原！铝箔纸与热盐水构成原电池，硫化银黑垢 3 秒无损褪尽，雕花毫发无伤、银光闪耀！点【成交收钱】！';
+          s.mood = 'good';
+          events.push('galvanic_bath');
+        } else if (tool === 'hot_water') {
+          s.feedback = '光拿清水泡毫无变化！硫化银不溶于水——必须垫上【厨房锡纸+热盐水】让铝充当负极还原它！';
+          s.mood = 'warn';
+          events.push('splash');
+        } else if (tool === 'steel_wool') {
+          s.damagePct = Math.min(100, s.damagePct + 26);
+          if (s.damagePct >= 50) s.ruined = true;
+          s.feedback = '完蛋！纯银极软，钢丝球一搓雕花全花、直接刮损贬值！快换【锡纸热盐盆】免搓无损还原！';
+          s.mood = 'danger';
+          events.push('scratch');
+        } else if (tool === 'soap') {
+          s.feedback = '黑色不是油渍，是银氧化生成的硫化银（Ag₂S），洗洁精洗不掉！试试【锡纸热盐盆】！';
+          s.mood = 'warn';
+          events.push('squeak');
+        }
+      }
+
+      // ---- Level 5: Vintage Aluminum Twin-Lens Camera (Amphoteric Aluminum vs Strong NaOH Trap!) ----
+      else if (lvl.key === 'camera') {
+        if (tool === 'soap') {
+          s.cleanPct = absolutePct !== null ? Math.max(s.cleanPct, absolutePct) : Math.min(100, s.cleanPct + amt);
+          s.feedback = s.cleanPct >= 88
+            ? '银光拉丝宛如新机！周叔激动得连夸你是懂行老师傅，点【成交收钱】！'
+            : '温和洗洁精安全乳化机身油灰（' + Math.round(s.cleanPct) + '%），丝毫不伤铝合金氧化膜！';
+          s.mood = 'good';
+          events.push('soap_scrub');
+        } else if (tool === 'degreaser') {
+          s.damagePct = Math.min(100, s.damagePct + 48);
+          if (s.damagePct >= 48) s.ruined = true;
+          s.feedback = '糟糕！！强力重油污净含强碱（NaOH），与两性金属铝剧烈反应放氢气，把复古铝壳瞬间啃出黑麻坑！机身毁了，点右上角【重做】避坑！';
+          s.mood = 'danger';
+          events.push('corrode');
+        } else if (tool === 'steel_wool') {
+          s.damagePct = Math.min(100, s.damagePct + 22);
+          s.feedback = '钢丝球把相机精致的拉丝铝面板刮花啦！快换【温和洗洁精】！';
+          s.mood = 'danger';
+          events.push('scratch');
+        } else if (tool === 'vinegar') {
+          s.feedback = '白醋去不了相机上的油灰，还容易渗进缝隙腐蚀金属！用【温和洗洁精】最安全！';
+          s.mood = 'warn';
+          events.push('squeak');
+        }
+      }
+
+      // ---- Level 6: Scam "Pure Gold" Statue (Mud -> Copper Patina -> Magnet Clank -> Expose Scam!) ----
+      else if (lvl.key === 'buddha') {
+        if (tool === 'soap') {
+          s.cleanPct = absolutePct !== null ? Math.max(s.cleanPct, Math.min(55, absolutePct * 0.55)) : Math.min(55, s.cleanPct + amt * 0.7);
+          if (s.cleanPct >= 38) s.mudCleaned = true;
+          s.feedback = s.mudCleaned
+            ? '等等！表层做旧泥洗掉后，缝隙里竟然藏着【绿色铜锈】！纯金怎么会生铜绿？用【白醋+食盐】再擦擦，或者拿【强力磁铁】一吸便知！'
+            : '正在洗掉表层故意涂上去的做旧泥巴……好像底下不太对劲！';
+          s.mood = 'good';
+          events.push('soap_scrub');
+        } else if (tool === 'vinegar_salt') {
+          s.mudCleaned = true;
+          s.patinaExposed = true;
+          s.cleanPct = Math.max(s.cleanPct, 82);
+          s.feedback = '实锤证据①：绿锈一碰醋盐立刻褪去，露出廉价暗红铜皮！再用【强力磁铁】贴一下查查肚子里装的什么！';
+          s.mood = 'good';
+          events.push('fizz_scrub');
+        } else if (tool === 'magnet') {
+          s.magnetSnapped = true;
+          s.feedback = '啪嗒！！强力磁铁死死吸在宝瓶身上！实锤证据②：里面根本是废铁铸芯、外层镀铜！立刻点【拍桌打假】拆穿骗子！';
+          s.mood = 'good';
+          events.push('magnet_clank');
+        } else if (tool === 'steel_wool') {
+          s.patinaExposed = true;
+          s.feedback = '一蹭镀层就掉皮露出铁灰色底胎！赶紧拿【强力磁铁】吸住留铁证，然后【拍桌打假】！';
+          s.mood = 'warn';
+          events.push('scratch');
+        }
+      }
+
+      // ---- Level 7: Composite Heirloom Music Box (Copper Dome + Silver Ring + Aluminum Base) ----
+      else if (lvl.key === 'musicbox') {
+        if (zone === 'copper' || (zone === 'main' && tool === 'vinegar_salt')) {
+          if (tool === 'vinegar_salt') {
+            s.zones.copper = Math.min(100, s.zones.copper + amt * 1.4);
+            s.feedback = s.zones.copper >= 90 ? '青铜顶盖鎏金焕新完成！继续修复银雕环与铝合金底座！' : '白醋+食盐正在剥离青铜顶盖绿锈（' + Math.round(s.zones.copper) + '%）！';
+            s.mood = 'good'; events.push('fizz_scrub');
+          } else {
+            s.feedback = '青铜顶盖满是绿锈，得用【白醋+食盐】对症清理！';
+            s.mood = 'warn'; events.push('squeak');
+          }
+        } else if (zone === 'silver' || (zone === 'main' && tool === 'foil_bath')) {
+          if (tool === 'foil_bath') {
+            s.zones.silver = 100;
+            s.bathDone = true;
+            s.feedback = '纯银雕花环在锡纸热盐盆中 3 秒无损还原雪亮！还差其他材质区！';
+            s.mood = 'good'; events.push('galvanic_bath');
+          } else {
+            s.feedback = '中间这圈发黑雕花是娇贵纯银，请选【锡纸热盐盆】无损还原！';
+            s.mood = 'warn'; events.push('squeak');
+          }
+        } else if (zone === 'aluminum' || (zone === 'main' && (tool === 'soap' || tool === 'degreaser'))) {
+          if (tool === 'soap') {
+            s.zones.aluminum = Math.min(100, s.zones.aluminum + amt * 1.4);
+            s.feedback = s.zones.aluminum >= 90 ? '精铸铝合金底座洗得银光温润！' : '温和洗洁精正在安全清洁铝合金底座（' + Math.round(s.zones.aluminum) + '%）！';
+            s.mood = 'good'; events.push('soap_scrub');
+          } else if (tool === 'degreaser') {
+            s.damagePct = Math.min(100, s.damagePct + 45);
+            if (s.damagePct >= 45) s.ruined = true;
+            s.feedback = '警报！！重油污强碱（NaOH）把八音盒的精铸铝合金底座腐蚀发黑了！点右上角重来，铝件只能用温和洗洁精！';
+            s.mood = 'danger'; events.push('corrode');
+          } else {
+            s.feedback = '底座是沾油的铝合金，用【温和洗洁精】才安全去油！';
+            s.mood = 'warn'; events.push('squeak');
+          }
+        }
+        s.cleanPct = Math.round((s.zones.copper + s.zones.silver + s.zones.aluminum) / 3);
+        if (s.zones.copper >= 90 && s.zones.silver >= 90 && s.zones.aluminum >= 90 && !s.ruined) {
+          s.cleanPct = 100;
+          s.feedback = '三材完美分区修复！八音盒齿轮叮咚响起清脆古曲，点【成交收钱】卖出天价！';
+          s.mood = 'good';
+          events.push('music_chime');
+        }
+      }
+
+      recomputeValue(s, lvl);
     }
 
     return { state: s, events: events };
   }
 
-  root.WorkshopEngine = {
+  root.RestoreEngine = {
+    TOOLS: TOOLS,
     LEVELS: LEVELS,
-    FLAME_SALTS: FLAME_SALTS,
-    ELECTRODES: ELECTRODES,
     createStageState: createStageState,
     applyAction: applyAction
   };
