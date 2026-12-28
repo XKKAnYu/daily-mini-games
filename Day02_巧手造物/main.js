@@ -98,17 +98,17 @@
   const hemiLight = new THREE.HemisphereLight(0xfffaf0, 0xb89670, 1.38);
   scene.add(hemiLight);
 
-  const sunLight = new THREE.DirectionalLight(0xfff0d2, 2.30);
+  const sunLight = new THREE.DirectionalLight(0xfff0d2, 2.35);
   sunLight.position.set(-7.0, 6.2, 3.2);
   sunLight.castShadow = true;
-  sunLight.shadow.mapSize.set(1024, 1024);
+  sunLight.shadow.mapSize.set(2048, 2048);
   sunLight.shadow.camera.near = 1;
-  sunLight.shadow.camera.far = 26;
-  sunLight.shadow.camera.left = -8.5;
-  sunLight.shadow.camera.right = 8.5;
-  sunLight.shadow.camera.top = 7.5;
-  sunLight.shadow.camera.bottom = -7.5;
-  sunLight.shadow.bias = -0.0005;
+  sunLight.shadow.camera.far = 22;
+  sunLight.shadow.camera.left = -5.8;
+  sunLight.shadow.camera.right = 5.8;
+  sunLight.shadow.camera.top = 5.2;
+  sunLight.shadow.camera.bottom = -5.2;
+  sunLight.shadow.bias = -0.0004;
   scene.add(sunLight);
 
   const fillLight = new THREE.DirectionalLight(0xffe8cc, 0.58);
@@ -590,12 +590,12 @@
     controlsGrid.innerHTML = '';
 
     if (state.stageId === 1) {
-      const g1 = makeGroup('左瓶');
-      g1.appendChild(makeHoldBtn('<i class="swatch" style="background:#f2428c"></i>滴白醋(酸)', '',
+      const g1 = makeGroup('左瓶（无色试剂）');
+      g1.appendChild(makeHoldBtn('<i class="swatch" style="background:rgba(242,248,255,0.88)"></i>滴白醋(酸)', '',
         function () { room1.startHoldDrop('vinegar'); },
         function () { room1.stopHoldDrop(); }
       ));
-      g1.appendChild(makeHoldBtn('<i class="swatch" style="background:#169aa8"></i>滴苏打(碱)', '',
+      g1.appendChild(makeHoldBtn('<i class="swatch" style="background:rgba(242,248,255,0.88)"></i>滴小苏打水(弱碱)', '',
         function () { room1.startHoldDrop('alkali'); },
         function () { room1.stopHoldDrop(); }
       ));
@@ -643,7 +643,7 @@
     const pills = [];
     if (state.stageId === 1) {
       pills.push(['紫水 pH ' + state.ph.toFixed(1), state.sawAcid && state.sawBase ? 'good' : '']);
-      pills.push(['酸红:' + (state.sawAcid ? '已测' : '未') + ' / 碱蓝:' + (state.sawBase ? '已测' : '未'), state.sawAcid && state.sawBase ? 'good' : 'warn']);
+      pills.push(['酸红:' + (state.sawAcid ? '已测' : '未') + ' / 弱碱青蓝:' + (state.sawBase ? '已测' : '未'), state.sawAcid && state.sawBase ? 'good' : 'warn']);
       pills.push(['气压 ' + (state.livePressure || state.pressure || 0).toFixed(2) + ' atm', state.corkPopped ? 'good' : (state.foamOverflow ? 'danger' : '')]);
     } else {
       pills.push(['小屋实景已就位', 'good']);

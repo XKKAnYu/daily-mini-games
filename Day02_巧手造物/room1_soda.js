@@ -11,12 +11,13 @@
   'use strict';
 
   function phToHex(ph) {
+    // Scientifically accurate anthocyanin scale for white vinegar (pH ~2.5) to baking soda water (max pH ~8.5)
     const stops = [
-      [2.5, new THREE.Color(0xd9185c)],
-      [4.6, new THREE.Color(0xea3c85)],
-      [7.0, new THREE.Color(0x5b20b8)],
-      [8.4, new THREE.Color(0x1493a3)],
-      [10.2, new THREE.Color(0x1cb472)]
+      [2.5, new THREE.Color(0xd9185c)], // White vinegar acid: cherry crimson-rose
+      [4.5, new THREE.Color(0xe03a84)], // Weak acid: vibrant magenta
+      [7.0, new THREE.Color(0x5b20b8)], // Neutral purple cabbage juice: royal violet
+      [8.0, new THREE.Color(0x1a7ec2)], // Mild alkali: cerulean sapphire blue
+      [8.5, new THREE.Color(0x1494b4)]  // Saturated baking soda (NaHCO3 max pH ~8.5): peacock blue-teal
     ];
     for (let i = 0; i < stops.length - 1; i++) {
       if (ph <= stops[i + 1][0]) {
@@ -101,6 +102,7 @@
     ];
     const flaskGlass = S.createFresnelGlassGroup(flaskProfile, 44, 0xeaf6ff, true);
     flaskG.add(flaskGlass);
+    flaskG.add(S.createContactShadow(0.125, 0.125, 0.68));
 
     const cabbageFluid = S.createInteractiveFluid({
       rBot: 0.110,
@@ -156,12 +158,14 @@
         new THREE.MeshPhysicalMaterial({ color: 0xf6fbff, transparent: true, opacity: 0.56, roughness: 0.05, clearcoat: 1.0 })
       );
       stem.position.y = 0.076; pip.add(stem);
+      // Scientifically accurate COLORLESS clear liquid inside pipette (both white vinegar & baking soda water are colorless!)
       const innerLiq = new THREE.Mesh(
         new THREE.CylinderGeometry(0.0036, 0.0014, 0.046, 10),
-        new THREE.MeshBasicMaterial({ color: kind === 'vinegar' ? 0xd99b52 : 0x7cd8cf, transparent: true, opacity: 0.86 })
+        new THREE.MeshPhysicalMaterial({ color: 0xf4faff, transparent: true, opacity: 0.48, roughness: 0.04, clearcoat: 1.0 })
       );
       innerLiq.position.y = 0.054; pip.add(innerLiq);
       bg.add(pip);
+      bg.add(S.createContactShadow(0.046, 0.046, 0.62));
 
       const hit = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.22, 12), new THREE.MeshBasicMaterial({ visible: false }));
       hit.position.y = 0.11;
@@ -173,21 +177,22 @@
       return { root: bg, pip: pip, bulb: bulb, restWorld: new THREE.Vector3(x, 0, z), kind: kind };
     }
 
-    const vinegarBottle = buildDropperBottle(-0.48, 0.14, '白醋', '酸 · H⁺', '#c92e64', 'vinegar');
-    const alkaliBottle = buildDropperBottle(-0.37, 0.22, '苏打液', '碱 · OH⁻', '#148c7e', 'alkali');
+    const vinegarBottle = buildDropperBottle(-0.48, 0.14, '白醋', '无色·酸', '#a8345c', 'vinegar');
+    const alkaliBottle = buildDropperBottle(-0.37, 0.22, '小苏打水', '无色·弱碱', '#167596', 'alkali');
 
+    // Scientifically accurate COLORLESS crystal-clear water droplet material (zero fake pink/green dye in mid-air!)
+    const clearDropMat = new THREE.MeshPhysicalMaterial({
+      color: 0xf4faff, roughness: 0.03, metalness: 0.05, transparent: true, opacity: 0.68, clearcoat: 1.0, clearcoatRoughness: 0.02
+    });
     const pearGeo = new THREE.SphereGeometry(0.0062, 14, 14);
     pearGeo.scale(0.82, 1.46, 0.82);
-    const hangingDrop = new THREE.Mesh(
-      pearGeo,
-      new THREE.MeshPhysicalMaterial({ color: 0xf23d84, roughness: 0.04, transparent: true, opacity: 0.94, clearcoat: 1.0 })
-    );
+    const hangingDrop = new THREE.Mesh(pearGeo, clearDropMat);
     hangingDrop.visible = false;
     g.add(hangingDrop);
 
     const fallingDrops = [];
 
-    // ---- 3. Front-Center: Hand-Painted Watercolor pH Paper Strip + Tiny Brass Pointer ----
+    // ---- 3. Front-Center: Hand-Painted Accurate Watercolor pH Strip (pH 2.5 .. 8.5) + Brass Pointer ----
     const phStripG = new THREE.Group();
     phStripG.position.set(-0.04, 0.0025, 0.15);
     phStripG.rotation.y = 0.08;
@@ -197,7 +202,7 @@
     pctx.fillStyle = '#f6edd9'; pctx.fillRect(0, 0, 512, 112);
     pctx.strokeStyle = 'rgba(130, 104, 70, 0.35)'; pctx.lineWidth = 3; pctx.strokeRect(3, 3, 506, 106);
     const swatches = [
-      ['3', '#dc2262'], ['5', '#ee6290'], ['7', '#7b48c8'], ['8.5', '#349ba8'], ['10', '#2eb67c']
+      ['2.5', '#d9185c'], ['4.5', '#e03a84'], ['7.0', '#6a38c4'], ['8.0', '#1a7ec2'], ['8.5', '#1494b4']
     ];
     swatches.forEach(function (sw, i) {
       const sx = 24 + i * 94;
@@ -240,6 +245,7 @@
     ];
     const sodaGlass = S.createFresnelGlassGroup(bottleProfile, 44, 0xe4f6ff, false);
     bottlePivot.add(sodaGlass);
+    bottlePivot.add(S.createContactShadow(0.118, 0.118, 0.72));
 
     // Warm backlit rose-amber soda fluid inside bottle
     const sodaFluid = S.createInteractiveFluid({
@@ -413,11 +419,28 @@
       const hit = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.12, 12), new THREE.MeshBasicMaterial({ visible: false }));
       hit.position.y = 0.06; hit.userData = { interact: interactId };
       jg.add(hit); interactiveMeshes.push(hit);
+      jg.add(S.createContactShadow(0.048, 0.048, 0.58));
       g.add(jg);
       return { root: jg, pos: new THREE.Vector3(x, 0.11, z) };
     }
-    const citricJar = buildPowderJar(0.45, 0.12, '柠檬酸', '酸晶', '#c96f08', 'scoop_citric');
-    const sodaJar = buildPowderJar(0.56, 0.21, '小苏打', '碳酸氢钠', '#0d6f8a', 'scoop_soda');
+    const citricJar = buildPowderJar(0.45, 0.12, '柠檬酸', '白色酸晶', '#b86408', 'scoop_citric');
+    const sodaJar = buildPowderJar(0.56, 0.21, '小苏打', '白色碱粉', '#0d6f8a', 'scoop_soda');
+
+    // Tactile Open Vintage Craft Lab Notebook at back-right edge of Station 1!
+    (function buildLabNotebook() {
+      const ng = new THREE.Group();
+      ng.position.set(0.62, 0.008, -0.22);
+      ng.rotation.y = -0.32;
+      const cover = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.008, 0.17), new THREE.MeshStandardMaterial({ color: 0x5c361e, roughness: 0.84 }));
+      cover.castShadow = true; ng.add(cover);
+      const pgL = new THREE.Mesh(new THREE.BoxGeometry(0.108, 0.011, 0.156), new THREE.MeshStandardMaterial({ color: 0xf4ead4, roughness: 0.9 }));
+      pgL.position.set(-0.056, 0.004, 0); ng.add(pgL);
+      const pgR = new THREE.Mesh(new THREE.BoxGeometry(0.108, 0.011, 0.156), new THREE.MeshStandardMaterial({ color: 0xf2e6cd, roughness: 0.9 }));
+      pgR.position.set(0.056, 0.004, 0); ng.add(pgR);
+      const pen = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.002, 0.14, 8), sharedMats.matBrass);
+      pen.rotation.z = Math.PI / 2; pen.rotation.y = 0.25; pen.position.set(0.02, 0.014, 0.03); ng.add(pen);
+      g.add(ng);
+    })();
 
     // Antique Brass Micro-Scoop resting gracefully angled on the honey-oak desk!
     const scoopG = new THREE.Group();
@@ -508,14 +531,12 @@
 
     function spawnFallingDrop(kind) {
       const isAcid = (kind === 'vinegar');
-      const colHex = isAcid ? 0xf23882 : 0x16b5a2;
-      const d = new THREE.Mesh(
-        pearGeo,
-        new THREE.MeshPhysicalMaterial({ color: colHex, roughness: 0.04, transparent: true, opacity: 0.94, clearcoat: 1.0 })
-      );
+      // Plume color ONLY manifests AFTER the colorless water droplet touches purple cabbage anthocyanin!
+      const reactionColHex = isAcid ? 0xe62064 : 0x1494b4;
+      const d = new THREE.Mesh(pearGeo, clearDropMat);
       d.position.set(flaskPos.x + (Math.random() - 0.5) * 0.008, 0.285, flaskPos.z + (Math.random() - 0.5) * 0.008);
       g.add(d);
-      fallingDrops.push({ mesh: d, velY: -0.05, kind: kind, colHex: colHex });
+      fallingDrops.push({ mesh: d, velY: -0.05, kind: kind, colHex: reactionColHex });
     }
 
     function update(dt, st) {
@@ -539,7 +560,6 @@
           const squeeze = Math.sin(cycle * Math.PI);
           activePip.bulb.scale.set(0.92 - squeeze * 0.22, 1.48, 0.92 - squeeze * 0.22);
           hangingDrop.visible = true;
-          hangingDrop.material.color.setHex(holdDropKind === 'vinegar' ? 0xf23882 : 0x16b5a2);
           hangingDrop.position.set(flaskPos.x, 0.294 - cycle * 0.011, flaskPos.z);
           hangingDrop.scale.setScalar(0.35 + cycle * 0.78);
           if (dropTimer >= 0.42) {
@@ -569,12 +589,12 @@
         }
       }
 
-      // 3. Fluid, caustics & pH pointer
+      // 3. Fluid, caustics & accurate pH 2.5..8.5 pointer
       const targetPhCol = phToHex(st.ph);
       cabbageFluid.uniforms.uTargetColor.value.copy(targetPhCol);
       cabbageFluid.update(dt);
       causticMatL.color.lerp(cabbageFluid.uniforms.uBaseColor.value, Math.min(1, dt * 4));
-      const phNorm = Math.max(0, Math.min(1, (st.ph - 2.5) / 7.8));
+      const phNorm = Math.max(0, Math.min(1, (st.ph - 2.5) / 6.0));
       const targetPtrX = -0.095 + phNorm * 0.19;
       phPointer.position.x += (targetPtrX - phPointer.position.x) * Math.min(1, dt * 8);
 

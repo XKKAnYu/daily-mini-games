@@ -314,6 +314,58 @@
     return _stoneTex;
   }
 
+  // ---- 7b. Soft Contact AO Shadow Decal (Eliminates "Floating 3D Object" Look!) ----
+  let _contactShadowTex = null;
+  function getContactShadowTexture() {
+    if (_contactShadowTex) return _contactShadowTex;
+    const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+    const ctx = c.getContext('2d');
+    const g = ctx.createRadialGradient(64, 64, 6, 64, 64, 60);
+    g.addColorStop(0.0, 'rgba(32, 18, 6, 0.56)');
+    g.addColorStop(0.55, 'rgba(32, 18, 6, 0.28)');
+    g.addColorStop(0.85, 'rgba(32, 18, 6, 0.07)');
+    g.addColorStop(1.0, 'rgba(32, 18, 6, 0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128);
+    _contactShadowTex = new THREE.CanvasTexture(c);
+    return _contactShadowTex;
+  }
+
+  function createContactShadow(rx, rz, opacity) {
+    const m = new THREE.Mesh(
+      new THREE.PlaneGeometry((rx || 0.14) * 2.2, (rz || rx || 0.14) * 2.2),
+      new THREE.MeshBasicMaterial({
+        map: getContactShadowTexture(), transparent: true, opacity: opacity || 0.72, depthWrite: false
+      })
+    );
+    m.rotation.x = -Math.PI / 2;
+    m.position.y = 0.0012;
+    m.renderOrder = 2;
+    return m;
+  }
+
+  // ---- 7c. Warm Sunlit Window-Pane Floor Projection Patch ----
+  let _sunPatchTex = null;
+  function getSunPatchTexture() {
+    if (_sunPatchTex) return _sunPatchTex;
+    const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, 256, 256);
+    const g = ctx.createLinearGradient(0, 0, 256, 256);
+    g.addColorStop(0, 'rgba(255, 245, 206, 0.42)');
+    g.addColorStop(0.65, 'rgba(255, 236, 182, 0.22)');
+    g.addColorStop(1, 'rgba(255, 236, 182, 0)');
+    ctx.fillStyle = g;
+    // 2x3 sunlit window-pane rectangles with soft mullion gaps!
+    const cols = [18, 134], rows = [16, 96, 176];
+    rows.forEach(function (ry) {
+      cols.forEach(function (rx) {
+        ctx.fillRect(rx, ry, 102, 66);
+      });
+    });
+    _sunPatchTex = new THREE.CanvasTexture(c);
+    return _sunPatchTex;
+  }
+
   // ---- 7. Shared Procedural Caustics Texture (256x256) ----
   let _causticsTex = null;
   function getCausticsTexture() {
@@ -856,6 +908,9 @@
     getRugTexture: getRugTexture,
     getCorkTextures: getCorkTextures,
     getStoneBrickTexture: getStoneBrickTexture,
+    getContactShadowTexture: getContactShadowTexture,
+    createContactShadow: createContactShadow,
+    getSunPatchTexture: getSunPatchTexture,
     getCausticsTexture: getCausticsTexture,
     getSoftParticleTexture: getSoftParticleTexture,
     getDyeCurlTexture: getDyeCurlTexture,

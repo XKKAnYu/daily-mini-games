@@ -84,9 +84,9 @@
       map: plasterTex.map, bumpMap: plasterTex.bumpMap, bumpScale: 0.008,
       color: 0xf4ece0, roughness: 0.90, metalness: 0.01
     });
-    const matOakTop = new THREE.MeshStandardMaterial({
-      map: oakTex.map, bumpMap: oakTex.bumpMap, bumpScale: 0.012,
-      color: 0xd9be9e, roughness: 0.58, metalness: 0.04
+    const matOakTop = new THREE.MeshPhysicalMaterial({
+      map: oakTex.map, bumpMap: oakTex.bumpMap, bumpScale: 0.014,
+      color: 0xd9be9e, roughness: 0.46, metalness: 0.04, clearcoat: 0.22, clearcoatRoughness: 0.42
     });
     const matCabinet = new THREE.MeshStandardMaterial({
       map: oakTex.map, bumpMap: oakTex.bumpMap, bumpScale: 0.010,
@@ -116,6 +116,22 @@
     rug.position.set(-0.15, -0.742, 0.25);
     rug.receiveShadow = true;
     houseRoot.add(rug);
+
+    // Golden Sunlit Window-Pane Light Projections cast across the oak floor!
+    const sunPatchMat = new THREE.MeshBasicMaterial({
+      map: S.getSunPatchTexture(), transparent: true, opacity: 0.68, depthWrite: false, blending: THREE.AdditiveBlending
+    });
+    const sunPatch1 = new THREE.Mesh(new THREE.PlaneGeometry(2.35, 1.85), sunPatchMat);
+    sunPatch1.rotation.x = -Math.PI / 2;
+    sunPatch1.rotation.z = -0.18;
+    sunPatch1.position.set(-2.55, -0.732, -0.95);
+    houseRoot.add(sunPatch1);
+
+    const sunPatch2 = new THREE.Mesh(new THREE.PlaneGeometry(1.95, 1.55), sunPatchMat);
+    sunPatch2.rotation.x = -Math.PI / 2;
+    sunPatch2.rotation.z = -0.15;
+    sunPatch2.position.set(-2.55, -0.732, 0.95);
+    houseRoot.add(sunPatch2);
 
     // ---- 2. Sunlit Cream Plaster Walls + Timber Framing + Stone Kiln Hearth ----
     const northWall = new THREE.Mesh(new THREE.BoxGeometry(8.8, 3.05, 0.16), matPlaster);
@@ -157,6 +173,145 @@
     hearthMantel.position.set(2.45, 1.15, -2.96);
     hearthMantel.castShadow = true;
     houseRoot.add(hearthMantel);
+
+    // Hearth mantel decor: antique brass oil lantern + stacked leather kiln logbooks + ceramic vase
+    const mVase = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.078, 0.22, 16), new THREE.MeshStandardMaterial({ color: 0x3b635c, roughness: 0.38 }));
+    mVase.position.set(1.78, 1.30, -2.92); houseRoot.add(mVase);
+    const mLantern = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.068, 0.19, 12), sharedMats.matBrass);
+    mLantern.position.set(3.05, 1.29, -2.92); houseRoot.add(mLantern);
+    const mGlass = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.044, 0.10, 12), new THREE.MeshBasicMaterial({ color: 0xffdf94 }));
+    mGlass.position.set(3.05, 1.29, -2.92); houseRoot.add(mGlass);
+
+    // ---- 4b. Lived-In Craft Workshop Furnishings (Stools, Tall Apothecary Bookcase, Potted Herbs, Wall Sconces, Brass Balance) ----
+    const matTerracotta = new THREE.MeshStandardMaterial({ color: 0xb96844, roughness: 0.84 });
+    const matLeaf1 = new THREE.MeshStandardMaterial({ color: 0x4b7844, roughness: 0.72 });
+    const matLeaf2 = new THREE.MeshStandardMaterial({ color: 0x628e50, roughness: 0.68 });
+
+    function addPottedHerb(x, y, z, scale) {
+      const pg = new THREE.Group();
+      pg.position.set(x, y, z);
+      pg.scale.setScalar(scale || 1.0);
+      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.052, 0.12, 16), matTerracotta);
+      pot.position.y = 0.06; pot.castShadow = true; pg.add(pot);
+      const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.078, 0.022, 16), matTerracotta);
+      rim.position.y = 0.115; pg.add(rim);
+      const soil = new THREE.Mesh(new THREE.CylinderGeometry(0.070, 0.070, 0.01, 14), new THREE.MeshStandardMaterial({ color: 0x45301f, roughness: 0.96 }));
+      soil.position.y = 0.118; pg.add(soil);
+      for (let i = 0; i < 9; i++) {
+        const ang = (i / 9) * Math.PI * 2;
+        const leaf = new THREE.Mesh(new THREE.DodecahedronGeometry(0.042 + (i % 3) * 0.014, 0), i % 2 ? matLeaf1 : matLeaf2);
+        leaf.position.set(Math.cos(ang) * 0.042, 0.16 + (i % 3) * 0.032, Math.sin(ang) * 0.042);
+        leaf.scale.set(1.1, 1.35, 0.9);
+        leaf.castShadow = true;
+        pg.add(leaf);
+      }
+      houseRoot.add(pg);
+    }
+    // Sunlit potted rosemary & botanical herbs on West window sills and floor corner!
+    addPottedHerb(-4.10, 0.12, -2.25, 0.95);
+    addPottedHerb(-4.10, 0.18,  0.35, 0.90);
+    addPottedHerb(-3.82, -0.75, -0.75, 1.65); // Tall potted studio fig/herb plant between West windows!
+    addPottedHerb( 3.82, -0.75, -1.35, 1.45); // East corner botanical plant!
+
+    // Handcrafted Oak Workshop Stools (gives human scale & cozy atelier atmosphere!)
+    function addCraftStool(x, z, rotY) {
+      const sg = new THREE.Group();
+      sg.position.set(x, -0.75, z);
+      sg.rotation.y = rotY || 0;
+      const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.19, 0.045, 22), matOakTop);
+      seat.position.y = 0.52; seat.castShadow = true; seat.receiveShadow = true; sg.add(seat);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.012, 8, 20), sharedMats.matBrass);
+      ring.rotation.x = Math.PI / 2; ring.position.y = 0.18; sg.add(ring);
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * Math.PI * 2 + 0.4;
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.015, 0.53, 10), matBeam);
+        leg.position.set(Math.cos(a) * 0.145, 0.26, Math.sin(a) * 0.145);
+        leg.rotation.z = Math.cos(a) * 0.08;
+        leg.rotation.x = -Math.sin(a) * 0.08;
+        leg.castShadow = true;
+        sg.add(leg);
+      }
+      const sh = S.createContactShadow(0.24, 0.24, 0.55);
+      sh.position.y = 0.005; sg.add(sh);
+      houseRoot.add(sg);
+    }
+    addCraftStool(-1.42,  0.22, 0.3);  // Beside Central Island (West side)
+    addCraftStool( 1.08, -0.45, -0.4); // Beside Central Island (North-East side)
+    addCraftStool(-0.95, -1.42, 0.2);  // Tucked near North Counter
+
+    // Tall Vintage Apothecary Bookshelf & Reagent Cabinet along South-West Wall (-3.95, z=1.95)
+    (function buildTallApothecaryCabinet() {
+      const cg = new THREE.Group();
+      cg.position.set(-3.98, -0.75, 1.85);
+      cg.rotation.y = Math.PI / 2;
+      const back = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.95, 0.05), matBeam);
+      back.position.set(0, 0.975, -0.18); cg.add(back);
+      [-0.56, 0.56].forEach(function (sx) {
+        const side = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.95, 0.38), matCabinet);
+        side.position.set(sx, 0.975, 0); side.castShadow = true; cg.add(side);
+      });
+      [0.06, 0.52, 0.98, 1.44, 1.93].forEach(function (sy, idx) {
+        const sh = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.045, 0.39), matOakTop);
+        sh.position.set(0, sy, 0); sh.castShadow = true; sh.receiveShadow = true; cg.add(sh);
+        if (idx > 0 && idx < 4) {
+          // Books & apothecary jars on each shelf!
+          const bookCols = [0x8b3e2b, 0x385c4f, 0x2e4a6b, 0x9b6e32, 0x6b3a50];
+          for (let b = 0; b < 5; b++) {
+            const bk = new THREE.Mesh(
+              new THREE.BoxGeometry(0.055, 0.22 + (b % 3) * 0.035, 0.22),
+              new THREE.MeshStandardMaterial({ color: bookCols[(b + idx) % bookCols.length], roughness: 0.82 })
+            );
+            bk.position.set(-0.42 + b * 0.068, sy + 0.13, 0); cg.add(bk);
+          }
+          // Glowing apothecary jars on right half of shelf
+          for (let j = 0; j < 3; j++) {
+            const jar = new THREE.Mesh(
+              new THREE.CylinderGeometry(0.048, 0.052, 0.18, 14),
+              new THREE.MeshPhysicalMaterial({ color: j === 1 ? 0x2a889e : 0x7c3e12, roughness: 0.15, transparent: true, opacity: 0.82 })
+            );
+            jar.position.set(0.08 + j * 0.16, sy + 0.11, 0.02); cg.add(jar);
+          }
+        }
+      });
+      houseRoot.add(cg);
+    })();
+
+    // Warm Brass Wall Sconces with Frosted Glass Globes on North & East Plaster Walls
+    function addWallSconce(x, y, z, rotY) {
+      const sc = new THREE.Group();
+      sc.position.set(x, y, z); sc.rotation.y = rotY;
+      const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.02, 16), sharedMats.matBrass);
+      plate.rotation.x = Math.PI / 2; sc.add(plate);
+      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.11, 8), sharedMats.matBrass);
+      arm.rotation.x = Math.PI / 2; arm.position.z = 0.055; sc.add(arm);
+      const globe = new THREE.Mesh(new THREE.SphereGeometry(0.068, 14, 12), new THREE.MeshBasicMaterial({ color: 0xfff2c6 }));
+      globe.position.set(0, 0.045, 0.105); sc.add(globe);
+      houseRoot.add(sc);
+    }
+    addWallSconce(-1.12, 1.48, -3.09, 0);
+    addWallSconce( 1.12, 1.48, -3.09, 0);
+    addWallSconce( 4.22, 1.45, -1.65, -Math.PI / 2);
+
+    // Antique Brass Balance Scale resting between Station 1 & Station 2 on the North Counter!
+    (function buildBrassBalance() {
+      const bg = new THREE.Group();
+      bg.position.set(-1.16, 0, -2.55);
+      bg.rotation.y = 0.25;
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.095, 0.022, 20), matBeam);
+      base.position.y = 0.011; bg.add(base);
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.016, 0.26, 12), sharedMats.matBrass);
+      col.position.y = 0.14; bg.add(col);
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.010, 0.012), sharedMats.matBrass);
+      beam.position.y = 0.26; bg.add(beam);
+      [-0.11, 0.11].forEach(function (px) {
+        const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.002, 0.002, 0.13, 6), sharedMats.matBrass);
+        wire.position.set(px, 0.195, 0); bg.add(wire);
+        const pan = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.036, 0.012, 16), sharedMats.matBrass);
+        pan.position.set(px, 0.125, 0); bg.add(pan);
+      });
+      bg.add(S.createContactShadow(0.11, 0.11, 0.6));
+      houseRoot.add(bg);
+    })();
 
     // ---- 3. Tall Recessed Multi-Pane Sunlit Windows + Soft Volumetric Sunbeams ----
     const warmSkyTex = createWindowSkyTexture(false);
