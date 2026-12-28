@@ -130,11 +130,15 @@
           sawBase: false,
           citric: 0,
           soda: 0,
+          sealed: false,
+          shaken: false,
+          shakeProgress: 0,
+          livePressure: 0,
           pressure: 0,
           corkPopped: false,
           foamOverflow: false,
           solved: false,
-          feedback: '先往左瓶紫甘蓝汁里滴白醋或加小苏打看看变色，再到右瓶调配柠檬酸与小苏打！',
+          feedback: '按住左侧【白醋/苏打液滴瓶】滴落羽流测变色；再往右瓶加柠檬酸、往木塞糯米纸斗加小苏打，旋紧木塞亲手左右摇匀！',
           mood: 'info'
         };
       case 2:
@@ -221,59 +225,86 @@
     const events = [];
 
     if (s.stageId === 1) {
-      if (action === 'add_vinegar') {
-        s.ph = Math.max(2.0, +(s.ph - 2.2).toFixed(1));
+      if (action === 'add_vinegar' || action === 'drop_vinegar') {
+        const step = action === 'drop_vinegar' ? 1.15 : 2.2;
+        s.ph = Math.max(2.4, +(s.ph - step).toFixed(1));
         if (s.ph <= 4.8) s.sawAcid = true;
         s.feedback = s.ph <= 4.8
-          ? '变色啦！紫甘蓝汁遇白醋（酸性 pH ' + s.ph + '）立刻变成玫红色！再加小苏打试试碱性颜色。'
-          : '加入白醋，溶液偏向酸性（pH ' + s.ph + '），再滴一滴看看！';
+          ? '玫红扩散羽流绽放！紫甘蓝汁遇酸（pH ' + s.ph + '）已显酸性红！再按住苏打液滴瓶看弱碱青蓝绿。'
+          : '白醋液滴入水激起涟漪（pH ' + s.ph + '），继续按住再滴两滴看酸性变色！';
         s.mood = 'good';
         events.push('pour');
-      } else if (action === 'add_baking_soda') {
-        s.ph = Math.min(11.0, +(s.ph + 2.2).toFixed(1));
-        if (s.ph >= 9.0) s.sawBase = true;
-        s.feedback = s.ph >= 9.0
-          ? '哇！紫甘蓝汁遇小苏打（碱性 pH ' + s.ph + '）立刻变成翡翠绿！现在调配右侧汽水瓶吧！'
-          : '加入小苏打，溶液偏向碱性（pH ' + s.ph + '），再加一勺看看！';
+      } else if (action === 'add_baking_soda' || action === 'drop_alkali') {
+        const step = action === 'drop_alkali' ? 1.15 : 2.2;
+        s.ph = Math.min(10.2, +(s.ph + step).toFixed(1));
+        if (s.ph >= 8.3) s.sawBase = true;
+        s.feedback = s.ph >= 8.3
+          ? '青蓝羽流弥散！紫甘蓝汁遇弱碱小苏打（pH ' + s.ph + '）呈清澈青蓝绿！现在去调配右侧汽水瓶吧！'
+          : '小苏打液滴入水中扩散（pH ' + s.ph + '），继续按住再滴两滴看碱性变色！';
         s.mood = 'good';
         events.push('pour');
       } else if (action === 'reset_beaker') {
         s.ph = 7.0;
-        s.feedback = '已换回中性紫甘蓝汁（pH 7.0）。';
+        s.feedback = '已换回中性紫甘蓝原汁（pH 7.0）。';
         s.mood = 'info';
       } else if (action === 'set_citric') {
         s.citric = Math.max(0, Math.min(5, Number(payload) || 0));
-        s.corkPopped = false; s.foamOverflow = false;
-        s.feedback = '汽水瓶已放 ' + s.citric + ' 勺柠檬酸、' + s.soda + ' 勺小苏打，点【封塞摇匀】看气压反应！';
+        s.sealed = false; s.shaken = false; s.shakeProgress = 0; s.livePressure = 0; s.corkPopped = false; s.foamOverflow = false;
+        s.feedback = '冰水中已溶入 ' + s.citric + ' 勺柠檬酸（无碱不冒泡），木塞糯米纸斗内有 ' + s.soda + ' 勺小苏打。配好后点【旋紧木塞】！';
         s.mood = 'info';
         events.push('scoop');
       } else if (action === 'set_soda') {
         s.soda = Math.max(0, Math.min(5, Number(payload) || 0));
-        s.corkPopped = false; s.foamOverflow = false;
-        s.feedback = '汽水瓶已放 ' + s.citric + ' 勺柠檬酸、' + s.soda + ' 勺小苏打，点【封塞摇匀】看气压反应！';
+        s.sealed = false; s.shaken = false; s.shakeProgress = 0; s.livePressure = 0; s.corkPopped = false; s.foamOverflow = false;
+        s.feedback = '木塞下干燥糯米纸斗已装入 ' + s.soda + ' 勺小苏打（封塞摇晃才会遇酸反应！），冰水中已有 ' + s.citric + ' 勺柠檬酸。';
         s.mood = 'info';
         events.push('scoop');
-      } else if (action === 'shake_bottle') {
+      } else if (action === 'seal_cork') {
+        s.sealed = true; s.shaken = false; s.shakeProgress = 0; s.livePressure = 0; s.corkPopped = false; s.foamOverflow = false;
+        s.feedback = '软木塞已旋紧封口！现在【在 3D 汽水瓶上左右拖拽摇晃】（或按住下方摇匀键）让糯米纸溶破、酸碱反应！';
+        s.mood = 'good';
+        events.push('slide');
+      } else if (action === 'shake_step') {
+        if (!s.sealed) s.sealed = true;
+        if (!s.corkPopped && !s.foamOverflow) {
+          const delta = Math.max(0.05, Number(payload) || 0.25);
+          s.shakeProgress = Math.min(1, s.shakeProgress + delta);
+          const limiting = Math.min(s.citric, s.soda);
+          const targetP = +(limiting * 0.78).toFixed(2);
+          s.livePressure = +(targetP * s.shakeProgress).toFixed(2);
+          if (s.shakeProgress >= 1) {
+            action = 'shake_bottle';
+          } else if (limiting > 0) {
+            s.feedback = '摇晃反应中（' + Math.round(s.shakeProgress * 100) + '%）… 糯米纸溶破释放小苏打，气压表攀升至 ' + s.livePressure + ' atm！';
+            s.mood = 'good';
+          }
+        }
+      }
+      if (action === 'shake_bottle') {
+        s.sealed = true;
+        s.shaken = true;
+        s.shakeProgress = 1;
         const limiting = Math.min(s.citric, s.soda);
         const diff = Math.abs(s.citric - s.soda);
         s.pressure = +(limiting * 0.78).toFixed(2);
+        s.livePressure = s.pressure;
         s.corkPopped = false;
         s.foamOverflow = false;
         if (limiting === 0) {
-          s.feedback = '毫无气泡（0.0 atm）！光有酸或光有碱不会中和产气，必须两种原料同时在水中相遇！';
+          s.feedback = '毫无气泡（0.00 atm）！光有酸或光有碱不会中和产气，瓶底粉末纹丝不动——必须酸碱同时相遇！';
           s.mood = 'warn';
           events.push('bump');
         } else if (limiting === 1) {
-          s.feedback = '只冒了些细小气泡（' + s.pressure + ' atm），气压太弱顶不开木塞！把较少的那一味也加到 2~3 勺吧。';
+          s.feedback = '气压仅 ' + s.pressure + ' atm，软木塞只微微顶松 4mm 就卡住了！把较少的那一味也加到 2~3 勺再封塞摇匀。';
           s.mood = 'warn';
           events.push('fizz');
         } else if (limiting >= 4) {
           s.foamOverflow = true;
-          s.feedback = '噗嗤——泡沫井喷喷了一桌（' + s.pressure + ' atm 严重超压）！酸碱放太多太猛啦，减回 2~3 勺刚刚好！';
+          s.feedback = '噗嗤——气压冲进红区（' + s.pressure + ' atm），泡沫柱井喷洒满桌面！酸碱过量太猛啦，减回 2~3 勺刚刚好！';
           s.mood = 'danger';
           events.push('overflow');
         } else if (diff >= 2) {
-          s.feedback = '虽然冒了气泡（' + s.pressure + ' atm），但原料比例失衡浪费了多余粉末，口感太酸/太涩！尽量 1:1 配平（如 2:2 或 3:3）。';
+          s.feedback = '瓶底剩了一大堆没反应完的多余白粉（限制反应物效应！），气压 ' + s.pressure + ' atm 但口感太酸/太涩，请尽量 1:1 配平（如 2:2 或 3:3）！';
           s.mood = 'warn';
           events.push('fizz');
         } else {
@@ -281,18 +312,18 @@
           events.push('pop');
           if (s.sawAcid && s.sawBase) {
             s.solved = true;
-            s.feedback = '砰！木塞应声弹飞，一瓶清冽冒泡汽水成器！（且已完成花青素酸碱双色测试）';
+            s.feedback = '砰！气压冲入绿区弹飞木塞、腾起清凉白雾与冷凝水珠！花青素双色测试也已达标，一号房成器！';
             s.mood = 'win';
             events.push('win');
           } else {
-            s.feedback = '砰！汽水木塞冲开啦！别忘了再去左侧紫甘蓝汁把「酸红」「碱绿」都试出来，即可圆满成器！';
+            s.feedback = '砰！冰镇汽水完美冲塞！别忘了再去左侧紫甘蓝汁按住滴瓶测出「酸红」「碱绿」，即可圆满成器！';
             s.mood = 'good';
           }
         }
       }
       if (s.corkPopped && s.sawAcid && s.sawBase && !s.solved) {
         s.solved = true;
-        s.feedback = '花青素酸碱变色与汽水中和产气全部完成，鲜果汽水正式收入陈列架！';
+        s.feedback = '花青素扩散变色与冰镇汽水弹塞全部圆满！你可以切到【小屋全景】逛逛其他 6 间实验房！';
         s.mood = 'win';
         events.push('win');
       }

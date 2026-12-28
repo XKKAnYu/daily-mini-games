@@ -12,7 +12,7 @@ let pass = 0;
 function ok(msg) { pass++; console.log('[PASS]', msg); }
 
 // 1. 静态合规校验（零 ../、零外部 CDN、零恐怖词）
-const staticFiles = ['index.html', 'styles.css', 'engine.js', 'audio.js', 'main.js'];
+const staticFiles = ['index.html', 'styles.css', 'engine.js', 'audio.js', 'shaders.js', 'house.js', 'room1_soda.js', 'main.js'];
 const horrorRe = /恐怖|惊悚|鬼|血腥|死亡|吓人|暗黑|惊魂/;
 for (const fn of staticFiles) {
   const fp = path.join(DIR, fn);
