@@ -722,7 +722,7 @@
     </footer>
   </div>
 
-  <script src="./games_manifest.js"></script>
+  <script src="./games_manifest.js?v=20261228e"></script>
   <script>
     (function () {
       const STORAGE_KEY = 'DAILY_GAMES_PROGRESS_V1';
@@ -1083,7 +1083,6 @@
           '<div class="ex-top"><span class="ex-day">' + g.day + ' · ' + g.stagesCount + ' ' + g.stageUnit + '</span><span class="' + badgeCls + '">' + badgeTxt + '</span></div>' +
           '<div class="ex-body">' +
             '<h3>' + g.title + '</h3>' +
-            '<p class="ex-meta">' + g.shortDesc + '</p>' +
             '<div class="ex-foot">' +
               '<div class="mini-dots">' + dotsHtml + '</div>' +
               '<span class="ex-go">' + ICO_PLAY + ' ' + (clearedCnt > 0 ? '继续游玩' : '立即开玩') + '</span>' +
@@ -1112,7 +1111,6 @@
           '<div class="ex-top"><span class="ex-day">' + u.day + ' · ' + u.stagesCount + ' ' + u.stageUnit + '</span><span class="wax-badge ' + (u.badgeStyle || 'muted') + '">' + u.badge + '</span></div>' +
           '<div class="ex-body">' +
             '<h3>' + u.title + '</h3>' +
-            '<p class="ex-meta">' + u.shortDesc + '</p>' +
             '<div class="ex-foot">' +
               '<div class="mini-dots">' + dotsHtml + '</div>' +
               '<span class="ex-go ' + (u.badgeStyle || 'muted') + '">' + (u.badgeStyle === 'teal' ? '即将开放' : '敬请期待') + '</span>' +
