@@ -3268,17 +3268,48 @@ class GLTFParser {
 
 		let sourceURI = sourceDef.uri || '';
 		let isObjectURL = false;
+		let inlineBlobPromise = null;
 
 		if ( sourceDef.bufferView !== undefined ) {
 
-			// Load binary image data from bufferView, if provided.
+			// Direct in-memory Blob -> ImageBitmap / DataURL decoding!
+			// Avoids fetch(blob:...) so embedded GLB PBR textures NEVER turn white in
+			// offline single-file HTML, IDE previews, srcdoc iframes, or strict mobile WebViews.
+			inlineBlobPromise = parser.getDependency( 'bufferView', sourceDef.bufferView ).then( function ( bufferView ) {
 
-			sourceURI = parser.getDependency( 'bufferView', sourceDef.bufferView ).then( function ( bufferView ) {
+				const mime = sourceDef.mimeType || 'image/png';
+				const blob = new Blob( [ bufferView ], { type: mime } );
 
-				isObjectURL = true;
-				const blob = new Blob( [ bufferView ], { type: sourceDef.mimeType } );
-				sourceURI = URL.createObjectURL( blob );
-				return sourceURI;
+				function decodeViaDataURL() {
+					return new Promise( function ( resolve, reject ) {
+						const bytes = new Uint8Array( bufferView );
+						let bin = '';
+						const chunk = 0x8000;
+						for ( let i = 0; i < bytes.length; i += chunk ) {
+							bin += String.fromCharCode.apply( null, bytes.subarray( i, i + chunk ) );
+						}
+						const img = new Image();
+						img.onload = function () {
+							const tex = new Texture( img );
+							tex.needsUpdate = true;
+							resolve( tex );
+						};
+						img.onerror = reject;
+						img.src = 'data:' + mime + ';base64,' + btoa( bin );
+					} );
+				}
+
+				if ( typeof createImageBitmap === 'function' ) {
+					return createImageBitmap( blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' } )
+						.then( function ( bitmap ) {
+							const tex = new Texture( bitmap );
+							tex.needsUpdate = true;
+							return tex;
+						} )
+						.catch( decodeViaDataURL );
+				}
+
+				return decodeViaDataURL();
 
 			} );
 
@@ -3288,7 +3319,7 @@ class GLTFParser {
 
 		}
 
-		const promise = Promise.resolve( sourceURI ).then( function ( sourceURI ) {
+		const promise = ( inlineBlobPromise ? inlineBlobPromise : Promise.resolve( sourceURI ).then( function ( sourceURI ) {
 
 			return new Promise( function ( resolve, reject ) {
 
@@ -3311,7 +3342,7 @@ class GLTFParser {
 
 			} );
 
-		} ).then( function ( texture ) {
+		} ) ).then( function ( texture ) {
 
 			// Clean up resources and configure Texture.
 

@@ -12,9 +12,12 @@ html = html.replace('<link rel="stylesheet" href="styles.css" />', '<style>\n' +
 const mapB64 = fs.readFileSync(path.join(dir, 'assets', 'loft_stage_map.jpg')).toString('base64');
 html = html.replace('src="assets/loft_stage_map.jpg"', 'src="data:image/jpeg;base64,' + mapB64 + '"');
 
+let firstScript = true;
 html = html.replace(/<script\s+defer\s+src="([^"]+)"><\/script>/g, function (_, src) {
   const code = fs.readFileSync(path.join(dir, src), 'utf8').replace(/<\/script>/gi, '<\\/script>');
-  return '<script>\n' + code + '\n</script>';
+  const prefix = firstScript ? '<script>window.__OFFLINE_SINGLEFILE__ = true;</script>\n' : '';
+  firstScript = false;
+  return prefix + '<script>\n' + code + '\n</script>';
 });
 
 fs.writeFileSync(out, html, 'utf8');

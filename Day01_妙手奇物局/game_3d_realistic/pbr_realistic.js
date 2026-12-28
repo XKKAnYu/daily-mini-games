@@ -564,15 +564,15 @@
     loftGroup.name = 'Loft_Workshop_Atmosphere';
 
     const matBeam = new THREE.MeshStandardMaterial({
-      color: PH.walnut ? '#8a6646' : '#5e3c22',
-      map: PH.walnut ? PH.walnut.map : P.walnut.map,
-      normalMap: PH.walnut ? PH.walnut.normalMap : null,
-      bumpMap: PH.walnut ? null : P.walnut.bumpMap,
+      color: '#5e3c22',
+      map: P.walnut.map,
+      bumpMap: P.walnut.bumpMap,
       bumpScale: 0.012,
       roughness: 0.62,
       metalness: 0.04,
       envMapIntensity: 0.65
     });
+    if (PH.bind) PH.bind('walnut', matBeam);
     const matDarkBrass = new THREE.MeshStandardMaterial({
       color: '#cfa048',
       roughnessMap: P.brushed,
@@ -791,40 +791,42 @@
     return cachedPack;
   }
 
-  // 异步叠加本地 Poly Haven CC0 实景扫描 PBR 贴图（零阻塞首屏，非 file:// 单文件模式下自动升级真实木纹/胡桃木/灰泥/亚麻法线！）
+  // 异步叠加本地 Poly Haven CC0 实景扫描 PBR 贴图（离线单文件/预览环境绝不发起易 404 的相对请求，防止墙面地板变黑！）
   let phLoaded = null;
   function getPolyHavenPack() {
     if (phLoaded) return phLoaded;
     phLoaded = {};
-    if (typeof window === 'undefined' || !window.location || window.location.protocol === 'file:') return phLoaded;
+    if (typeof window === 'undefined' || window.__OFFLINE_SINGLEFILE__) return phLoaded;
+    const proto = window.location ? window.location.protocol : '';
+    if (proto !== 'http:' && proto !== 'https:') return phLoaded;
     const tl = new THREE.TextureLoader();
-    function loadMap(url, rx, ry, isColor) {
-      const t = tl.load(url, function () {}, undefined, function () {});
-      t.wrapS = THREE.RepeatWrapping;
-      t.wrapT = THREE.RepeatWrapping;
-      t.repeat.set(rx, ry);
-      t.anisotropy = 4;
-      if (isColor) t.colorSpace = THREE.SRGBColorSpace;
-      return t;
+    function loadMap(url, rx, ry, isColor, onReady) {
+      tl.load(url, function (t) {
+        t.wrapS = THREE.RepeatWrapping;
+        t.wrapT = THREE.RepeatWrapping;
+        t.repeat.set(rx, ry);
+        t.anisotropy = 4;
+        if (isColor) t.colorSpace = THREE.SRGBColorSpace;
+        onReady(t);
+      }, undefined, function () {});
     }
-    phLoaded.oakFloor = {
-      map: loadMap('assets/pbr/oak_floor_diff.jpg', 3.4, 3.4, true),
-      normalMap: loadMap('assets/pbr/oak_floor_nor.jpg', 3.4, 3.4, false),
-      roughnessMap: loadMap('assets/pbr/oak_floor_rough.jpg', 3.4, 3.4, false)
-    };
-    phLoaded.walnut = {
-      map: loadMap('assets/pbr/walnut_wood_diff.jpg', 1.8, 1.8, true),
-      normalMap: loadMap('assets/pbr/walnut_wood_nor.jpg', 1.8, 1.8, false),
-      roughnessMap: loadMap('assets/pbr/walnut_wood_rough.jpg', 1.8, 1.8, false)
-    };
-    phLoaded.plaster = {
-      map: loadMap('assets/pbr/plaster_wall_diff.jpg', 3.2, 2.2, true),
-      normalMap: loadMap('assets/pbr/plaster_wall_nor.jpg', 3.2, 2.2, false),
-      roughnessMap: loadMap('assets/pbr/plaster_wall_rough.jpg', 3.2, 2.2, false)
-    };
-    phLoaded.linen = {
-      normalMap: loadMap('assets/pbr/linen_fabric_nor.jpg', 3.6, 3.6, false),
-      roughnessMap: loadMap('assets/pbr/linen_fabric_rough.jpg', 3.6, 3.6, false)
+    phLoaded.bind = function (kind, mat) {
+      if (kind === 'oakFloor') {
+        loadMap('assets/pbr/oak_floor_diff.jpg', 3.4, 3.4, true, function (t) { mat.map = t; mat.color.set('#e8d2b2'); mat.needsUpdate = true; });
+        loadMap('assets/pbr/oak_floor_nor.jpg', 3.4, 3.4, false, function (t) { mat.normalMap = t; mat.normalScale = new THREE.Vector2(0.55, 0.55); mat.bumpMap = null; mat.needsUpdate = true; });
+        loadMap('assets/pbr/oak_floor_rough.jpg', 3.4, 3.4, false, function (t) { mat.roughnessMap = t; mat.roughness = 0.72; mat.needsUpdate = true; });
+      } else if (kind === 'walnut') {
+        loadMap('assets/pbr/walnut_wood_diff.jpg', 1.8, 1.8, true, function (t) { mat.map = t; mat.color.set('#b8926a'); mat.needsUpdate = true; });
+        loadMap('assets/pbr/walnut_wood_nor.jpg', 1.8, 1.8, false, function (t) { mat.normalMap = t; mat.normalScale = new THREE.Vector2(0.55, 0.55); mat.bumpMap = null; mat.needsUpdate = true; });
+        loadMap('assets/pbr/walnut_wood_rough.jpg', 1.8, 1.8, false, function (t) { mat.roughnessMap = t; mat.roughness = 0.52; mat.needsUpdate = true; });
+      } else if (kind === 'plaster') {
+        loadMap('assets/pbr/plaster_wall_diff.jpg', 3.2, 2.2, true, function (t) { mat.map = t; mat.needsUpdate = true; });
+        loadMap('assets/pbr/plaster_wall_nor.jpg', 3.2, 2.2, false, function (t) { mat.normalMap = t; mat.normalScale = new THREE.Vector2(0.45, 0.45); mat.bumpMap = null; mat.needsUpdate = true; });
+        loadMap('assets/pbr/plaster_wall_rough.jpg', 3.2, 2.2, false, function (t) { mat.roughnessMap = t; mat.needsUpdate = true; });
+      } else if (kind === 'linen') {
+        loadMap('assets/pbr/linen_fabric_nor.jpg', 3.6, 3.6, false, function (t) { mat.normalMap = t; mat.normalScale = new THREE.Vector2(0.55, 0.55); mat.bumpMap = null; mat.needsUpdate = true; });
+        loadMap('assets/pbr/linen_fabric_rough.jpg', 3.6, 3.6, false, function (t) { mat.roughnessMap = t; mat.needsUpdate = true; });
+      }
     };
     return phLoaded;
   }
@@ -838,13 +840,9 @@
       const n = (m.name || '') + ' ' + (obj.name || '');
 
       if (n.indexOf('OakFloor') >= 0 || obj.name === 'Room_Floor') {
-        if (PH.oakFloor) {
-          m.map = PH.oakFloor.map; m.normalMap = PH.oakFloor.normalMap; m.normalScale = new THREE.Vector2(0.55, 0.55);
-          m.roughnessMap = PH.oakFloor.roughnessMap; m.roughness = 0.72; m.envMapIntensity = 0.78; m.color.set('#e8d2b2');
-        } else {
-          m.map = P.oakFloor.map; m.bumpMap = P.oakFloor.bumpMap; m.bumpScale = 0.012;
-          m.roughness = 0.48; m.envMapIntensity = 0.75; m.color.set('#ffffff');
-        }
+        m.map = P.oakFloor.map; m.bumpMap = P.oakFloor.bumpMap; m.bumpScale = 0.012;
+        m.roughness = 0.48; m.envMapIntensity = 0.75; m.color.set('#ffffff');
+        if (PH.bind) PH.bind('oakFloor', m);
       } else if (n.indexOf('Mat_ArtBotanical') >= 0 || obj.name === 'WallArt_Pic1') {
         m.map = P.artBotan; m.roughness = 0.72; m.color.set('#ffffff');
       } else if (n.indexOf('Mat_ArtLandscape') >= 0 || obj.name === 'WallArt_Pic2') {
@@ -885,39 +883,25 @@
         m.map = P.oakWood.map; m.bumpMap = P.oakWood.bumpMap; m.bumpScale = 0.010;
         m.roughness = 0.44; m.envMapIntensity = 0.68; m.color.set('#d9b68e');
       } else if (n.indexOf('WalnutWood') >= 0 || n.indexOf('M_WoodDark') >= 0) {
-        if (PH.walnut) {
-          m.map = PH.walnut.map; m.normalMap = PH.walnut.normalMap; m.normalScale = new THREE.Vector2(0.55, 0.55);
-          m.roughnessMap = PH.walnut.roughnessMap; m.roughness = 0.52; m.envMapIntensity = 0.78; m.color.set('#b8926a');
-        } else {
-          m.map = P.walnut.map; m.bumpMap = P.walnut.bumpMap; m.bumpScale = 0.010;
-          m.roughness = 0.38; m.envMapIntensity = 0.72; m.color.set('#d8c0a4');
-        }
+        m.map = P.walnut.map; m.bumpMap = P.walnut.bumpMap; m.bumpScale = 0.010;
+        m.roughness = 0.38; m.envMapIntensity = 0.72; m.color.set('#d8c0a4');
+        if (PH.bind) PH.bind('walnut', m);
       } else if (n.indexOf('BirchWood') >= 0 || n.indexOf('M_WoodLight') >= 0) {
         m.map = P.oakWood.map; m.bumpMap = P.oakWood.bumpMap; m.bumpScale = 0.009;
         m.roughness = 0.46; m.envMapIntensity = 0.62; m.color.set('#cca47a');
       } else if (n.indexOf('Plaster') >= 0 || n.indexOf('Wall_') >= 0 || n.indexOf('M_WallCream') >= 0 || obj.name === 'Room_Ceiling') {
-        if (PH.plaster) {
-          m.map = PH.plaster.map;
-          m.normalMap = PH.plaster.normalMap; m.normalScale = new THREE.Vector2(0.45, 0.45);
-          m.roughnessMap = PH.plaster.roughnessMap; m.roughness = 0.92; m.envMapIntensity = 0.34;
-          m.color.set(obj.name === 'Room_Ceiling' ? '#9e7e5c' : '#d8c7ad');
-        } else {
-          m.bumpMap = P.plaster; m.bumpScale = 0.010; m.roughness = 0.92; m.envMapIntensity = 0.34;
-          m.color.set(obj.name === 'Room_Ceiling' ? '#9e7e5c' : '#d8c7ad');
-        }
+        m.bumpMap = P.plaster; m.bumpScale = 0.010; m.roughness = 0.92; m.envMapIntensity = 0.34;
+        m.color.set(obj.name === 'Room_Ceiling' ? '#9e7e5c' : '#d8c7ad');
+        if (PH.bind) PH.bind('plaster', m);
       } else if (n.indexOf('M_PaveLight') >= 0 || obj.name === 'Corner_Ground') {
         m.map = P.paver.map; m.bumpMap = P.paver.bumpMap; m.bumpScale = 0.012;
         m.roughness = 0.80; m.color.set('#ffffff');
       } else if (n.indexOf('M_PaveRoad') >= 0 || obj.name.indexOf('Corner_Road') >= 0) {
         m.bumpMap = P.pebble.bumpMap; m.bumpScale = 0.010; m.roughness = 0.86; m.color.set('#7b8794');
       } else if (n.indexOf('SofaLinen') >= 0 || n.indexOf('Pillow') >= 0 || n.indexOf('ThrowBlanket') >= 0) {
-        if (PH.linen) {
-          m.normalMap = PH.linen.normalMap; m.normalScale = new THREE.Vector2(0.55, 0.55);
-          m.roughnessMap = PH.linen.roughnessMap; m.roughness = 0.90; m.envMapIntensity = 0.32;
-        } else {
-          m.bumpMap = P.linen.bumpMap; m.bumpScale = 0.015; m.roughness = 0.90; m.envMapIntensity = 0.32;
-        }
+        m.bumpMap = P.linen.bumpMap; m.bumpScale = 0.015; m.roughness = 0.90; m.envMapIntensity = 0.32;
         if (n.indexOf('SofaLinen') >= 0) m.color.set('#dfd1bb');
+        if (PH.bind) PH.bind('linen', m);
       } else if (n.indexOf('LinenCurtain') >= 0 || n.indexOf('Curtain_') >= 0) {
         m.map = P.curtain.map; m.bumpMap = P.curtain.bumpMap; m.bumpScale = 0.010;
         m.roughness = 0.88; m.envMapIntensity = 0.34; m.color.set('#e5d5bc');
@@ -1227,14 +1211,9 @@
       } else if (o.name.indexOf('Corner_OuterCap') === 0 || o.name.indexOf('Corner_BlindCap') === 0) {
         o.material = matTerra;
       } else if (o.name.indexOf('Corner_Outer') === 0 || o.name.indexOf('Corner_BlindWall') === 0) {
-        if (PH.plaster) {
-          o.material.map = PH.plaster.map; o.material.normalMap = PH.plaster.normalMap;
-          o.material.normalScale = new THREE.Vector2(0.65, 0.65);
-          o.material.roughness = 0.90; o.material.color.set('#d9be95');
-        } else {
-          o.material.bumpMap = P.plaster; o.material.bumpScale = 0.016;
-          o.material.roughness = 0.90; o.material.color.set('#d9be95');
-        }
+        o.material.bumpMap = P.plaster; o.material.bumpScale = 0.016;
+        o.material.roughness = 0.90; o.material.color.set('#d9be95');
+        if (PH.bind) PH.bind('plaster', o.material);
       }
     });
 
