@@ -11,7 +11,6 @@ window.DAILY_GAMES = [
     emoji: '⚙️',
     tagline: '转圆镜暖橘猫、三镜烧开茶、手搓亮灯泡、听音震酒杯——在一间 3D 写实阳光客厅里玩转 8 个巧手机关',
     genreTag: '🏠 阳光客厅 · 巧手机关',
-    platformTag: '3D 写实 · 手机/电脑双端',
     stagesCount: '全 8 关',
     playUrl: './Day01_妙手奇物局/game_3d_realistic/index.html',
     reportUrl: './Day01_妙手奇物局/reports/02_学科灵感与现实应用.md',
