@@ -145,17 +145,19 @@
       });
     }
 
-    const ASSETS = { plate: null, cork: null, dropper: null, flaskSpec: null };
+    const ASSETS = { bg: null, bottle: null, cork: null, dropper: null, flaskSpec: null };
     Promise.all([
-      loadImage('assets/cinema/s1_clean_plate.jpg'),
+      loadImage('assets/cinema/s1_bg_nobottle.jpg'),
+      loadImage('assets/cinema/s1_bottle_unit.png'),
       loadImage('assets/cinema/s1_cork.png'),
       loadImage('assets/cinema/s1_dropper.png'),
       loadImage('assets/cinema/s1_flask_spec.png')
     ]).then(function (arr) {
-      ASSETS.plate = arr[0];
-      ASSETS.cork = arr[1];
-      ASSETS.dropper = arr[2];
-      ASSETS.flaskSpec = arr[3];
+      ASSETS.bg = arr[0];
+      ASSETS.bottle = arr[1];
+      ASSETS.cork = arr[2];
+      ASSETS.dropper = arr[3];
+      ASSETS.flaskSpec = arr[4];
       runBootParams();
     });
 
@@ -184,14 +186,14 @@
       { id: 'drag_bottle',  label: '点击旋紧软木塞 · 左右拖拽摇匀汽水！', x: 775, y: 195, w: 235, h: 495, cx: 892, cy: 485, r: 110 }
     ];
 
-    // ---- Color Mapping for Anthocyanin pH Indicator ----
+    // ---- Scientifically Accurate Anthocyanin pH Color Table (pH 2.5 Crimson -> 7.0 Violet -> 8.5 Peacock Blue-Teal) ----
     function phToRgb(ph) {
       const stops = [
-        [2.4, [232, 24, 96]],
-        [4.5, [242, 62, 138]],
-        [7.0, [104, 42, 198]],
-        [8.4, [20, 158, 168]],
-        [10.2, [26, 186, 118]]
+        [2.5, [224, 24, 90]],   // White vinegar (~5% CH3COOH, pH ~2.5): vivid crimson-rose
+        [4.5, [226, 56, 134]],  // Weak acid: vibrant magenta-violet
+        [7.0, [104, 42, 198]],  // Neutral water: royal violet-purple
+        [8.0, [26, 128, 192]],  // Mild alkali: sapphire-cerulean blue
+        [8.5, [16, 152, 178]]   // Saturated NaHCO3 (baking soda max pH ~8.4-8.5): peacock blue-teal!
       ];
       for (let i = 0; i < stops.length - 1; i++) {
         if (ph <= stops[i + 1][0]) {
@@ -286,8 +288,9 @@
 
     // ---- VFX Spawners ----
     function spawnInkPlume(kind) {
+      // Reaction happens ONLY AFTER the colorless droplet touches anthocyanin inside the purple juice!
       const isAcid = (kind === 'vinegar');
-      const col = isAcid ? [246, 36, 124] : [18, 198, 172];
+      const col = isAcid ? [232, 28, 108] : [18, 156, 186];
       ripples.push({ x: FLASK_MOUTH.x, y: FLASK_MOUTH.surfY, age: 0, maxAge: 1.5, col: col });
 
       // Sculpt a delicate organic curling ink ribbon + ruffled mushroom vortex (NOT a solid glow-ball!)
@@ -423,18 +426,18 @@
 
       const pills = [
         ['紫水 pH ' + state.ph.toFixed(1), state.sawAcid && state.sawBase ? 'good' : ''],
-        ['酸红:' + (state.sawAcid ? '已测' : '未') + ' / 碱绿:' + (state.sawBase ? '已测' : '未'), state.sawAcid && state.sawBase ? 'good' : 'warn'],
+        ['酸红:' + (state.sawAcid ? '已测' : '未') + ' / 弱碱青蓝:' + (state.sawBase ? '已测' : '未'), state.sawAcid && state.sawBase ? 'good' : 'warn'],
         ['气压 ' + (state.livePressure || state.pressure || 0).toFixed(2) + ' atm', state.corkPopped ? 'good' : (state.foamOverflow ? 'danger' : '')]
       ];
       meterPills.innerHTML = pills.map(function (p) { return '<span class="tele-metric ' + p[1] + '">' + p[0] + '</span>'; }).join('');
 
       controlsGrid.innerHTML = '';
-      const g1 = makeGroup('左瓶');
-      g1.appendChild(makeHoldBtn('<i class="swatch" style="background:#f2428c"></i>按住滴白醋(酸)', '',
+      const g1 = makeGroup('左瓶（无色试剂）');
+      g1.appendChild(makeHoldBtn('<i class="swatch" style="background:rgba(240,248,255,0.85)"></i>按住滴白醋(酸)', '',
         function () { startHoldDrop('vinegar'); },
         function () { stopHoldDrop(); }
       ));
-      g1.appendChild(makeHoldBtn('<i class="swatch" style="background:#169aa8"></i>按住滴苏打(碱)', '',
+      g1.appendChild(makeHoldBtn('<i class="swatch" style="background:rgba(240,248,255,0.85)"></i>按住滴小苏打水(弱碱)', '',
         function () { startHoldDrop('alkali'); },
         function () { stopHoldDrop(); }
       ));
@@ -579,13 +582,12 @@
         dropperTimer += dt;
         if (dropperTimer >= 0.44) {
           dropperTimer = 0;
-          const isAcid = (holdDropKind === 'vinegar');
+          // REAL CHEMISTRY: Both white vinegar (CH3COOH) and baking soda solution (NaHCO3) are COLORLESS clear water droplets!
           fallingDrops.push({
-            x: FLASK_MOUTH.x + (Math.random() - 0.5) * 6,
+            x: FLASK_MOUTH.x + (Math.random() - 0.5) * 5,
             y: 238,
             vy: 60,
-            kind: holdDropKind,
-            col: isAcid ? 'rgba(255, 86, 152, 0.92)' : 'rgba(62, 224, 204, 0.92)'
+            kind: holdDropKind
           });
         }
       }
@@ -638,8 +640,8 @@
       gaugeVel += acc * dt;
       gaugeAngle += gaugeVel * dt;
 
-      // pH strip sliding brass pin
-      const phNorm = Math.max(0, Math.min(1, (state.ph - 2.5) / 7.8));
+      // pH strip sliding brass pin (pH 2.5..8.5 mapped cleanly across real swatches)
+      const phNorm = Math.max(0, Math.min(1, (state.ph - 2.5) / 6.2));
       const tgtPhX = 358 + phNorm * 218;
       phPtrX += (tgtPhX - phPtrX) * Math.min(1, dt * 8);
 
@@ -696,25 +698,14 @@
 
       // ======================== COMPOSITE CINEMA FRAME ========================
       ctx.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight);
-      if (!ASSETS.plate) return;
+      if (!ASSETS.bg || !ASSETS.bottle) return;
 
       ctx.save();
       ctx.translate(viewOffX + parX, viewOffY + parY);
       ctx.scale(viewScale, viewScale);
 
-      // 1. FILM CLEAN PLATE (100% Real Movie Lighting, Bokeh, Oak Grain & Shadows!)
-      ctx.drawImage(ASSETS.plate, 0, 0, W, H);
-
-      // 1b. If Soda Bottle is Shaking, draw subtle shaking overlay of the bottle region!
-      if (shakeEnergy > 0.02) {
-        const sx = Math.sin(shakePhase) * 9 * Math.min(1, shakeEnergy);
-        const rot = Math.sin(shakePhase) * 0.045 * Math.min(1, shakeEnergy);
-        ctx.save();
-        ctx.translate(892 + sx, 510);
-        ctx.rotate(rot);
-        ctx.drawImage(ASSETS.plate, 760, 128, 330, 578, -132, -382, 330, 578);
-        ctx.restore();
-      }
+      // 1. FILM BACKGROUND PLATE WITHOUT BOTTLE (Continuous Oak Table + Blurred Workshop!)
+      ctx.drawImage(ASSETS.bg, 0, 0, W, H);
 
       // 2. ERLENMEYER FLASK LIVE pH COLOR SHIFT + CURLING INK PLUMES + RIPPLES!
       ctx.save();
@@ -793,10 +784,35 @@
       ctx.beginPath(); ctx.arc(0, 0, 74, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
 
-      // 3. LIVE SODA BOTTLE INTERIOR: SPARKLING MICRO-BUBBLES + LIMITING-REAGENT POWDER MOUND!
+      // 3. SEAMLESS ISOLATED HERO SODA BOTTLE + BRASS GAUGE + BUBBLES + NEEDLE + SEATED CORK!
+      //    When shaken, the ACTUAL bottle + gauge lifts & tilts over continuous oak desk with ZERO seam!
+      const shakeAmp = Math.min(1, shakeEnergy);
+      const bShiftX = shakeAmp > 0.01 ? Math.sin(shakePhase) * 26 * shakeAmp : 0;
+      const bLiftY  = shakeAmp > 0.01 ? -(14 + Math.abs(Math.sin(shakePhase)) * 12) * shakeAmp : 0;
+      const bTilt   = shakeAmp > 0.01 ? Math.sin(shakePhase) * 0.145 * shakeAmp : 0;
+
+      // Soft grounding contact shadow on the oak desk (moves & softens realistically as bottle lifts!)
+      ctx.save();
+      const shadA = Math.max(0.14, 0.36 - shakeAmp * 0.16);
+      const sgB = ctx.createRadialGradient(892 + bShiftX * 0.65, 692, 16, 892 + bShiftX * 0.65, 692, 118 + shakeAmp * 20);
+      sgB.addColorStop(0, 'rgba(20, 10, 4, ' + shadA.toFixed(3) + ')');
+      sgB.addColorStop(1, 'rgba(20, 10, 4, 0)');
+      ctx.fillStyle = sgB;
+      ctx.beginPath(); ctx.ellipse(892 + bShiftX * 0.65, 692, 124 + shakeAmp * 18, 22 + shakeAmp * 6, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      // Unified Bottle Rigid-Body Transform Group (Bottle Cutout + Bubbles + Powder Mound + Gauge Needle + Seated Cork!)
+      ctx.save();
+      ctx.translate(892 + bShiftX, 515 + bLiftY);
+      ctx.rotate(bTilt);
+      ctx.translate(-892, -515);
+
+      // 3a. Razor-sharp isolated glass bottle + brass collar + brass gauge cutout!
+      ctx.drawImage(ASSETS.bottle, 765, 126, 360, 580);
+
+      // 3b. Live bubbles + limiting-reagent powder mound clipped cleanly inside moving bottle!
       ctx.save();
       clipPoly(BOTTLE_LIQ_POLY);
-      // Unreacted bottom white powder mound (visual proof of Limiting Reagent!)
       const excess = state.shaken ? Math.abs(state.citric - state.soda) : state.citric;
       if (excess > 0) {
         const mw = 36 + Math.min(5, excess) * 14;
@@ -808,7 +824,6 @@
         ctx.fillStyle = mg;
         ctx.beginPath(); ctx.ellipse(892, 680, mw, mh, 0, Math.PI, Math.PI * 2); ctx.fill();
       }
-      // Rising Sparkling Champagne Micro-Bubbles!
       const activeCount = Math.floor(sodaBubbles.length * Math.min(1, 0.22 + (state.livePressure || state.pressure || 0) * 0.48 + (state.corkPopped ? 0.5 : 0) + shakeEnergy * 0.4));
       for (let i = 0; i < activeCount; i++) {
         const b = sodaBubbles[i];
@@ -820,33 +835,55 @@
       }
       ctx.restore();
 
-      // 4. FALLING POWDER CRYSTALS INTO SODA BOTTLE
+      // 3c. Spring-damped Metallic Pressure Gauge Needle (moves WITH the brass gauge!)
+      ctx.save();
+      ctx.translate(GAUGE.x, GAUGE.y);
+      ctx.rotate(gaugeAngle);
+      ctx.fillStyle = 'rgba(20, 14, 8, 0.30)';
+      ctx.beginPath(); ctx.moveTo(-3, 8); ctx.lineTo(0, -GAUGE.r + 3); ctx.lineTo(3, 8); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#241b16';
+      ctx.beginPath(); ctx.moveTo(-2.6, 9); ctx.lineTo(0, -GAUGE.r + 2); ctx.lineTo(2.6, 9); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#b4873a';
+      ctx.beginPath(); ctx.arc(0, 0, 4.8, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#f8e2a4';
+      ctx.beginPath(); ctx.arc(-1.2, -1.2, 1.8, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      // 3d. Dry Rice-Paper Pouch + Seated Cork (moves WITH bottle until popped!)
+      if (!cork.popped) {
+        if (!state.shaken) {
+          ctx.save();
+          ctx.translate(cork.x, cork.y + 42);
+          ctx.fillStyle = 'rgba(255, 251, 242, 0.62)';
+          ctx.strokeStyle = 'rgba(220, 206, 180, 0.75)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(-24, 0); ctx.lineTo(24, 0); ctx.lineTo(0, 44); ctx.closePath();
+          ctx.fill(); ctx.stroke();
+          if (state.soda > 0) {
+            const sr = 6 + Math.min(5, state.soda) * 2.4;
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+            ctx.beginPath(); ctx.arc(0, 26, sr, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.restore();
+        }
+        if (ASSETS.cork) {
+          ctx.save();
+          ctx.translate(cork.x, cork.y);
+          ctx.rotate(cork.rot);
+          ctx.shadowColor = 'rgba(22, 12, 4, 0.34)';
+          ctx.shadowBlur = 10; ctx.shadowOffsetX = 3; ctx.shadowOffsetY = 5;
+          ctx.drawImage(ASSETS.cork, -46, -56, 92, 112);
+          ctx.restore();
+        }
+      }
+      ctx.restore(); // End Unified Bottle Rigid-Body Transform!
+
+      // 4. FALLING POWDER CRYSTALS + WORLD-SPACE POPPED CORK + COLD VAPOR + FOAM FOUNTAIN
       for (let i = 0; i < powderDrops.length; i++) {
         const p = powderDrops[i];
         ctx.fillStyle = 'rgba(255, 253, 246, ' + (1 - p.life / p.maxLife).toFixed(2) + ')';
         ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
       }
-
-      // 5. DRY RICE-PAPER POUCH + REAL PHOTOREALISTIC POROUS CORK!
-      if (!cork.popped && !state.shaken) {
-        // Translucent rice-paper baking soda pouch hanging under cork!
-        ctx.save();
-        ctx.translate(cork.x, cork.y + 42);
-        ctx.fillStyle = 'rgba(255, 251, 242, 0.62)';
-        ctx.strokeStyle = 'rgba(220, 206, 180, 0.75)';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(-24, 0); ctx.lineTo(24, 0); ctx.lineTo(0, 44); ctx.closePath();
-        ctx.fill(); ctx.stroke();
-        if (state.soda > 0) {
-          const sr = 6 + Math.min(5, state.soda) * 2.4;
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
-          ctx.beginPath(); ctx.arc(0, 26, sr, 0, Math.PI * 2); ctx.fill();
-        }
-        ctx.restore();
-      }
-
-      // Delicate Wispy Translucent Cold Adiabatic Vapor Curls Rising from Bottle Mouth!
       for (let i = 0; i < steamWisps.length; i++) {
         const s = steamWisps[i];
         const k = s.life / s.maxLife;
@@ -862,17 +899,13 @@
         ctx.beginPath(); ctx.ellipse(0, 0, s.r * 0.55, s.r * 1.35, 0, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
       }
-
-      // Overdose Foam Fountain
       for (let i = 0; i < foamDrops.length; i++) {
         const f = foamDrops[i];
         const a = 1 - f.life / f.maxLife;
         ctx.fillStyle = 'rgba(255, 250, 242, ' + (a * 0.92).toFixed(2) + ')';
         ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill();
       }
-
-      // Real Photorealistic Cork Sprite!
-      if (ASSETS.cork && cork.y > -140 && cork.y < H + 80) {
+      if (cork.popped && ASSETS.cork && cork.y > -140 && cork.y < H + 80) {
         ctx.save();
         ctx.translate(cork.x, cork.y);
         ctx.rotate(cork.rot);
@@ -881,23 +914,6 @@
         ctx.drawImage(ASSETS.cork, -46, -56, 92, 112);
         ctx.restore();
       }
-
-      // 6. SPRING-DAMPED METALLIC PRESSURE GAUGE NEEDLE ON REAL PHOTO BRASS DIAL!
-      ctx.save();
-      ctx.translate(GAUGE.x, GAUGE.y);
-      ctx.rotate(gaugeAngle);
-      // Soft drop shadow on antique cream face
-      ctx.fillStyle = 'rgba(20, 14, 8, 0.30)';
-      ctx.beginPath(); ctx.moveTo(-3, 8); ctx.lineTo(0, -GAUGE.r + 3); ctx.lineTo(3, 8); ctx.closePath(); ctx.fill();
-      // Tapered blued-steel / crimson needle
-      ctx.fillStyle = '#241b16';
-      ctx.beginPath(); ctx.moveTo(-2.6, 9); ctx.lineTo(0, -GAUGE.r + 2); ctx.lineTo(2.6, 9); ctx.closePath(); ctx.fill();
-      // Tiny brass center hub pin
-      ctx.fillStyle = '#b4873a';
-      ctx.beginPath(); ctx.arc(0, 0, 4.8, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#f8e2a4';
-      ctx.beginPath(); ctx.arc(-1.2, -1.2, 1.8, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
 
       // 7. REAL PHOTOREALISTIC DROPPER PIPETTE GLIDING + SQUEEZING + FALLING DROPS!
       if (ASSETS.dropper && dropperBlend > 0.01) {
@@ -918,29 +934,41 @@
         ctx.drawImage(ASSETS.dropper, -96, -102, 192, 206);
         ctx.restore();
 
-        // Swelling pear-shaped hanging droplet at exact glass pipette tip!
+        // Crystal-clear COLORLESS pear-shaped hanging droplet (white vinegar & baking soda water are colorless!)
         if (holdDropKind && dropperBlend > 0.86) {
           const cyc = (dropperTimer % 0.44) / 0.44;
           const dr = 2.8 + cyc * 4.2;
           ctx.save();
           ctx.translate(476, 224 + cyc * 14);
-          ctx.fillStyle = holdDropKind === 'vinegar' ? 'rgba(255, 96, 156, 0.88)' : 'rgba(64, 226, 204, 0.88)';
-          ctx.beginPath(); ctx.ellipse(0, 0, dr * 0.72, dr * 1.35, 0, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
-          ctx.beginPath(); ctx.arc(-dr * 0.22, -dr * 0.25, dr * 0.28, 0, Math.PI * 2); ctx.fill();
+          const dg = ctx.createRadialGradient(-dr * 0.25, -dr * 0.25, 0.5, 0, 0, dr * 1.4);
+          dg.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+          dg.addColorStop(0.45, 'rgba(236, 244, 250, 0.42)');
+          dg.addColorStop(0.85, 'rgba(205, 220, 232, 0.58)');
+          dg.addColorStop(1, 'rgba(255, 255, 255, 0.82)');
+          ctx.fillStyle = dg;
+          ctx.beginPath(); ctx.ellipse(0, 0, dr * 0.72, dr * 1.38, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+          ctx.lineWidth = 0.9;
+          ctx.stroke();
           ctx.restore();
         }
       }
 
-      // Falling pear droplets streaking down into purple flask!
+      // Crystal-clear COLORLESS falling water droplets (only turn red/blue AFTER touching purple anthocyanin!)
       for (let i = 0; i < fallingDrops.length; i++) {
         const d = fallingDrops[i];
         ctx.save();
         ctx.translate(d.x, d.y);
-        ctx.fillStyle = d.col;
-        ctx.beginPath(); ctx.ellipse(0, 0, 4.4, 9.5, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = 'rgba(255,255,255,0.85)';
-        ctx.beginPath(); ctx.arc(-1.2, -2, 1.8, 0, Math.PI * 2); ctx.fill();
+        const dg = ctx.createRadialGradient(-1.5, -2.5, 0.5, 0, 0, 9.5);
+        dg.addColorStop(0, 'rgba(255, 255, 255, 0.96)');
+        dg.addColorStop(0.45, 'rgba(232, 242, 250, 0.36)');
+        dg.addColorStop(0.85, 'rgba(200, 218, 232, 0.62)');
+        dg.addColorStop(1, 'rgba(255, 255, 255, 0.85)');
+        ctx.fillStyle = dg;
+        ctx.beginPath(); ctx.ellipse(0, 0, 4.2, 9.2, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+        ctx.lineWidth = 0.85;
+        ctx.stroke();
         ctx.restore();
       }
 
@@ -1010,12 +1038,22 @@
         cork.popped = true; cork.x = 922; cork.y = 88; cork.vx = 18; cork.vy = -12; cork.rot = 0.36; cork.vrot = 0.2;
         gaugeAngle = 0.08;
         suppressAutoWin = false;
+      } else if (params.get('shake') === '1') {
+        suppressAutoWin = true;
+        dispatch('set_citric', 2); dispatch('set_soda', 2);
+        dispatch('seal_cork');
+        cork.y = 196;
+        shakeEnergy = 1.15;
+        shakePhase = 1.45; // Heroic tilted mid-shake frame!
+        gaugeAngle = -0.75;
+        stepAndRender(0.016);
+        suppressAutoWin = false;
       } else if (params.get('alkali') === '1') {
         suppressAutoWin = true;
         startHoldDrop('alkali');
         dropperBlend = 1.0;
         dropperTimer = 0.30;
-        dispatch('drop_alkali'); dispatch('drop_alkali');
+        dispatch('drop_alkali'); dispatch('drop_alkali'); dispatch('drop_alkali');
         spawnInkPlume('alkali');
         for (let step = 0; step < 14; step++) stepAndRender(0.045);
         suppressAutoWin = false;

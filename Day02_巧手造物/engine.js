@@ -34,10 +34,10 @@
       trophy: 'soda',
       trophyName: '鲜果冒泡汽水',
       subtitle: '先用紫甘蓝汁测出酸碱变色，再配准柠檬酸与小苏打，让气泡“砰”地顶开汽水木塞！',
-      goalShort: '① 测出紫甘蓝遇酸变红、遇碱变绿  ② 酸碱配平让汽水瓶刚好冲开木塞',
-      hint: '先各点一次「滴白醋」与「加小苏打」看紫水变色；再到右瓶投入 2 勺柠檬酸 + 2 勺小苏打（1:1 刚好），点「封塞摇匀」！',
-      equation: '紫甘蓝花青素(pH指示) · 柠檬酸 + 小苏打(NaHCO₃) → CO₂↑ + 水 + 柠檬酸钠',
-      why: '紫甘蓝里的<strong>花青素</strong>是天然酸碱试纸（遇酸变粉红、遇碱变翠绿）；酸与小苏打在水中立刻中和释放大量<strong>二氧化碳气体</strong>，气压顶开木塞！',
+      goalShort: '① 测出紫甘蓝遇酸变红、遇弱碱变青蓝  ② 酸碱配平让汽水瓶刚好冲开木塞',
+      hint: '白醋和小苏打水都是无色透明的！先各按住滴几滴看紫甘蓝汁遇酸变玫红、遇弱碱变青蓝；再往右瓶加 2 勺柠檬酸 + 2 勺小苏打（1:1 刚好），封塞摇匀！',
+      equation: '花青素(pH 2.5玫红 · 7.0紫 · 8.4青蓝) ｜ C₆H₈O₇ + 3NaHCO₃ → Na₃C₆H₅O₇ + 3H₂O + 3CO₂↑',
+      why: '白醋（pH≈2.5）和小苏打水（pH≈8.4）本身都是<strong>无色透明</strong>的，滴入紫甘蓝汁后，其中的<strong>花青素</strong>分子结构随酸碱度改变而显出玫红或青蓝；柠檬酸与小苏打在水中中和释放大量<strong>二氧化碳气体</strong>，气压顶开木塞！',
       use: '家庭发面蒸馒头、泡腾片入水冒泡、自制苏打水全靠酸碱中和放气；而且放气量由“较少的那一味原料”决定。'
     },
     {
@@ -85,7 +85,7 @@
       title: '焰色烟花',
       trophy: 'firework',
       trophyName: '三色鎏金礼花筒',
-      subtitle: '先用酒精灯亲自试烧 4 瓶无色金属盐找出对应焰色，再按庆典订单装填礼花筒，点燃三色夜空！',
+      subtitle: '先用酒精灯亲自试烧 4 瓶金属盐（氯化铜蓝绿，其余三瓶白色）辨认焰色，再按庆典订单装填礼花筒！',
       goalShort: '订单：内圈【翠绿】 · 中圈【猩红】 · 外圈【金黄】',
       hint: '先点 4 瓶盐的「试色」观察火焰变成什么颜色，再往礼花筒 1/2/3 仓依次装入 氯化铜(翠绿) → 氯化锶(猩红) → 氯化钠(金黄)，点「点火升空」！',
       equation: '金属焰色反应：Cu²⁺(翠绿) · Sr²⁺(猩红) · Na⁺(金黄) · K⁺(淡紫)',
@@ -227,20 +227,20 @@
     if (s.stageId === 1) {
       if (action === 'add_vinegar' || action === 'drop_vinegar') {
         const step = action === 'drop_vinegar' ? 1.15 : 2.2;
-        s.ph = Math.max(2.4, +(s.ph - step).toFixed(1));
+        s.ph = Math.max(2.5, +(s.ph - step).toFixed(1));
         if (s.ph <= 4.8) s.sawAcid = true;
         s.feedback = s.ph <= 4.8
-          ? '玫红扩散羽流绽放！紫甘蓝汁遇酸（pH ' + s.ph + '）已显酸性红！再按住苏打液滴瓶看弱碱青蓝绿。'
-          : '白醋液滴入水激起涟漪（pH ' + s.ph + '），继续按住再滴两滴看酸性变色！';
+          ? '无色白醋入水瞬间引爆玫红羽流！紫甘蓝花青素遇酸（pH ' + s.ph + '）已显樱桃玫红！再按住小苏打水看弱碱青蓝。'
+          : '无色白醋滴入紫水激起涟漪（pH ' + s.ph + '），继续按住再滴两滴看酸性变色！';
         s.mood = 'good';
         events.push('pour');
       } else if (action === 'add_baking_soda' || action === 'drop_alkali') {
-        const step = action === 'drop_alkali' ? 1.15 : 2.2;
-        s.ph = Math.min(10.2, +(s.ph + step).toFixed(1));
-        if (s.ph >= 8.3) s.sawBase = true;
-        s.feedback = s.ph >= 8.3
-          ? '青蓝羽流弥散！紫甘蓝汁遇弱碱小苏打（pH ' + s.ph + '）呈清澈青蓝绿！现在去调配右侧汽水瓶吧！'
-          : '小苏打液滴入水中扩散（pH ' + s.ph + '），继续按住再滴两滴看碱性变色！';
+        const step = action === 'drop_alkali' ? 0.9 : 1.8;
+        s.ph = Math.min(8.5, +(s.ph + step).toFixed(1));
+        if (s.ph >= 8.0) s.sawBase = true;
+        s.feedback = s.ph >= 8.0
+          ? '无色小苏打水入水扩散出清澈孔雀青蓝（弱碱最高约 pH ' + s.ph + '）！现在去调配右侧鲜果汽水瓶吧！'
+          : '无色小苏打水滴入水中（pH ' + s.ph + '），继续按住再滴两滴看弱碱变青蓝！';
         s.mood = 'good';
         events.push('pour');
       } else if (action === 'reset_beaker') {
