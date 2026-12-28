@@ -22,6 +22,8 @@
 
       <!-- 第 5 关镜外真实模糊遮罩（严格 z-index: 2，绝不模糊 HUD 控件！） -->
       <div id="s5-blur-vignette" class="s5-blur-vignette hidden"></div>
+      <!-- 室内↔室外第 6 关暖暗金转场幕布（绝不闪白） -->
+      <div id="stage-fade-curtain" class="stage-fade-curtain"></div>
     </main>
 
     <!-- 顶部胡桃木暗玻 × 拉丝黄铜悬浮栏（全站零系统 Emoji · 定制矢量黄铜图标） -->
@@ -194,8 +196,8 @@
       </div>
     </section>
 
-    <!-- 3D 立体剖面交互选关全图（点顶栏中央章回展开，8 枚发光黄铜坐标钉直达房间内真实器物！） -->
-    <div id="map-overlay" class="map-overlay hidden" role="dialog" aria-modal="true" aria-label="全屋立体选关图">
+    <!-- 暗金满幅 3D 立体沙盘 + 章回篆印名录选关弹层（左图右录 / 手机上图下 2×4 篆印格） -->
+    <div id="map-overlay" class="map-overlay hidden" role="dialog" aria-modal="true" aria-label="奇物工坊全屋立体选关图">
       <div class="map-modal">
         <div class="map-head">
           <div class="map-title">
@@ -211,29 +213,54 @@
           </div>
         </div>
 
-        <!-- 精准 16:9 锁定容器，保证 8 枚黄铜坐标钉在任何屏幕比例下都死死钉在对应 3D 器物正中！ -->
-        <div class="map-canvas-outer">
-          <div class="map-canvas-16x9">
-            <img src="assets/loft_stage_map.jpg" alt="阳光阁楼 3D 立体选关图" />
-            <button class="stage-tab map-pin active" data-stage="1" style="left:66.5%;top:58.5%;"><span class="pin-dot">1</span><span class="pin-tag">1·暖猫</span></button>
-            <button class="stage-tab map-pin" data-stage="2" style="left:53.0%;top:59.0%;"><span class="pin-dot">2</span><span class="pin-tag">2·烧茶</span></button>
-            <button class="stage-tab map-pin" data-stage="3" style="left:33.5%;top:62.5%;"><span class="pin-dot">3</span><span class="pin-tag">3·烤糖</span></button>
-            <button class="stage-tab map-pin" data-stage="4" style="left:34.2%;top:49.0%;"><span class="pin-dot">4</span><span class="pin-tag">4·捞鱼</span></button>
-            <button class="stage-tab map-pin" data-stage="5" style="left:44.0%;top:41.5%;"><span class="pin-dot">5</span><span class="pin-tag">5·配镜</span></button>
-            <button class="stage-tab map-pin" data-stage="6" style="left:74.8%;top:24.5%;"><span class="pin-dot">6</span><span class="pin-tag">6·拐角</span></button>
-            <button class="stage-tab map-pin" data-stage="7" style="left:60.0%;top:68.0%;"><span class="pin-dot">7</span><span class="pin-tag">7·来电</span></button>
-            <button class="stage-tab map-pin" data-stage="8" style="left:49.5%;top:75.5%;"><span class="pin-dot">8</span><span class="pin-tag">8·震杯</span></button>
+        <div class="map-body">
+          <!-- 左侧（桌面 65% / 手机上方）：无缝暗胡桃木满幅 4:3 立体沙盘，器物零遮挡！ -->
+          <div class="map-stage-pane">
+            <div class="map-canvas-4x3" id="map-canvas">
+              <img src="assets/loft_stage_map.jpg" alt="奇物工坊 3D 立体沙盘" />
+              <!-- 桌面端单条激活态 45° 黄铜牵引线层（仅指向当前悬停/选中章回，手机端自动隐藏保持净图） -->
+              <svg id="map-leader-svg" class="map-leader-svg" viewBox="0 0 100 75" preserveAspectRatio="none" aria-hidden="true">
+                <polyline id="map-leader-line" points="" fill="none" stroke="#e6b85c" stroke-width="0.34" stroke-linecap="round" stroke-linejoin="round" />
+                <circle id="map-leader-end" cx="0" cy="0" r="0.65" fill="#fde4a6" />
+              </svg>
+              <div id="map-callout" class="map-callout">
+                <span id="map-callout-num" class="mc-num">壹</span>
+                <span id="map-callout-txt" class="mc-txt">暖猫晒阳</span>
+              </div>
+              <!-- 8 枚极简 8px 呼吸琥珀金点（32px 透明热区，偏置器物边角彻底不挡猫/壶/鱼缸/灯泡/小鸭滑板车！） -->
+              <button class="stage-tab map-pin active" data-stage="1" data-x="73.5" data-y="53.5" style="left:73.5%;top:53.5%;" aria-label="第1章 暖猫晒阳"><span class="pin-jewel"></span></button>
+              <button class="stage-tab map-pin" data-stage="2" data-x="58.2" data-y="58.5" style="left:58.2%;top:58.5%;" aria-label="第2章 三镜沸茶"><span class="pin-jewel"></span></button>
+              <button class="stage-tab map-pin" data-stage="3" data-x="24.2" data-y="53.5" style="left:24.2%;top:53.5%;" aria-label="第3章 凸镜烤糖"><span class="pin-jewel"></span></button>
+              <button class="stage-tab map-pin" data-stage="4" data-x="33.8" data-y="44.0" style="left:33.8%;top:44.0%;" aria-label="第4章 折射捞鱼"><span class="pin-jewel"></span></button>
+              <button class="stage-tab map-pin" data-stage="5" data-x="44.5" data-y="42.2" style="left:44.5%;top:42.2%;" aria-label="第5章 街坊配镜"><span class="pin-jewel"></span></button>
+              <button class="stage-tab map-pin" data-stage="6" data-x="82.5" data-y="40.5" style="left:82.5%;top:40.5%;" aria-label="第6章 拐角广角镜"><span class="pin-jewel"></span></button>
+              <button class="stage-tab map-pin" data-stage="7" data-x="61.5" data-y="69.2" style="left:61.5%;top:69.2%;" aria-label="第7章 铜管隔空来电"><span class="pin-jewel"></span></button>
+              <button class="stage-tab map-pin" data-stage="8" data-x="41.8" data-y="67.2" style="left:41.8%;top:67.2%;" aria-label="第8章 金沙震碎高脚杯"><span class="pin-jewel"></span></button>
+            </div>
           </div>
-        </div>
 
-        <!-- 底部章回详情与快速直达条 -->
-        <div class="map-footer">
-          <div class="map-foot-info">
-            <span id="map-sel-zone" class="mf-zone">阳光客厅区 · 第 1 / 8 章</span>
-            <strong id="map-sel-title" class="mf-title">壹 · 暖猫晒阳</strong>
-            <span id="map-sel-desc" class="mf-desc">转动桌面黄铜圆镜，将午后阳光温柔映向沙发上的小橘猫。</span>
+          <!-- 右侧（桌面 35% 竖排印章名录 / 手机端 2×4 紧凑朱砂篆印格） -->
+          <div class="map-dir-pane">
+            <div class="map-dir-list" id="map-dir-list">
+              <button class="map-dir-item active" data-stage="1"><span class="dir-num">壹</span><span class="dir-meta"><strong>暖猫晒阳</strong><em>客厅西窗区</em></span><span class="dir-seal">已解</span></button>
+              <button class="map-dir-item" data-stage="2"><span class="dir-num">贰</span><span class="dir-meta"><strong>三镜沸茶</strong><em>阳光客厅中台</em></span><span class="dir-seal">已解</span></button>
+              <button class="map-dir-item" data-stage="3"><span class="dir-num">叁</span><span class="dir-meta"><strong>凸镜烤糖</strong><em>窗边手作台</em></span><span class="dir-seal">已解</span></button>
+              <button class="map-dir-item" data-stage="4"><span class="dir-num">肆</span><span class="dir-meta"><strong>折射捞鱼</strong><em>西窗玻璃鱼缸</em></span><span class="dir-seal">已解</span></button>
+              <button class="map-dir-item" data-stage="5"><span class="dir-num">伍</span><span class="dir-meta"><strong>街坊配镜</strong><em>北墙书桌验光台</em></span><span class="dir-seal">已解</span></button>
+              <button class="map-dir-item" data-stage="6"><span class="dir-num">陆</span><span class="dir-meta"><strong>拐角广角镜</strong><em>门外阳光巷口</em></span><span class="dir-seal">已解</span></button>
+              <button class="map-dir-item" data-stage="7"><span class="dir-num">柒</span><span class="dir-meta"><strong>隔空来电</strong><em>南墙电磁工台</em></span><span class="dir-seal">已解</span></button>
+              <button class="map-dir-item" data-stage="8"><span class="dir-num">捌</span><span class="dir-meta"><strong>金沙震杯</strong><em>南墙声学工台</em></span><span class="dir-seal">已解</span></button>
+            </div>
+
+            <div class="map-footer">
+              <div class="map-foot-info">
+                <span id="map-sel-zone" class="mf-zone">阳光客厅西窗区 · 第 1 / 8 章</span>
+                <strong id="map-sel-title" class="mf-title">壹 · 暖猫晒阳</strong>
+                <span id="map-sel-desc" class="mf-desc">转动桌面黄铜圆镜，将午后阳光温柔映向沙发上的小橘猫。</span>
+              </div>
+              <button id="btn-map-enter" class="btn-main map-enter-btn">进入本章 →</button>
+            </div>
           </div>
-          <button id="btn-map-enter" class="btn-main map-enter-btn">进入本章 →</button>
         </div>
       </div>
     </div>

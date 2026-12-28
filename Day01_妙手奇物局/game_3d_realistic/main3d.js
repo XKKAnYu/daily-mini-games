@@ -72,11 +72,19 @@
   const mapSelTitle = document.getElementById('map-sel-title');
   const mapSelDesc = document.getElementById('map-sel-desc');
   const btnMapEnter = document.getElementById('btn-map-enter');
+  const mapLeaderLine = document.getElementById('map-leader-line');
+  const mapLeaderEnd = document.getElementById('map-leader-end');
+  const mapCallout = document.getElementById('map-callout');
+  const mapCalloutNum = document.getElementById('map-callout-num');
+  const mapCalloutTxt = document.getElementById('map-callout-txt');
+  const stageFadeCurtain = document.getElementById('stage-fade-curtain');
   const s7ModeTabs = document.getElementById('s7-mode-tabs');
   const sliderRow = document.getElementById('slider-row');
   const controlDock = document.getElementById('control-dock');
   let s7UiMode = 'gen';
   let mapPreviewStage = 1;
+  let prevViewBeforeMap = 'fp';
+  let mapOpenedFromIndoor = false;
 
   const CHAPTER_INFO = {
     1: { roman: '壹', short: '暖猫', zone: '阳光客厅西窗区', title: '壹 · 暖猫晒阳', desc: '转动桌面黄铜圆镜，将午后阳光温柔映向沙发上的小橘猫。' },
@@ -138,12 +146,44 @@
     if (mapSelDesc) mapSelDesc.textContent = ci.desc;
     if (mapProgTxt) mapProgTxt.textContent = '已集齐 ' + clearedStages.size + ' / 8 印章';
     if (mapBarFill) mapBarFill.style.width = ((clearedStages.size / 8) * 100).toFixed(1) + '%';
+
+    let activePin = null;
     document.querySelectorAll('.stage-tab').forEach(function (b) {
       const sid = Number(b.getAttribute('data-stage'));
       b.classList.toggle('active', sid === currentStage);
       b.classList.toggle('previewing', sid === id);
       b.classList.toggle('cleared', clearedStages.has(sid));
+      if (sid === id) activePin = b;
     });
+    document.querySelectorAll('.map-dir-item').forEach(function (d) {
+      const sid = Number(d.getAttribute('data-stage'));
+      d.classList.toggle('active', sid === currentStage);
+      d.classList.toggle('previewing', sid === id);
+      d.classList.toggle('cleared', clearedStages.has(sid));
+    });
+
+    // 桌面端单条激活态 45° SVG 黄铜牵引线与浮标（按象限自动翻转绝不裁切！）
+    if (activePin && mapLeaderLine && mapLeaderEnd && mapCallout) {
+      const px = parseFloat(activePin.getAttribute('data-x') || '50');
+      const py = parseFloat(activePin.getAttribute('data-y') || '50');
+      const goLeft = px > 54;
+      const goUp = py > 46;
+      const dx1 = goLeft ? -5.5 : 5.5;
+      const dy1 = goUp ? -5.5 : 5.5;
+      const dx2 = goLeft ? -9.5 : 9.5;
+      const x1 = px + dx1;
+      const y1 = Math.max(8, Math.min(92, py + dy1));
+      const x2 = Math.max(13, Math.min(87, x1 + dx2));
+      // SVG viewBox 为 100 x 75（严格匹配 4:3）
+      const sy0 = py * 0.75, sy1 = y1 * 0.75;
+      mapLeaderLine.setAttribute('points', px.toFixed(2) + ',' + sy0.toFixed(2) + ' ' + x1.toFixed(2) + ',' + sy1.toFixed(2) + ' ' + x2.toFixed(2) + ',' + sy1.toFixed(2));
+      mapLeaderEnd.setAttribute('cx', x2.toFixed(2));
+      mapLeaderEnd.setAttribute('cy', sy1.toFixed(2));
+      mapCallout.style.left = x2.toFixed(2) + '%';
+      mapCallout.style.top = (y1 - (goUp ? 4.2 : -4.2)).toFixed(2) + '%';
+      if (mapCalloutNum) mapCalloutNum.textContent = ci.roman;
+      if (mapCalloutTxt) mapCalloutTxt.textContent = ci.title.replace(/^[^\·]+\·\s*/, '');
+    }
   }
   function applyS7ModeUI() {
     if (currentStage !== 7) {
@@ -2841,34 +2881,80 @@
     });
   }
 
-  // 3D 立体剖面选关图交互（悬停预览信息，点击直接进入；亦支持底部“进入本章”）
+  // 暗金满幅立体沙盘 + 章回名录交互 + 轻 3D 一镜到底俯冲进关
+  function openMapModal() {
+    if (!mapOverlay) return;
+    prevViewBeforeMap = viewMode;
+    mapOpenedFromIndoor = (currentStage !== 6);
+    refreshMapUI(currentStage);
+    mapOverlay.classList.remove('closing');
+    mapOverlay.classList.remove('hidden');
+    // 打开沙盘时背后室内 3D 阁楼静默拉升至高位全景，为进关俯冲蓄势！
+    if (mapOpenedFromIndoor && viewMode !== 'pano') {
+      setViewMode('pano', true);
+    }
+    if (Audio) Audio.playPop(440);
+  }
+
+  function closeMapModal(restoreView) {
+    if (!mapOverlay || mapOverlay.classList.contains('hidden')) return;
+    mapOverlay.classList.add('closing');
+    if (restoreView && mapOpenedFromIndoor && prevViewBeforeMap !== viewMode) {
+      setViewMode(prevViewBeforeMap, true);
+    }
+    setTimeout(function () {
+      mapOverlay.classList.add('hidden');
+      mapOverlay.classList.remove('closing');
+    }, 210);
+  }
+
+  function enterStageFromMap(sid) {
+    if (Audio) Audio.playPop(500);
+    const crossOutdoor = (sid === 6 || currentStage === 6);
+    if (crossOutdoor && stageFadeCurtain) {
+      // 进出室外第 6 关走 #1a120b 暖暗金转场，绝不闪白！
+      stageFadeCurtain.classList.add('show');
+      closeMapModal(false);
+      setTimeout(function () {
+        loadStage(sid);
+        setTimeout(function () { stageFadeCurtain.classList.remove('show'); }, 80);
+      }, 170);
+    } else {
+      // 室内关卡：弹层 210ms 淡出 + 相机直接从高位全景丝滑俯冲飞进第一视角（一镜到底）！
+      closeMapModal(false);
+      loadStage(sid);
+    }
+  }
+
   document.querySelectorAll('.stage-tab').forEach(function (b) {
     const sid = Number(b.getAttribute('data-stage'));
     b.addEventListener('pointerenter', function () { refreshMapUI(sid); });
     b.onclick = function () {
-      if (Audio) Audio.playPop(460);
-      loadStage(sid);
+      if (window.innerWidth <= 680) {
+        refreshMapUI(sid);
+        if (Audio) Audio.playPop(400);
+      } else {
+        enterStageFromMap(sid);
+      }
     };
   });
+  document.querySelectorAll('.map-dir-item').forEach(function (d) {
+    const sid = Number(d.getAttribute('data-stage'));
+    d.addEventListener('pointerenter', function () { refreshMapUI(sid); });
+    d.onclick = function () { enterStageFromMap(sid); };
+  });
   if (btnMapEnter) {
-    btnMapEnter.onclick = function () {
-      if (Audio) Audio.playPop(500);
-      loadStage(mapPreviewStage);
-    };
+    btnMapEnter.onclick = function () { enterStageFromMap(mapPreviewStage); };
   }
   const btnOpenMap = document.getElementById('btn-open-map');
   const btnCloseMap = document.getElementById('btn-close-map');
   if (btnOpenMap && mapOverlay) {
-    btnOpenMap.onclick = function () {
-      refreshMapUI(currentStage);
-      mapOverlay.classList.remove('hidden');
-      if (Audio) Audio.playPop(440);
-    };
+    btnOpenMap.onclick = openMapModal;
   }
   if (btnCloseMap && mapOverlay) {
-    btnCloseMap.onclick = function () { mapOverlay.classList.add('hidden'); };
+    btnCloseMap.onclick = function () { closeMapModal(true); };
     mapOverlay.addEventListener('click', function (ev) {
-      if (ev.target === mapOverlay) mapOverlay.classList.add('hidden');
+      if (ev.target === mapOverlay) closeMapModal(true);
     });
   }
   const btnPrevStage = document.getElementById('btn-prev-stage');

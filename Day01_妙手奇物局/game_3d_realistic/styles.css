@@ -91,6 +91,18 @@ html, body {
   background: rgba(255, 250, 240, 0.04);
 }
 
+/* 室内↔室外第 6 关暖暗金转场幕布（绝不闪白） */
+.stage-fade-curtain {
+  position: fixed;
+  inset: 0;
+  background: #1a120b;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 28;
+  transition: opacity 0.22s ease;
+}
+.stage-fade-curtain.show { opacity: 1; }
+
 .loading-mask {
   position: fixed;
   inset: 0;
@@ -668,39 +680,53 @@ html, body {
   box-shadow: 0 4px 14px rgba(208, 128, 28, 0.4);
 }
 
-/* 3D 立体剖面交互选关全图弹层（z=30） */
+/* 暗金满幅 3D 立体沙盘 + 章回篆印名录选关弹层（z=30） */
 .map-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(14, 10, 6, 0.72);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: rgba(11, 8, 5, 0.78);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   display: grid;
   place-items: center;
   padding: 16px;
   z-index: 30;
+  opacity: 1;
+  transition: opacity 0.22s ease;
+}
+
+.map-overlay.closing {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .map-modal {
-  width: min(94vw, 840px);
+  width: min(95vw, 1040px);
   max-height: 92dvh;
-  background: #1d150e;
-  border: 1.5px solid var(--gold);
+  background: #15100c;
+  border: 1.5px solid rgba(230, 184, 92, 0.72);
   border-radius: 22px;
   overflow: hidden;
-  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.72);
+  box-shadow: 0 32px 84px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 232, 182, 0.14);
   display: flex;
   flex-direction: column;
+  transform: scale(1);
+  transition: transform 0.22s ease;
+}
+
+.map-overlay.closing .map-modal {
+  transform: scale(0.97);
 }
 
 .map-head {
-  padding: 14px 20px;
-  background: linear-gradient(180deg, #2b1f14, #1c140d);
-  border-bottom: 1px solid rgba(226, 184, 108, 0.28);
+  padding: 13px 20px;
+  background: linear-gradient(180deg, #241911, #17100b);
+  border-bottom: 1px solid rgba(226, 184, 108, 0.24);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  flex-shrink: 0;
 }
 
 .map-title {
@@ -715,7 +741,7 @@ html, body {
   font-family: var(--serif);
   font-size: 18px;
   font-weight: 900;
-  letter-spacing: 1.5px;
+  letter-spacing: 1.8px;
   color: #fff5de;
 }
 
@@ -735,9 +761,9 @@ html, body {
 }
 
 .map-bar {
-  width: 82px;
+  width: 86px;
   height: 6px;
-  background: rgba(255, 240, 210, 0.16);
+  background: rgba(255, 240, 210, 0.14);
   border-radius: 99px;
   overflow: hidden;
 }
@@ -746,141 +772,288 @@ html, body {
   display: block;
   height: 100%;
   width: 0%;
-  background: linear-gradient(90deg, #f5b942, #c93b2b);
-  transition: width 0.25s ease;
+  background: linear-gradient(90deg, #e6b85c, #b83226);
+  transition: width 0.28s ease;
 }
 
 .map-close {
   width: 30px;
   height: 30px;
   border-radius: 9px;
-  background: rgba(255, 244, 220, 0.1);
-  border: 1px solid rgba(226, 184, 108, 0.4);
+  background: rgba(255, 244, 220, 0.08);
+  border: 1px solid rgba(226, 184, 108, 0.36);
   color: #f5deb2;
   font-size: 13px;
   font-weight: 900;
   cursor: pointer;
 }
+.map-close:hover { border-color: var(--gold-bright); background: rgba(230, 184, 92, 0.18); }
 
-.map-canvas-outer {
-  background: #f7f1e3;
-  width: 100%;
+/* 桌面端双栏：左 65% 无缝暗金满幅沙盘 + 右 35% 竖排 8 章印章名录 */
+.map-body {
   display: grid;
-  place-items: center;
+  grid-template-columns: 1.78fr 1fr;
+  min-height: 0;
+  flex: 1 1 auto;
   overflow: hidden;
 }
 
-/* 严格 16:9 锁定，让 8 枚坐标钉在所有屏幕下精确贴合 3D 器物 */
-.map-canvas-16x9 {
+.map-stage-pane {
+  background: radial-gradient(ellipse at 50% 52%, #241910 0%, #15100c 72%);
+  display: grid;
+  place-items: center;
+  padding: 6px 10px;
   position: relative;
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  max-height: 54dvh;
-  max-width: calc(54dvh * 16 / 9);
+  overflow: hidden;
 }
 
-.map-canvas-16x9 img {
+.map-canvas-4x3 {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  max-height: 76dvh;
+  max-width: calc(76dvh * 4 / 3);
+}
+
+.map-canvas-4x3 img {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
+  border-radius: 10px;
 }
 
+.map-leader-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 4;
+  filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.7));
+}
+
+.map-callout {
+  position: absolute;
+  z-index: 5;
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 7px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgba(36, 25, 16, 0.94), rgba(20, 14, 9, 0.96));
+  border: 1px solid rgba(230, 184, 92, 0.85);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.58);
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  transition: left 0.16s ease, top 0.16s ease, opacity 0.16s ease;
+}
+
+.mc-num {
+  font-family: var(--serif);
+  font-size: 11px;
+  font-weight: 900;
+  color: #1f1306;
+  background: linear-gradient(135deg, #f3c86a, #c78122);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+.mc-txt {
+  font-family: var(--serif);
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #fff4da;
+  letter-spacing: 0.6px;
+}
+
+/* 8px 呼吸琥珀金点（内藏 32px 透明点击热区，彻底不遮挡器物真容！） */
 .map-pin {
   position: absolute;
   transform: translate(-50%, -50%);
+  width: 32px;
+  height: 32px;
   border: none;
   background: transparent;
   cursor: pointer;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-  z-index: 3;
-  transition: transform 0.15s ease;
-}
-
-.map-pin:hover { transform: translate(-50%, -50%) scale(1.1); z-index: 6; }
-
-.pin-dot {
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
   display: grid;
   place-items: center;
-  font-size: 11.5px;
-  font-weight: 900;
-  background: linear-gradient(135deg, #473624, #261b12);
-  color: #f3dfb9;
-  border: 2px solid #d6aa5a;
-  box-shadow: 0 4px 12px rgba(24, 14, 4, 0.45);
+  z-index: 3;
+  padding: 0;
 }
 
-.map-pin.cleared .pin-dot {
-  background: linear-gradient(135deg, var(--crimson), var(--crimson-deep));
-  color: #fff6e6;
-  border-color: #fae0a8;
+.pin-jewel {
+  position: relative;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff6d1, #e6b85c 68%, #9a6016);
+  box-shadow: 0 0 0 2px rgba(20, 14, 9, 0.72), 0 0 10px rgba(230, 184, 92, 0.75);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+  animation: jewelPulse 2.4s ease-in-out infinite;
 }
 
-.map-pin.cleared .pin-dot::after { content: '✓'; }
-.map-pin.cleared .pin-dot { font-size: 0; }
-.map-pin.cleared .pin-dot::after { font-size: 12px; }
+@keyframes jewelPulse {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(20, 14, 9, 0.72), 0 0 8px rgba(230, 184, 92, 0.55); }
+  50% { box-shadow: 0 0 0 2px rgba(20, 14, 9, 0.72), 0 0 14px rgba(253, 224, 138, 0.95); }
+}
 
-.map-pin.active .pin-dot,
-.map-pin.previewing .pin-dot {
-  width: 32px;
-  height: 32px;
+.map-pin.cleared .pin-jewel {
+  background: radial-gradient(circle at 35% 35%, #ffdfc2, #d86545 65%, #96261d);
+  box-shadow: 0 0 0 2px rgba(250, 220, 165, 0.78), 0 0 10px rgba(184, 50, 38, 0.65);
+}
+
+.map-pin.active .pin-jewel,
+.map-pin.previewing .pin-jewel,
+.map-pin:hover .pin-jewel {
+  width: 12px;
+  height: 12px;
+  background: radial-gradient(circle at 35% 35%, #ffffff, #fde4a6 55%, #d68a1c);
+  box-shadow: 0 0 0 3px rgba(230, 184, 92, 0.92), 0 0 0 8px rgba(230, 184, 92, 0.26), 0 0 22px rgba(253, 210, 110, 0.95);
+  animation: none;
+}
+
+.map-pin.active, .map-pin.previewing, .map-pin:hover { z-index: 6; }
+
+/* 右侧 35% 精装章回名录与底部详情卡 */
+.map-dir-pane {
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(180deg, #1b130d, #140e09);
+  border-left: 1px solid rgba(226, 184, 108, 0.22);
+  min-height: 0;
+}
+
+.map-dir-list {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.map-dir-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(226, 184, 108, 0.14);
+  background: rgba(255, 240, 210, 0.03);
+  color: var(--ink);
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
+}
+
+.map-dir-item:hover,
+.map-dir-item.previewing {
+  background: rgba(230, 184, 92, 0.13);
+  border-color: rgba(230, 184, 92, 0.56);
+}
+
+.map-dir-item.active {
+  background: linear-gradient(90deg, rgba(230, 184, 92, 0.22), rgba(230, 184, 92, 0.07));
+  border-color: var(--gold);
+}
+
+.dir-num {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  border: 1px solid rgba(230, 184, 92, 0.45);
+  background: rgba(230, 184, 92, 0.10);
+  color: var(--gold-bright);
+  font-family: var(--serif);
   font-size: 13px;
-  background: linear-gradient(135deg, #f5be48, #c77514);
-  color: #1f1306;
-  border: 2.5px solid #fff7df;
-  box-shadow: 0 0 0 6px rgba(245, 190, 72, 0.34), 0 6px 16px rgba(180, 100, 10, 0.55);
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
 }
 
-.map-pin.cleared.active .pin-dot { font-size: 0; }
+.map-dir-item.active .dir-num,
+.map-dir-item.previewing .dir-num {
+  background: linear-gradient(135deg, #f0be54, #bc7218);
+  color: #1e1206;
+  border-color: #fff2cc;
+}
 
-.pin-tag {
-  background: rgba(28, 20, 12, 0.88);
-  border: 1px solid rgba(224, 182, 106, 0.55);
-  color: #faecd0;
-  font-size: 10.5px;
+.dir-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.dir-meta strong {
+  font-family: var(--serif);
+  font-size: 13.5px;
   font-weight: 800;
-  padding: 2px 7px;
-  border-radius: 99px;
-  white-space: nowrap;
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
+  color: #fbf0da;
+  letter-spacing: 0.4px;
 }
 
-.map-pin.active .pin-tag,
-.map-pin.previewing .pin-tag {
-  background: #b45309;
-  border-color: #fde68a;
-  color: #ffffff;
+.dir-meta em {
+  font-style: normal;
+  font-size: 10.5px;
+  color: #a99374;
+}
+
+/* 复古暗红朱砂篆印（彻底告别廉价红白圆勾！） */
+.dir-seal {
+  display: none;
+  font-family: var(--serif);
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  color: #ffdcd4;
+  background: #b83226;
+  border: 1.5px solid #f0958a;
+  box-shadow: inset 0 0 0 1px rgba(90, 14, 10, 0.65), 0 2px 6px rgba(0, 0, 0, 0.4);
+  padding: 2px 5px;
+  border-radius: 3px;
+  transform: rotate(-5deg);
+  flex-shrink: 0;
+}
+
+.map-dir-item.cleared .dir-seal {
+  display: inline-block;
+  animation: sealStamp 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes sealStamp {
+  0% { transform: scale(1.35) rotate(-10deg); opacity: 0.2; }
+  100% { transform: scale(1) rotate(-5deg); opacity: 1; }
 }
 
 .map-footer {
-  padding: 13px 20px;
-  background: linear-gradient(180deg, #251a11, #19120b);
-  border-top: 1px solid rgba(226, 184, 108, 0.28);
+  padding: 12px 14px 14px;
+  background: linear-gradient(180deg, #21170f, #160f09);
+  border-top: 1px solid rgba(226, 184, 108, 0.22);
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
+  flex-direction: column;
+  gap: 9px;
+  flex-shrink: 0;
 }
 
 .map-foot-info {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
   min-width: 0;
 }
 
-.mf-zone { font-size: 11px; color: var(--gold); font-weight: 800; letter-spacing: 0.6px; }
-.mf-title { font-family: var(--serif); font-size: 16px; color: #fff6e2; }
-.mf-desc { font-size: 12px; color: #cbb99e; }
-.map-enter-btn { flex-shrink: 0; white-space: nowrap; }
+.mf-zone { font-size: 10.5px; color: var(--gold); font-weight: 800; letter-spacing: 0.6px; }
+.mf-title { font-family: var(--serif); font-size: 15px; color: #fff6e2; }
+.mf-desc { font-size: 11.5px; color: #cbb99e; line-height: 1.45; }
+.map-enter-btn { width: 100%; text-align: center; padding: 9px 14px; font-size: 13px; border-radius: 10px; cursor: pointer; font-weight: 900; }
 
 /* 手机 375px–680px 竖屏精准像素排布（单行顶栏严丝合缝 + 零遮挡底托） */
 @media (max-width: 680px) {
@@ -967,14 +1140,36 @@ html, body {
   .win-title { font-size: 14px; }
   .why-box, .use-box { font-size: 11.5px; }
 
-  .map-modal { width: calc(100vw - 16px); border-radius: 18px; }
-  .map-head { padding: 11px 13px; }
-  .map-title h2 { font-size: 15px; }
+  .map-overlay { padding: 8px; }
+  .map-modal { width: calc(100vw - 16px); max-height: 94dvh; border-radius: 18px; }
+  .map-head { padding: 10px 12px; }
+  .map-title h2 { font-size: 14.5px; letter-spacing: 0.8px; }
   .map-prog span { display: none; }
   .map-bar { width: 52px; }
-  .pin-dot { width: 22px; height: 22px; font-size: 10px; }
-  .map-pin.active .pin-dot { width: 26px; height: 26px; font-size: 11px; }
-  .pin-tag { font-size: 9px; padding: 1px 5px; }
-  .map-footer { flex-direction: column; align-items: stretch; padding: 11px 13px; gap: 8px; }
-  .map-enter-btn { width: 100%; text-align: center; }
+
+  /* 手机 375px 竖屏：上 55% 纯净暗金沙盘 + 下 2×4 紧凑朱砂篆印格（弃牵引线，图面 100% 干净零压扁！） */
+  .map-body {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+  }
+  .map-stage-pane { padding: 4px 6px; }
+  .map-canvas-4x3 { max-height: 44dvh; max-width: calc(44dvh * 4 / 3); }
+  .map-leader-svg, .map-callout { display: none !important; }
+
+  .map-dir-pane { border-left: none; border-top: 1px solid rgba(226, 184, 108, 0.2); }
+  .map-dir-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    padding: 8px 10px;
+  }
+  .map-dir-item { padding: 6px 7px; gap: 6px; }
+  .dir-num { width: 22px; height: 22px; font-size: 11px; }
+  .dir-meta strong { font-size: 12px; }
+  .dir-meta em { display: none; }
+  .dir-seal { font-size: 9px; padding: 1px 4px; }
+  .map-footer { padding: 8px 10px 10px; gap: 6px; }
+  .mf-zone, .mf-title { display: none; }
+  .mf-desc { font-size: 11px; }
+  .map-enter-btn { padding: 8px 12px; font-size: 12.5px; }
 }
