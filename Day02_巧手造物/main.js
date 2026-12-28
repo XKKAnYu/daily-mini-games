@@ -64,42 +64,42 @@
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
+  renderer.toneMappingExposure = 1.12;
 
   const scene = new THREE.Scene();
-  const DAY_BG = new THREE.Color(0x271c13);
-  const NIGHT_BG = new THREE.Color(0x0c1226);
+  const DAY_BG = new THREE.Color(0xdfd4c2);
+  const NIGHT_BG = new THREE.Color(0x0e152b);
   scene.background = DAY_BG.clone();
-  scene.fog = new THREE.FogExp2(0x241a12, 0.032);
+  scene.fog = new THREE.FogExp2(0xdfd4c2, 0.015);
 
-  // Procedural Warm Studio PMREM Environment Map (0 KB, 60fps glossy brass/glass reflections)
+  // Bright Sunlit Artisan Studio PMREM Environment Map (Crisp Glass & Satin Brass Reflections!)
   (function buildWarmStudioEnv() {
     const pmrem = new THREE.PMREMGenerator(renderer);
     const envScene = new THREE.Scene();
-    envScene.background = new THREE.Color(0x3a2a1d);
-    const p1 = new THREE.Mesh(new THREE.PlaneGeometry(8, 6), new THREE.MeshBasicMaterial({ color: 0xfff1cc, side: THREE.DoubleSide }));
-    p1.position.set(-6, 4, 3); p1.lookAt(0, 0, 0); envScene.add(p1);
-    const p2 = new THREE.Mesh(new THREE.PlaneGeometry(7, 5), new THREE.MeshBasicMaterial({ color: 0xffd088, side: THREE.DoubleSide }));
+    envScene.background = new THREE.Color(0xd2c3ac);
+    const p1 = new THREE.Mesh(new THREE.PlaneGeometry(10, 7), new THREE.MeshBasicMaterial({ color: 0xfff9e8, side: THREE.DoubleSide }));
+    p1.position.set(-6, 3.5, 2.5); p1.lookAt(0, 0, 0); envScene.add(p1);
+    const p2 = new THREE.Mesh(new THREE.PlaneGeometry(8, 5), new THREE.MeshBasicMaterial({ color: 0xffe4b5, side: THREE.DoubleSide }));
     p2.position.set(6, 4, 3); p2.lookAt(0, 0, 0); envScene.add(p2);
-    const p3 = new THREE.Mesh(new THREE.PlaneGeometry(8, 4), new THREE.MeshBasicMaterial({ color: 0x9bc0ec, side: THREE.DoubleSide }));
-    p3.position.set(0, 7, -5); p3.lookAt(0, 0, 0); envScene.add(p3);
+    const p3 = new THREE.Mesh(new THREE.PlaneGeometry(9, 5), new THREE.MeshBasicMaterial({ color: 0xdceeff, side: THREE.DoubleSide }));
+    p3.position.set(0, 7, -4); p3.lookAt(0, 0, 0); envScene.add(p3);
     scene.environment = pmrem.fromScene(envScene, 0.04).texture;
     pmrem.dispose();
   })();
 
-  const camera = new THREE.PerspectiveCamera(38, 16 / 9, 0.05, 45);
+  const camera = new THREE.PerspectiveCamera(35, 16 / 9, 0.05, 45);
   const OrbitControlsCtor = window.OrbitControls || THREE.OrbitControls;
   const controls = new OrbitControlsCtor(camera, canvas);
   controls.enableDamping = true;
   controls.dampingFactor = 0.08;
   controls.enablePan = false;
 
-  // ---- House-wide Sunlit Lighting ----
-  const hemiLight = new THREE.HemisphereLight(0xfff1d6, 0x3b2a1c, 0.85);
+  // ---- Bright Morning Sunlit Workshop Lighting ----
+  const hemiLight = new THREE.HemisphereLight(0xfffaf0, 0xb89670, 1.38);
   scene.add(hemiLight);
 
-  const sunLight = new THREE.DirectionalLight(0xffe0b2, 2.05);
-  sunLight.position.set(-6.5, 7.5, 4.5);
+  const sunLight = new THREE.DirectionalLight(0xfff0d2, 2.30);
+  sunLight.position.set(-7.0, 6.2, 3.2);
   sunLight.castShadow = true;
   sunLight.shadow.mapSize.set(1024, 1024);
   sunLight.shadow.camera.near = 1;
@@ -111,8 +111,12 @@
   sunLight.shadow.bias = -0.0005;
   scene.add(sunLight);
 
-  const rimLight = new THREE.DirectionalLight(0x9ec5ff, 0.45);
-  rimLight.position.set(6.0, 5.0, -5.0);
+  const fillLight = new THREE.DirectionalLight(0xffe8cc, 0.58);
+  fillLight.position.set(5.5, 4.5, 4.0);
+  scene.add(fillLight);
+
+  const rimLight = new THREE.DirectionalLight(0xd4e8ff, 0.45);
+  rimLight.position.set(4.0, 5.0, -5.5);
   scene.add(rimLight);
 
   // ---- Shared Walnut & Brass PBR Materials ----
@@ -211,79 +215,108 @@
     }
   });
 
-  // ---- Populate Rooms 2-7 inside their own dedicated rooms (so walking the house is alive & playable!) ----
+  // ---- Populate Stations 2-7 with rich artisan props inside the unified sunlit loft ----
   const roomRigs = {};
   (function populateOtherRooms() {
-    // Room 2: Soap Workshop (Alcohol Lamp + Cauldron + Handmade Soap)
+    const matOak = sharedMats.matOakTop || sharedMats.matWalnut;
+    const matWood = sharedMats.matBeam || sharedMats.matWalnut;
+    const matAmber = new THREE.MeshPhysicalMaterial({ color: 0x7c3e12, roughness: 0.14, transparent: true, opacity: 0.88, clearcoat: 0.9 });
+
+    // Station 2: Soap Counter (Alcohol Lamp + Glass Cauldron + Handmade Soap + Oil Pitcher + Herb Jars)
     const b2 = house.anchors[2].benchGroup;
-    const l2 = new THREE.Group(); l2.position.set(-0.14, 0, 0.04); b2.add(l2);
+    const l2 = new THREE.Group(); l2.position.set(-0.22, 0, 0.04); b2.add(l2);
     mountGlb('alcohol_lamp', l2, 1.0, 0.2);
-    const s2 = new THREE.Group(); s2.position.set(0.36, 0.02, 0.08); b2.add(s2);
-    mountGlb('handmade_soap', s2, 0.85, -0.3);
-    const tray2 = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.02, 0.16), sharedMats.matWalnut);
-    tray2.position.set(0.36, 0.01, 0.08); b2.add(tray2);
+    const tripod2 = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.008, 8, 22), sharedMats.matBrass);
+    tripod2.rotation.x = Math.PI / 2; tripod2.position.set(-0.22, 0.23, 0.04); b2.add(tripod2);
+    [0, 2.1, 4.2].forEach(function (a) {
+      const lg = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.23, 8), sharedMats.matBrass);
+      lg.position.set(-0.22 + Math.cos(a) * 0.105, 0.115, 0.04 + Math.sin(a) * 0.105); b2.add(lg);
+    });
     const pot2 = S.createFresnelGlassGroup([
-      new THREE.Vector2(0.001, 0.002), new THREE.Vector2(0.13, 0.002), new THREE.Vector2(0.13, 0.16), new THREE.Vector2(0.14, 0.165)
+      new THREE.Vector2(0.001, 0.002), new THREE.Vector2(0.125, 0.002), new THREE.Vector2(0.125, 0.155), new THREE.Vector2(0.135, 0.16)
     ], 28, 0xeef9ff, false);
-    pot2.position.set(-0.16, 0.26, 0.04); b2.add(pot2);
-    const potLiq2 = new THREE.Mesh(new THREE.CylinderGeometry(0.122, 0.122, 0.095, 24), new THREE.MeshStandardMaterial({ color: 0xe2b144, roughness: 0.25 }));
-    potLiq2.position.set(-0.16, 0.31, 0.04); b2.add(potLiq2);
-    b2.add(S.createBrassPlaque('二号房 · 待精雕', 0.24)).position.set(0, 0.025, 0.36);
+    pot2.position.set(-0.22, 0.235, 0.04); b2.add(pot2);
+    const potLiq2 = new THREE.Mesh(new THREE.CylinderGeometry(0.118, 0.118, 0.09, 24), new THREE.MeshStandardMaterial({ color: 0xe6bb58, roughness: 0.22 }));
+    potLiq2.position.set(-0.22, 0.285, 0.04); b2.add(potLiq2);
+    const tray2 = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.022, 0.20), matOak);
+    tray2.position.set(0.34, 0.011, 0.08); tray2.castShadow = true; b2.add(tray2);
+    const s2 = new THREE.Group(); s2.position.set(0.34, 0.022, 0.08); b2.add(s2);
+    mountGlb('handmade_soap', s2, 0.90, -0.25);
+    const oilJar2 = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.055, 0.16, 18), matAmber);
+    oilJar2.position.set(-0.66, 0.08, -0.06); b2.add(oilJar2);
     roomRigs[2] = { potLiq: potLiq2, soap: s2 };
 
-    // Room 3: Charcoal Kiln Room
+    // Station 3: Stone Hearth Charcoal Kiln + Stacked Birch Logs + Brass Charcoal Dish
     const b3 = house.anchors[3].benchGroup;
-    const k3 = new THREE.Group(); k3.position.set(-0.08, 0, 0.02); b3.add(k3);
-    mountGlb('clay_kiln', k3, 1.05, 0.15);
-    const dish3 = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.11, 0.02, 22), sharedMats.matBrass);
-    dish3.position.set(0.42, 0.01, 0.10); b3.add(dish3);
-    b3.add(S.createBrassPlaque('三号房 · 待精雕', 0.24)).position.set(0, 0.025, 0.36);
+    const k3 = new THREE.Group(); k3.position.set(-0.12, 0, -0.02); b3.add(k3);
+    mountGlb('clay_kiln', k3, 1.08, 0.12);
+    // Birch firewood log stack next to kiln
+    [[0.46, 0.032, -0.06], [0.54, 0.032, -0.06], [0.50, 0.082, -0.06]].forEach(function (lp) {
+      const log = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.034, 0.24, 12), new THREE.MeshStandardMaterial({ color: 0xb9966e, roughness: 0.9 }));
+      log.rotation.x = Math.PI / 2; log.position.set(lp[0], lp[1], lp[2]); log.castShadow = true; b3.add(log);
+    });
+    const dish3 = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.10, 0.024, 22), sharedMats.matBrass);
+    dish3.position.set(0.45, 0.012, 0.22); b3.add(dish3);
     roomRigs[3] = { kiln: k3 };
 
-    // Room 4: Sapphire Crystal Room
+    // Station 4: East Window Sapphire Crystal Bench
     const b4 = house.anchors[4].benchGroup;
     const l4 = new THREE.Group(); l4.position.set(0.02, 0, 0.04); b4.add(l4);
     mountGlb('alcohol_lamp', l4, 0.95, 0);
     const beaker4 = S.createFresnelGlassGroup([
-      new THREE.Vector2(0.001, 0.002), new THREE.Vector2(0.13, 0.002), new THREE.Vector2(0.13, 0.20), new THREE.Vector2(0.14, 0.205)
+      new THREE.Vector2(0.001, 0.002), new THREE.Vector2(0.13, 0.002), new THREE.Vector2(0.13, 0.21), new THREE.Vector2(0.14, 0.215)
     ], 28, 0xeef9ff, true);
-    beaker4.position.set(0, 0.25, 0.04); b4.add(beaker4);
-    const cry4 = new THREE.Group(); cry4.position.set(0, 0.27, 0.04); b4.add(cry4);
-    mountGlb('blue_crystal', cry4, 0.85, 0.2);
-    b4.add(S.createBrassPlaque('四号房 · 待精雕', 0.24)).position.set(0, 0.025, 0.36);
+    beaker4.position.set(0, 0.24, 0.04); b4.add(beaker4);
+    const cry4 = new THREE.Group(); cry4.position.set(0, 0.26, 0.04); b4.add(cry4);
+    mountGlb('blue_crystal', cry4, 0.88, 0.2);
+    [-0.45, 0.45].forEach(function (jx, idx) {
+      const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.044, 0.11, 16), new THREE.MeshStandardMaterial({ color: idx ? 0x1e6ef0 : 0x2a88f2, transparent: true, opacity: 0.72 }));
+      jar.position.set(jx, 0.055, 0.10); b4.add(jar);
+    });
     roomRigs[4] = { cry: cry4 };
 
-    // Room 5: Starry Firework Terrace
+    // Station 5: Starry Firework Balcony Counter
     const b5 = house.anchors[5].benchGroup;
     const l5 = new THREE.Group(); l5.position.set(-0.36, 0, 0.08); b5.add(l5);
     mountGlb('alcohol_lamp', l5, 1.0, 0.2);
-    const m5 = new THREE.Group(); m5.position.set(0.38, 0, 0.04); b5.add(m5);
-    mountGlb('firework_mortar', m5, 1.1, -0.25);
-    b5.add(S.createBrassPlaque('五号房 · 待精雕', 0.24)).position.set(0, 0.025, 0.36);
+    const m5 = new THREE.Group(); m5.position.set(0.36, 0, 0.04); b5.add(m5);
+    mountGlb('firework_mortar', m5, 1.12, -0.25);
+    [0xffbe24, 0x1ee882, 0xff2f4a, 0xc57bff].forEach(function (col, i) {
+      const sb = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.030, 0.09, 14), matAmber);
+      sb.position.set(-0.14 + i * 0.09, 0.045, -0.14); b5.add(sb);
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.015, 12), new THREE.MeshStandardMaterial({ color: col }));
+      cap.position.set(-0.14 + i * 0.09, 0.098, -0.14); b5.add(cap);
+    });
     roomRigs[5] = { mortar: m5 };
 
-    // Room 6: Lemon Voltaic Corner
+    // Station 6: Lemon Voltaic Corner
     const b6 = house.anchors[6].benchGroup;
-    [-0.28, -0.02].forEach(function (lx, idx) {
+    [-0.36, -0.12, 0.12].forEach(function (lx, idx) {
       const lm = new THREE.Group(); lm.position.set(lx, 0, 0.06); b6.add(lm);
       mountGlb('fresh_lemon', lm, 1.05, idx * 0.25);
     });
-    const vm6 = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.20, 0.10), sharedMats.matWalnut);
-    vm6.position.set(0.40, 0.10, 0.0); b6.add(vm6);
-    b6.add(S.createBrassPlaque('六号房 · 待精雕', 0.24)).position.set(0, 0.025, 0.36);
+    const vm6 = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.19, 0.11), matWood);
+    vm6.position.set(0.46, 0.095, -0.02); vm6.castShadow = true; b6.add(vm6);
+    const bulb6 = new THREE.Mesh(new THREE.SphereGeometry(0.045, 14, 12), new THREE.MeshPhysicalMaterial({ color: 0xfff3c8, transparent: true, opacity: 0.72, roughness: 0.1 }));
+    bulb6.position.set(0.46, 0.24, -0.02); b6.add(bulb6);
     roomRigs[6] = {};
 
-    // Room 7: Copper Displacement Room
+    // Station 7: Central Artisan Island — Copper Displacement Tank
     const b7 = house.anchors[7].benchGroup;
     const tank7 = S.createFresnelGlassGroup([
-      new THREE.Vector2(0.001, 0.002), new THREE.Vector2(0.15, 0.002), new THREE.Vector2(0.15, 0.22), new THREE.Vector2(0.16, 0.225)
+      new THREE.Vector2(0.001, 0.002), new THREE.Vector2(0.14, 0.002), new THREE.Vector2(0.14, 0.21), new THREE.Vector2(0.15, 0.215)
     ], 28, 0xdff5ff, true);
-    tank7.position.set(0, 0, 0.04); b7.add(tank7);
-    const liq7 = new THREE.Mesh(new THREE.CylinderGeometry(0.142, 0.142, 0.15, 24), new THREE.MeshStandardMaterial({ color: 0x1668f0, transparent: true, opacity: 0.62, depthWrite: false }));
-    liq7.position.set(0, 0.08, 0.04); b7.add(liq7);
-    const stand7 = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.014, 0.45, 14), sharedMats.matBrass);
-    stand7.position.set(-0.22, 0.225, 0.04); b7.add(stand7);
-    b7.add(S.createBrassPlaque('七号房 · 待精雕', 0.24)).position.set(0, 0.025, 0.36);
+    tank7.position.set(0.05, 0, 0.02); b7.add(tank7);
+    const liq7 = new THREE.Mesh(new THREE.CylinderGeometry(0.132, 0.132, 0.14, 24), new THREE.MeshStandardMaterial({ color: 0x1a6cf2, transparent: true, opacity: 0.64, depthWrite: false }));
+    liq7.position.set(0.05, 0.075, 0.02); b7.add(liq7);
+    const stand7 = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.013, 0.42, 14), sharedMats.matBrass);
+    stand7.position.set(-0.22, 0.21, 0.02); b7.add(stand7);
+    const arm7 = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.28, 10), sharedMats.matBrass);
+    arm7.rotation.z = Math.PI / 2; arm7.position.set(-0.08, 0.36, 0.02); b7.add(arm7);
+    const nail7 = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.003, 0.14, 10), sharedMats.matCopper);
+    nail7.position.set(0.05, 0.18, 0.02); b7.add(nail7);
+    const acidFlask7 = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.048, 0.14, 18), matAmber);
+    acidFlask7.position.set(0.38, 0.07, 0.08); b7.add(acidFlask7);
     roomRigs[7] = { liq: liq7 };
   })();
 
@@ -301,12 +334,12 @@
     const fromRoomId = state ? state.stageId : 1;
     const dst = getRoomCameraPose(targetRoomId);
     inOverview = false;
-    overviewLbl.textContent = '小屋全景';
+    overviewLbl.textContent = '全屋全景';
     btnOverview.classList.remove('active');
     dockEl.classList.remove('hidden');
     if (orbitHint) orbitHint.textContent = targetRoomId === 1
       ? '直接按住左滴瓶滴液 · 封塞后直接拖右瓶摇晃 · 空白处拖转视角'
-      : '拖拽画面 360° 环视房间 · 点右上【小屋全景】可漫游切换 7 间实验房';
+      : '拖拽画面 360° 环视工坊 · 点右上【全屋全景】可一览 7 座实验台';
 
     // Night atmosphere ONLY inside Room 5 terrace
     const isNight = (targetRoomId === 5);
@@ -353,7 +386,7 @@
 
   function enterHouseOverview(instant) {
     inOverview = true;
-    overviewLbl.textContent = '回当前房';
+    overviewLbl.textContent = '回当前台';
     btnOverview.classList.add('active');
     dockEl.classList.add('hidden');
     winPlaque.classList.add('hidden');
@@ -362,7 +395,7 @@
     scene.background.copy(DAY_BG);
     scene.fog.color.copy(DAY_BG);
     sunLight.intensity = 2.05;
-    if (orbitHint) orbitHint.textContent = '小屋全景模式：直接点击任意房间即可走进去做实验！';
+    if (orbitHint) orbitHint.textContent = '全屋全景模式：直接点击任意实验台即可平滑走过去做实验！';
 
     controls.minDistance = 4.5;
     controls.maxDistance = 16.0;
@@ -473,7 +506,7 @@
       const btn = document.createElement('button');
       const isDone = !!doneMap[String(lvl.id)];
       btn.className = 'stamp-chip' + (idx === stageIdx && !inOverview ? ' active' : '') + (isDone ? ' done' : '');
-      btn.innerHTML = '<i class="dot"></i><span>' + rm.id + '房·' + rm.short + (rm.v3Ready ? ' ★' : '') + '</span>';
+      btn.innerHTML = '<i class="dot"></i><span>' + rm.id + '·' + rm.short + (rm.v3Ready ? ' ★' : '') + '</span>';
       btn.addEventListener('click', function () { loadStage(idx, false); });
       stampBar.appendChild(btn);
     });
@@ -557,19 +590,19 @@
     controlsGrid.innerHTML = '';
 
     if (state.stageId === 1) {
-      const g1 = makeGroup('左瓶 · 按住滴液看羽流');
-      g1.appendChild(makeHoldBtn('<i class="swatch" style="background:#f2428c"></i>按住滴白醋(酸)', '',
+      const g1 = makeGroup('左瓶');
+      g1.appendChild(makeHoldBtn('<i class="swatch" style="background:#f2428c"></i>滴白醋(酸)', '',
         function () { room1.startHoldDrop('vinegar'); },
         function () { room1.stopHoldDrop(); }
       ));
-      g1.appendChild(makeHoldBtn('<i class="swatch" style="background:#169aa8"></i>按住滴苏打(碱)', '',
+      g1.appendChild(makeHoldBtn('<i class="swatch" style="background:#169aa8"></i>滴苏打(碱)', '',
         function () { room1.startHoldDrop('alkali'); },
         function () { room1.stopHoldDrop(); }
       ));
       g1.appendChild(makeBtn('换原汁', '', function () { dispatch('reset_beaker'); }));
       controlsGrid.appendChild(g1);
 
-      const g2 = makeGroup('右瓶 · 冰水酸 + 糯米纸斗碱');
+      const g2 = makeGroup('右瓶');
       const sc1 = document.createElement('span'); sc1.className = 'step-counter';
       sc1.appendChild(makeBtn('-', '', function () { dispatch('set_citric', state.citric - 1); }));
       const n1 = document.createElement('span'); n1.className = 'sc-num'; n1.textContent = '酸 ' + state.citric;
@@ -587,7 +620,7 @@
       if (!state.sealed) {
         g2.appendChild(makeBtn('① 旋紧木塞', 'primary', function () { dispatch('seal_cork'); }));
       } else {
-        g2.appendChild(makeHoldBtn('② 按住摇匀(或拖瓶摇)', 'primary',
+        g2.appendChild(makeHoldBtn('② 按住摇匀 / 拖瓶摇', 'primary',
           function () { room1.setShakeHold(true); },
           function () { room1.setShakeHold(false); }
         ));
@@ -596,9 +629,9 @@
     } else {
       // Rooms 2-7 preview inside their own dedicated house rooms while awaiting V3 micro-craft polish
       const rm = H.ROOMS[stageIdx];
-      const gInfo = makeGroup(rm.name + '（V3 逐关精雕排期中）');
-      gInfo.appendChild(makeBtn('返回一号房体验 V3 流体打样', 'primary', function () { loadStage(0, false); }));
-      gInfo.appendChild(makeBtn('打开 7 房间小屋全景', '', function () { enterHouseOverview(false); }));
+      const gInfo = makeGroup(rm.name + '（V3 逐台精雕排期中）');
+      gInfo.appendChild(makeBtn('回到 1 号台体验 V3 流体打样', 'primary', function () { loadStage(0, false); }));
+      gInfo.appendChild(makeBtn('打开全屋全景', '', function () { enterHouseOverview(false); }));
       controlsGrid.appendChild(gInfo);
     }
   }
@@ -625,7 +658,7 @@
     feedbackBar.className = 'feedback-bar ' + (state.mood || 'info');
     feedbackText.textContent = state.stageId === 1
       ? state.feedback
-      : ('你已走入【' + rm.name + '】！目前先拿一号房《变色汽水》做了 V3 精细流体打样，验收通过后按同样细度逐间精雕！');
+      : ('当前位于工坊【' + rm.name + '】！先验完 1 号台《变色汽水》的 V3 精细流体打样，过关后立刻按同水准精雕全屋其余 6 座实验台！');
     renderTelemetry();
     renderControls();
   }
@@ -671,6 +704,7 @@
 
     // Update Room 1 flagship physics & fluids continuously
     room1.update(dt, state.stageId === 1 ? state : E.createStageState(1));
+    if (house.updateAmbient) house.updateAmbient(clockT);
 
     // Gentle idle life in other rooms
     if (roomRigs[4] && roomRigs[4].cry) roomRigs[4].cry.rotation.y += dt * 0.35;
