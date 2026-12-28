@@ -346,33 +346,37 @@
     const g = s5BoardCanvas.getContext('2d');
     g.save();
     g.filter = 'none';
-    g.fillStyle = '#fffef5';
+    // 复古羊皮纸底色 + 双线暗铜画框，彻底对齐整屋工坊画风与古董书！
+    g.fillStyle = '#f4ead2';
     g.fillRect(0, 0, s5BoardCanvas.width, s5BoardCanvas.height);
-    g.strokeStyle = '#f59e0b';
-    g.lineWidth = 14;
+    g.strokeStyle = '#7c5024';
+    g.lineWidth = 10;
     g.strokeRect(18, 18, s5BoardCanvas.width - 36, s5BoardCanvas.height - 36);
+    g.strokeStyle = '#c59246';
+    g.lineWidth = 3;
+    g.strokeRect(32, 32, s5BoardCanvas.width - 64, s5BoardCanvas.height - 64);
 
     g.filter = blurPx > 0.2 ? ('blur(' + blurPx.toFixed(1) + 'px)') : 'none';
-    g.fillStyle = '#b45309';
-    g.font = 'bold 46px "Microsoft YaHei", sans-serif';
+    g.fillStyle = '#7c2d12';
+    g.font = 'bold 44px "Songti SC", "SimSun", Georgia, serif';
     g.textAlign = 'center';
-    g.fillText('☀️ 阳光小屋 · 视力小看板', 512, 92);
+    g.fillText('妙手奇物局 · 光学验光视力板', 512, 96);
 
-    g.fillStyle = '#1e293b';
+    g.fillStyle = '#1f160e';
     g.font = '900 112px Consolas, monospace';
-    g.fillText('E   Ш   ∃   m', 512, 232);
+    g.fillText('E   Ш   ∃   m', 512, 234);
 
-    g.fillStyle = '#0369a1';
-    g.font = 'bold 54px "Microsoft YaHei", sans-serif';
+    g.fillStyle = '#1e3a5f';
+    g.font = 'bold 54px Georgia, serif';
     g.fillText('3  8  5  2  9  6', 512, 344);
 
-    g.fillStyle = '#15803d';
-    g.font = 'bold 40px "Microsoft YaHei", sans-serif';
-    g.fillText('🐱 小橘猫晒太阳：暖洋洋 38°C', 512, 444);
+    g.fillStyle = '#14532d';
+    g.font = 'bold 38px "Songti SC", "SimSun", serif';
+    g.fillText('暖阳照橘猫 · 室温恰逢 38°C', 512, 444);
 
-    g.fillStyle = '#475569';
-    g.font = 'bold 30px "Microsoft YaHei", sans-serif';
-    g.fillText('焦点刚好落在黄色视网膜上，文字就会变超清！', 512, 526);
+    g.fillStyle = '#5c4632';
+    g.font = 'bold 28px "Microsoft YaHei", sans-serif';
+    g.fillText('焦点精准落上弧形视网膜，字迹即刻恢复 100% 清晰', 512, 524);
     g.restore();
     s5BoardTex.needsUpdate = true;
   }
@@ -437,7 +441,7 @@
   }
   renderStoryBookCanvas(0);
 
-  // 桌面实体黄铜量角器底座（第 1 关用）
+  // 复古胡桃木暗漆 × 蚀刻黄金天文量角仪盘（与古董旋压黄铜圆镜浑然一体！）
   function makeProtractorDialTexture() {
     const c = document.createElement('canvas');
     c.width = c.height = 512;
@@ -447,28 +451,48 @@
     g.moveTo(cx, cy);
     g.arc(cx, cy, R, 0, Math.PI, false);
     g.closePath();
-    g.fillStyle = 'rgba(255, 249, 230, 0.76)';
+    const bgGrad = g.createRadialGradient(cx, cy, 24, cx, cy, R);
+    bgGrad.addColorStop(0.0, 'rgba(42, 28, 16, 0.84)');
+    bgGrad.addColorStop(0.82, 'rgba(30, 20, 12, 0.82)');
+    bgGrad.addColorStop(1.0, 'rgba(56, 38, 20, 0.90)');
+    g.fillStyle = bgGrad;
     g.fill();
+    // 双层拉丝黄铜外弧框
     g.lineWidth = 10;
-    g.strokeStyle = 'rgba(214, 152, 46, 0.95)';
+    g.strokeStyle = 'rgba(222, 174, 84, 0.95)';
     g.stroke();
-    for (let deg = -90; deg <= 90; deg += 15) {
+    g.beginPath();
+    g.arc(cx, cy, R - 18, 0, Math.PI, false);
+    g.lineWidth = 2;
+    g.strokeStyle = 'rgba(222, 174, 84, 0.45)';
+    g.stroke();
+    for (let deg = -90; deg <= 90; deg += 5) {
       const a = Math.PI / 2 + (deg * Math.PI / 180);
       const major = deg % 30 === 0;
-      const rIn = major ? R - 34 : R - 18;
+      const mid = deg % 15 === 0;
+      const rIn = major ? R - 34 : (mid ? R - 22 : R - 14);
       g.beginPath();
       g.moveTo(cx + Math.cos(a) * rIn, cy + Math.sin(a) * rIn);
-      g.lineTo(cx + Math.cos(a) * (R - 4), cy + Math.sin(a) * (R - 4));
-      g.lineWidth = major ? 4.5 : 2.5;
-      g.strokeStyle = deg === 0 ? '#0284c7' : 'rgba(120, 74, 24, 0.85)';
+      g.lineTo(cx + Math.cos(a) * (R - 5), cy + Math.sin(a) * (R - 5));
+      g.lineWidth = major ? 3.5 : (mid ? 2.0 : 1.2);
+      g.strokeStyle = deg === 0 ? '#fde68a' : 'rgba(235, 192, 108, 0.82)';
       g.stroke();
+      if (major && Math.abs(deg) < 90) {
+        g.save();
+        g.fillStyle = '#f6d594';
+        g.font = 'bold 17px Georgia, serif';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillText(Math.abs(deg) + '°', cx + Math.cos(a) * (R - 52), cy + Math.sin(a) * (R - 52));
+        g.restore();
+      }
     }
-    g.setLineDash([12, 8]);
+    g.setLineDash([10, 7]);
     g.beginPath();
     g.moveTo(cx, cy);
     g.lineTo(cx, cy + R - 10);
-    g.lineWidth = 5;
-    g.strokeStyle = '#0284c7';
+    g.lineWidth = 3.5;
+    g.strokeStyle = 'rgba(253, 224, 138, 0.85)';
     g.stroke();
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
@@ -483,20 +507,20 @@
   dialPlate.renderOrder = 2;
 
   const DESK_FAN_SEGS = 20;
-  const DESK_FAN_R = 0.41;
+  const DESK_FAN_R = 0.40;
   function makeDeskFan(colorHex) {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(DESK_FAN_SEGS * 9), 3));
     const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
-      color: colorHex, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide
+      color: colorHex, transparent: true, opacity: 0.34, depthWrite: false, side: THREE.DoubleSide
     }));
     m.position.y = 0.004;
     m.renderOrder = 3;
     return m;
   }
   const deskProtractorGroup = new THREE.Group();
-  const deskFanIn = makeDeskFan('#38bdf8');
-  const deskFanOut = makeDeskFan('#34d399');
+  const deskFanIn = makeDeskFan('#f5b942');
+  const deskFanOut = makeDeskFan('#6ee7b7');
   deskProtractorGroup.add(dialPlate, deskFanIn, deskFanOut);
   scene.add(deskProtractorGroup);
 
@@ -1191,6 +1215,7 @@
 
   // 第 4–6 关 3D 对象引用
   let s4AqRoot = null;
+  let s4WeedBlades = [];
   let s4RealFish = null;
   let s4AppFish = null;
   let s4RealFishMats = [];
@@ -1472,6 +1497,14 @@
         coil: hunyuanScenes.coil,
         speaker: hunyuanScenes.speaker
       });
+    }
+
+    // 10. 全面精修所有室内外剩余薄弱造景（西窗外立体梧桐树与暖云晴空 + 鱼缸摇曳水草与编织渔网 + 第 6 关欧式红陶花丛/砖石壁灯小院 + 棉花糖黄铜座！）
+    if (PBR) {
+      if (PBR.upgradeOutdoorWindowView) PBR.upgradeOutdoorWindowView(roomRoot);
+      if (PBR.upgradeAquariumAndNet) s4WeedBlades = PBR.upgradeAquariumAndNet(s4AqRoot, s4NetRoot) || [];
+      if (PBR.upgradeStage6Courtyard) PBR.upgradeStage6Courtyard(s6CornerRoot);
+      if (PBR.upgradeMarshmallowAndLamp) PBR.upgradeMarshmallowAndLamp(mallowRoot, roomRoot);
     }
   }
 
@@ -3110,7 +3143,13 @@
       renderTelemetryUI();
     }
 
-    // 13.3 第 4 关金鱼悠闲游动 + 捞鱼网俯冲水花动画
+    // 13.3 第 4 关金鱼悠闲游动 + 柔韧水草轻摆 + 捞鱼网俯冲水花动画
+    if (s4WeedBlades.length > 0 && currentStage !== 6) {
+      for (let wi = 0; wi < s4WeedBlades.length; wi++) {
+        const wb = s4WeedBlades[wi];
+        wb.rotation.z = (wb.userData.baseRotZ || 0) + Math.sin(t * 1.8 + (wb.userData.phase || 0)) * 0.08;
+      }
+    }
     if (currentStage === 4) {
       const bob = Math.sin(t * 2.8) * 0.012;
       if (s4AppFish) {

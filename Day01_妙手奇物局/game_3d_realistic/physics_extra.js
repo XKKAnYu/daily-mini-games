@@ -642,31 +642,36 @@
     s8Group.add(s8GlassGroup);
 
     const glassPts = [
-      new THREE.Vector2(0.001, 0.004),
-      new THREE.Vector2(0.056, 0.004),
-      new THREE.Vector2(0.054, 0.012),
-      new THREE.Vector2(0.009, 0.020),
-      new THREE.Vector2(0.007, 0.135),
-      new THREE.Vector2(0.018, 0.150),
-      new THREE.Vector2(0.054, 0.175),
-      new THREE.Vector2(0.068, 0.225),
-      new THREE.Vector2(0.066, 0.285),
-      new THREE.Vector2(0.058, 0.325),
-      new THREE.Vector2(0.055, 0.325),
-      new THREE.Vector2(0.062, 0.285),
-      new THREE.Vector2(0.063, 0.225),
-      new THREE.Vector2(0.049, 0.178),
-      new THREE.Vector2(0.012, 0.155)
+      new THREE.Vector2(0.001, 0.003),
+      new THREE.Vector2(0.058, 0.003),
+      new THREE.Vector2(0.056, 0.010),
+      new THREE.Vector2(0.022, 0.016),
+      new THREE.Vector2(0.0085, 0.024),
+      new THREE.Vector2(0.0068, 0.132),
+      new THREE.Vector2(0.014, 0.146),
+      new THREE.Vector2(0.036, 0.160),
+      new THREE.Vector2(0.056, 0.184),
+      new THREE.Vector2(0.067, 0.218),
+      new THREE.Vector2(0.069, 0.256),
+      new THREE.Vector2(0.065, 0.294),
+      new THREE.Vector2(0.057, 0.326),
+      new THREE.Vector2(0.0545, 0.326),
+      new THREE.Vector2(0.062, 0.294),
+      new THREE.Vector2(0.0655, 0.256),
+      new THREE.Vector2(0.063, 0.218),
+      new THREE.Vector2(0.052, 0.186),
+      new THREE.Vector2(0.032, 0.164),
+      new THREE.Vector2(0.011, 0.152)
     ];
-    const s8WineGlassMesh = new THREE.Mesh(new THREE.LatheGeometry(glassPts, 36), matCrystal);
+    const s8WineGlassMesh = new THREE.Mesh(new THREE.LatheGeometry(glassPts, 48), matCrystal);
     s8GlassGroup.add(s8WineGlassMesh);
 
     const s8GlassRimGlow = new THREE.Mesh(
-      new THREE.TorusGeometry(0.057, 0.0032, 10, 36),
-      new THREE.MeshBasicMaterial({ color: '#7dd3fc', transparent: true, opacity: 0.4 })
+      new THREE.TorusGeometry(0.056, 0.0024, 12, 48),
+      new THREE.MeshStandardMaterial({ color: '#f3d284', metalness: 0.92, roughness: 0.16, emissive: '#67e8f9', emissiveIntensity: 0.18 })
     );
     s8GlassRimGlow.rotation.x = Math.PI / 2;
-    s8GlassRimGlow.position.y = 0.324;
+    s8GlassRimGlow.position.y = 0.326;
     s8GlassGroup.add(s8GlassRimGlow);
 
     // 可选半杯清澈蓝水（加水增大质量 m，固有频率从 587Hz 降到 440Hz！）

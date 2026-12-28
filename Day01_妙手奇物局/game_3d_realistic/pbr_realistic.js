@@ -933,6 +933,418 @@
     });
   }
 
+  // ---------------------------------------------------------------------------
+  // 全屋与室外场景精修工坊（全面干掉绿塑料球树/绿球灌木/绿锥水草/毛坯院墙/白纸渔网！）
+  // ---------------------------------------------------------------------------
+  function makeSkyCloudsTexture() {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+    const g = c.getContext('2d');
+    const sky = g.createLinearGradient(0, 0, 0, 256);
+    sky.addColorStop(0.0, '#6ea9dc');
+    sky.addColorStop(0.48, '#a8d3ef');
+    sky.addColorStop(0.78, '#f5e1ba');
+    sky.addColorStop(1.0, '#ffe8b8');
+    g.fillStyle = sky;
+    g.fillRect(0, 0, 512, 256);
+    // 几缕暖阳蓬松柔云
+    const clouds = [[95, 76, 68, 22], [240, 58, 92, 26], [410, 88, 76, 20], [160, 128, 60, 16], [350, 134, 80, 18]];
+    clouds.forEach(function (cl) {
+      const grad = g.createRadialGradient(cl[0], cl[1], 4, cl[0], cl[1], cl[2]);
+      grad.addColorStop(0.0, 'rgba(255, 250, 238, 0.78)');
+      grad.addColorStop(0.55, 'rgba(255, 245, 224, 0.36)');
+      grad.addColorStop(1.0, 'rgba(255, 240, 210, 0.0)');
+      g.save();
+      g.translate(cl[0], cl[1]);
+      g.scale(1.0, cl[3] / cl[2]);
+      g.beginPath(); g.arc(0, 0, cl[2], 0, Math.PI * 2);
+      g.fillStyle = grad; g.fill();
+      g.restore();
+    });
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }
+
+  function makeNetMeshTexture() {
+    const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+    const g = c.getContext('2d');
+    g.clearRect(0, 0, 128, 128);
+    g.strokeStyle = 'rgba(246, 238, 220, 0.88)';
+    g.lineWidth = 2.2;
+    for (let i = -128; i < 256; i += 12) {
+      g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 128, 128); g.stroke();
+      g.beginPath(); g.moveTo(i, 128); g.lineTo(i + 128, 0); g.stroke();
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(3, 2);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }
+
+  // 真实镂空树叶枝条卡片贴图（彻底告别所有“绿色大塑料球/疙瘩球”树冠与灌木！）
+  let cachedLeafSprayTex = null;
+  function getLeafSprayTexture() {
+    if (cachedLeafSprayTex) return cachedLeafSprayTex;
+    const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+    const g = c.getContext('2d');
+    g.clearRect(0, 0, 256, 256);
+    // 细枝干
+    g.strokeStyle = '#4e3a24'; g.lineWidth = 5; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(128, 240); g.quadraticCurveTo(126, 140, 128, 36); g.stroke();
+    // 22 片错落尖头椭圆真叶片（带明暗叶脉高光与自然参差剪影！）
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2 + hash2(i, 4.1) * 0.45;
+      const dist = 22 + hash2(i, 7.3) * 76;
+      const lx = 128 + Math.cos(a) * dist;
+      const ly = 124 + Math.sin(a) * dist * 0.92;
+      const rx = 18 + hash2(i, 2.2) * 14;
+      const ry = 8 + hash2(i, 9.4) * 6;
+      const rot = a + (hash2(i, 5.7) - 0.5) * 0.8;
+      const tone = hash2(i, 11.2);
+      g.save();
+      g.translate(lx, ly);
+      g.rotate(rot);
+      g.fillStyle = tone > 0.65 ? '#9bc264' : (tone > 0.30 ? '#699446' : '#446b32');
+      g.beginPath();
+      g.moveTo(-rx, 0);
+      g.quadraticCurveTo(0, -ry * 1.4, rx, 0);
+      g.quadraticCurveTo(0, ry * 1.4, -rx, 0);
+      g.closePath();
+      g.fill();
+      g.strokeStyle = 'rgba(220, 242, 168, 0.32)';
+      g.lineWidth = 1.2;
+      g.beginPath(); g.moveTo(-rx * 0.75, 0); g.lineTo(rx * 0.75, 0); g.stroke();
+      g.restore();
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    cachedLeafSprayTex = t;
+    return t;
+  }
+
+  function makeFoliageCluster(seed, radius, matLight, matMid, matDark) {
+    const g = new THREE.Group();
+    const sprayTex = getLeafSprayTexture();
+    const cardGeo = new THREE.PlaneGeometry(1.0, 1.0);
+    const cardMats = ['#a8ca70', '#7ca452', '#52783a'].map(function (hex) {
+      return new THREE.MeshStandardMaterial({
+        color: hex, map: sprayTex, alphaTest: 0.32, roughness: 0.72, metalness: 0.02, side: THREE.DoubleSide
+      });
+    });
+    const count = 26;
+    for (let i = 0; i < count; i++) {
+      const a = hash2(seed, i * 1.7) * Math.PI * 2;
+      const dist = radius * (0.08 + hash2(seed + 3, i * 2.3) * 0.52);
+      const yOff = radius * (0.08 + hash2(seed + 7, i * 3.1) * 0.64);
+      const sc = radius * (0.52 + hash2(seed + 11, i * 1.9) * 0.36);
+      const m = new THREE.Mesh(cardGeo, cardMats[i % 3]);
+      m.position.set(Math.cos(a) * dist, yOff, Math.sin(a) * dist);
+      m.scale.set(sc, sc, sc);
+      m.rotation.set(
+        (hash2(i, seed + 1) - 0.5) * 1.1,
+        hash2(seed, i * 2.7) * Math.PI * 2,
+        (hash2(i + 5, seed) - 0.5) * 1.0
+      );
+      m.castShadow = false;
+      m.receiveShadow = true;
+      g.add(m);
+    }
+    return g;
+  }
+
+  function upgradeOutdoorWindowView(roomRoot) {
+    if (!roomRoot) return null;
+    const P = getPack();
+    roomRoot.traverse(function (o) {
+      if (o.isMesh && (o.name.indexOf('Outside_Tree') === 0 || o.name === 'Outside_SkyBackdrop')) {
+        o.visible = false;
+      }
+    });
+    const grp = new THREE.Group();
+    grp.name = 'Upgraded_Window_Exterior';
+
+    // 1. 暖阳蓝天白云渐变天幕（窗外彻底告别惨白死平板！）
+    const skyBackdrop = new THREE.Mesh(
+      new THREE.PlaneGeometry(18, 10),
+      new THREE.MeshBasicMaterial({ map: makeSkyCloudsTexture(), side: THREE.DoubleSide })
+    );
+    skyBackdrop.rotation.y = Math.PI / 2;
+    skyBackdrop.position.set(-7.6, 2.8, 0.0);
+    grp.add(skyBackdrop);
+
+    // 2. 窗外真实枝干 + 层次丰富的碎叶阳光梧桐/香樟树冠（彻底告别大绿塑料球！）
+    const matBark = new THREE.MeshStandardMaterial({
+      color: '#5c4330', map: P.walnut.map, bumpMap: P.walnut.bumpMap, bumpScale: 0.015, roughness: 0.88
+    });
+    const matLeafSun = new THREE.MeshStandardMaterial({
+      color: '#88ab58', map: P.leafVeins.map, bumpMap: P.leafVeins.bumpMap, bumpScale: 0.012, roughness: 0.62
+    });
+    const matLeafMid = new THREE.MeshStandardMaterial({
+      color: '#5a7f42', map: P.leafVeins.map, bumpMap: P.leafVeins.bumpMap, bumpScale: 0.012, roughness: 0.68
+    });
+    const matLeafShd = new THREE.MeshStandardMaterial({
+      color: '#3c5a30', map: P.leafVeins.map, bumpMap: P.leafVeins.bumpMap, bumpScale: 0.012, roughness: 0.74
+    });
+
+    const trees = [
+      { x: -5.8, z: -1.8, h: 3.4, r: 1.05, s: 11 },
+      { x: -6.1, z:  0.6, h: 3.8, r: 1.25, s: 23 },
+      { x: -5.6, z:  2.7, h: 3.1, r: 0.95, s: 37 }
+    ];
+    trees.forEach(function (tr) {
+      const tg = new THREE.Group();
+      tg.position.set(tr.x, -0.3, tr.z);
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.16, tr.h * 0.68, 10), matBark);
+      trunk.position.y = tr.h * 0.34;
+      tg.add(trunk);
+      // 3 根自然分叉主枝
+      for (let b = 0; b < 3; b++) {
+        const ang = (b / 3) * Math.PI * 2 + tr.s;
+        const br = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.075, tr.h * 0.36, 8), matBark);
+        br.position.set(Math.cos(ang) * 0.28, tr.h * 0.62, Math.sin(ang) * 0.28);
+        br.rotation.set(Math.sin(ang) * 0.55, 0, -Math.cos(ang) * 0.55);
+        tg.add(br);
+      }
+      const canopy = makeFoliageCluster(tr.s, tr.r, matLeafSun, matLeafMid, matLeafShd);
+      canopy.position.y = tr.h * 0.52;
+      tg.add(canopy);
+      grp.add(tg);
+    });
+
+    roomRoot.add(grp);
+    return grp;
+  }
+
+  function upgradeAquariumAndNet(aqRoot, netRoot) {
+    const P = getPack();
+    const swayBlades = [];
+    if (aqRoot) {
+      aqRoot.traverse(function (o) {
+        if (o.isMesh && o.name.indexOf('Aq_Plant') === 0) o.visible = false;
+      });
+      const aqDecor = new THREE.Group();
+      aqDecor.name = 'Upgraded_Aq_Botanicals';
+      const matWeed1 = new THREE.MeshStandardMaterial({
+        color: '#3f8f52', map: P.leafVeins.map, roughness: 0.42, side: THREE.DoubleSide
+      });
+      const matWeed2 = new THREE.MeshStandardMaterial({
+        color: '#5ea85a', map: P.leafVeins.map, roughness: 0.46, side: THREE.DoubleSide
+      });
+      // 18 片弯曲柔韧摇曳水草叶片（彻底告别 3 根绿色塑料尖锥！）
+      const tufts = [
+        [-0.42, -0.08, 6, 0.26],
+        [-0.30,  0.10, 5, 0.22],
+        [ 0.36,  0.09, 5, 0.24],
+        [ 0.44, -0.06, 4, 0.19]
+      ];
+      tufts.forEach(function (tf, ti) {
+        for (let bi = 0; bi < tf[2]; bi++) {
+          const h = tf[3] * (0.72 + hash2(ti, bi * 2.1) * 0.52);
+          const w = 0.022 + hash2(bi, ti + 4) * 0.012;
+          const geo = new THREE.PlaneGeometry(w, h, 2, 7);
+          const pos = geo.attributes.position;
+          const bend = (hash2(ti + 9, bi) - 0.5) * 0.08;
+          for (let v = 0; v < pos.count; v++) {
+            const py = pos.getY(v) + h * 0.5;
+            const t = py / h;
+            pos.setY(v, py);
+            pos.setX(v, pos.getX(v) * (1.0 - t * 0.72) + Math.sin(t * 2.4) * bend);
+            pos.setZ(v, Math.sin(t * Math.PI) * 0.022);
+          }
+          geo.computeVertexNormals();
+          const blade = new THREE.Mesh(geo, bi % 2 === 0 ? matWeed1 : matWeed2);
+          blade.position.set(
+            tf[0] + (hash2(bi, ti) - 0.5) * 0.07,
+            0.036,
+            tf[1] + (hash2(ti, bi + 2) - 0.5) * 0.07
+          );
+          blade.rotation.y = hash2(ti * 5, bi) * Math.PI * 2;
+          blade.userData.phase = hash2(ti, bi) * 6.28;
+          blade.userData.baseRotZ = (hash2(bi + 3, ti) - 0.5) * 0.18;
+          aqDecor.add(blade);
+          swayBlades.push(blade);
+        }
+      });
+      // 2 块天然沉木与自然河石造景
+      const matWood = new THREE.MeshStandardMaterial({
+        color: '#5a3d28', map: P.walnut.map, bumpMap: P.walnut.bumpMap, bumpScale: 0.015, roughness: 0.85
+      });
+      const drift = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.038, 0.34, 9), matWood);
+      drift.position.set(-0.26, 0.075, -0.02);
+      drift.rotation.set(0.25, 0.4, 1.18);
+      aqDecor.add(drift);
+      aqRoot.add(aqDecor);
+    }
+    if (netRoot) {
+      const netTex = makeNetMeshTexture();
+      netRoot.traverse(function (o) {
+        if (o.isMesh && o.name === 'Net_Pocket') {
+          o.material = new THREE.MeshStandardMaterial({
+            color: '#f5efe2', map: netTex, transparent: true, opacity: 0.82,
+            alphaTest: 0.08, roughness: 0.72, side: THREE.DoubleSide
+          });
+        }
+      });
+    }
+    return swayBlades;
+  }
+
+  function upgradeStage6Courtyard(cornerRoot) {
+    if (!cornerRoot) return;
+    const P = getPack();
+    const PH = getPolyHavenPack();
+    const matLeafSun = new THREE.MeshStandardMaterial({
+      color: '#7da152', map: P.leafVeins.map, bumpMap: P.leafVeins.bumpMap, bumpScale: 0.012, roughness: 0.65
+    });
+    const matLeafMid = new THREE.MeshStandardMaterial({
+      color: '#4f763c', map: P.leafVeins.map, bumpMap: P.leafVeins.bumpMap, bumpScale: 0.012, roughness: 0.72
+    });
+    const matLeafDark = new THREE.MeshStandardMaterial({
+      color: '#345229', map: P.leafVeins.map, bumpMap: P.leafVeins.bumpMap, bumpScale: 0.012, roughness: 0.76
+    });
+    const matTerra = new THREE.MeshStandardMaterial({
+      color: '#a8593c', map: P.ceramic.map, bumpMap: P.ceramic.bumpMap, bumpScale: 0.012, roughness: 0.68
+    });
+    const matStone = new THREE.MeshStandardMaterial({
+      color: '#9b9387', map: P.paver.map, bumpMap: P.paver.bumpMap, bumpScale: 0.015, roughness: 0.86
+    });
+    const matIron = new THREE.MeshStandardMaterial({
+      color: '#2d2c2a', roughnessMap: P.brushed, metalness: 0.78, roughness: 0.42
+    });
+    const matBrass = new THREE.MeshStandardMaterial({
+      color: '#d8a648', roughnessMap: P.brushed, metalness: 0.88, roughness: 0.28
+    });
+    const matBloom = new THREE.MeshStandardMaterial({ color: '#fff2c2', emissive: '#e0b354', emissiveIntensity: 0.12, roughness: 0.5 });
+
+    // 1. 隐藏 5 个大绿塑料球灌木，并给围墙压顶换成红陶瓦色、路面加强颗粒感
+    const bushSpots = [];
+    cornerRoot.traverse(function (o) {
+      if (!o.isMesh) return;
+      if (o.name.indexOf('Corner_Bush') === 0) {
+        bushSpots.push({ pos: o.position.clone(), r: 0.46 });
+        o.visible = false;
+      } else if (o.name.indexOf('Corner_OuterCap') === 0 || o.name.indexOf('Corner_BlindCap') === 0) {
+        o.material = matTerra;
+      } else if (o.name.indexOf('Corner_Outer') === 0 || o.name.indexOf('Corner_BlindWall') === 0) {
+        if (PH.plaster) {
+          o.material.map = PH.plaster.map; o.material.normalMap = PH.plaster.normalMap;
+          o.material.normalScale = new THREE.Vector2(0.65, 0.65);
+          o.material.roughness = 0.90; o.material.color.set('#d9be95');
+        } else {
+          o.material.bumpMap = P.plaster; o.material.bumpScale = 0.016;
+          o.material.roughness = 0.90; o.material.color.set('#d9be95');
+        }
+      }
+    });
+
+    const decor = new THREE.Group();
+    decor.name = 'Upgraded_Stage6_CourtyardDecor';
+
+    // 2. 用带红陶花盆 + 多团真叶脉灌木 + 暖白小花的庭院绿植替换大绿球！
+    bushSpots.forEach(function (bs, idx) {
+      const bg = new THREE.Group();
+      bg.position.set(bs.pos.x, 0, bs.pos.z);
+      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.22, 0.34, 18), matTerra);
+      pot.position.y = 0.17; pot.castShadow = true; pot.receiveShadow = true;
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.30, 0.032, 10, 22), matTerra);
+      rim.rotation.x = Math.PI / 2; rim.position.y = 0.34;
+      bg.add(pot, rim);
+      const cl = makeFoliageCluster(50 + idx * 17, bs.r * 0.95, matLeafSun, matLeafMid, matLeafDark);
+      cl.position.y = 0.24;
+      bg.add(cl);
+      // 几朵点缀暖白小花
+      for (let f = 0; f < 5; f++) {
+        const a = hash2(idx, f * 3.3) * Math.PI * 2;
+        const fl = new THREE.Mesh(new THREE.SphereGeometry(0.038, 8, 6), matBloom);
+        fl.position.set(Math.cos(a) * 0.28, 0.50 + hash2(f, idx) * 0.22, Math.sin(a) * 0.28);
+        bg.add(fl);
+      }
+      decor.add(bg);
+    });
+
+    // 3. 围墙底部石砌护墙裙 + 道路花岗岩路缘石条（告别纸板插地感！）
+    [
+      [0.0, 0.22, -3.02, 10.8, 0.44, 0.08],
+      [-3.22, 0.22, 1.0, 0.08, 0.44, 8.4],
+      [2.65, 0.22, 0.17, 4.95, 0.44, 0.08],
+      [0.14, 0.22, 2.55, 0.08, 0.44, 4.5]
+    ].forEach(function (s) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(s[3], s[4], s[5]), matStone);
+      m.position.set(s[0], s[1], s[2]); m.receiveShadow = true;
+      decor.add(m);
+    });
+
+    // 4. 3 盏复古铸铁庭院壁灯（给拐角墙面增加温暖街巷建筑细节！）
+    [[-1.0, 1.95, -2.96, 0], [1.6, 1.95, -2.96, 0], [-3.16, 1.95, -0.35, Math.PI / 2]].forEach(function (lp) {
+      const lg = new THREE.Group();
+      lg.position.set(lp[0], lp[1], lp[2]);
+      lg.rotation.y = lp[3];
+      const plate = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.20, 0.03), matIron);
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, 0.16), matIron);
+      arm.position.set(0, 0.04, 0.08);
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(0.10, 0.07, 6), matIron);
+      cap.position.set(0, 0.02, 0.15);
+      const bulb = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.06, 0.048, 0.14, 6),
+        new THREE.MeshStandardMaterial({ color: '#ffefc2', emissive: '#ffbb55', emissiveIntensity: 0.85, roughness: 0.2 })
+      );
+      bulb.position.set(0, -0.07, 0.15);
+      lg.add(plate, arm, cap, bulb);
+      decor.add(lg);
+    });
+
+    // 5. 拐角镜立柱复古铸铁装饰（阶梯法兰底座 + 铜环抱箍 + 顶饰球头）
+    const poleX = -2.24, poleZ = -2.24;
+    const flange = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.19, 0.22, 18), matIron);
+    flange.position.set(poleX, 0.14, poleZ);
+    const ring1 = new THREE.Mesh(new THREE.TorusGeometry(0.064, 0.012, 10, 20), matBrass);
+    ring1.rotation.x = Math.PI / 2; ring1.position.set(poleX, 0.26, poleZ);
+    const ring2 = ring1.clone(); ring2.position.y = 1.56;
+    const finial = new THREE.Mesh(new THREE.SphereGeometry(0.072, 16, 12), matBrass);
+    finial.position.set(poleX, 2.30, poleZ);
+    decor.add(flange, ring1, ring2, finial);
+
+    // 6. 围墙外探出的几丛远景大树冠（严格位于墙外 z < -3.85 处，枝叶自然探出墙头绝不穿墙入镜！）
+    [[-4.1, 2.35, -3.95, 1.45, 71], [0.65, 2.45, -4.35, 1.65, 83], [4.3, 2.30, -4.05, 1.40, 97]].forEach(function (ot) {
+      const c = makeFoliageCluster(ot[4], ot[3], matLeafSun, matLeafMid, matLeafDark);
+      c.position.set(ot[0], ot[1], ot[2]);
+      decor.add(c);
+    });
+
+    cornerRoot.add(decor);
+  }
+
+  function upgradeMarshmallowAndLamp(mallowRoot, roomRoot) {
+    const P = getPack();
+    if (mallowRoot) {
+      const matBrass = new THREE.MeshStandardMaterial({
+        color: '#d8a648', roughnessMap: P.brushed, metalness: 0.90, roughness: 0.24, envMapIntensity: 1.5
+      });
+      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.028, 0.024, 18), matBrass);
+      collar.position.set(0, 0.044, 0);
+      mallowRoot.add(collar);
+      [-0.06, 0.06].forEach(function (rx) {
+        [-0.06, 0.06].forEach(function (rz) {
+          const rivet = new THREE.Mesh(new THREE.SphereGeometry(0.005, 8, 6), matBrass);
+          rivet.position.set(rx, 0.036, rz);
+          mallowRoot.add(rivet);
+        });
+      });
+    }
+    if (roomRoot) {
+      roomRoot.traverse(function (o) {
+        if (!o.isMesh) return;
+        if (o.name.indexOf('Lamp_Shade') >= 0 && o.material) {
+          o.material.color.set('#f5e2ba');
+          o.material.emissive = new THREE.Color('#ffbe5c');
+          o.material.emissiveIntensity = 0.35;
+          o.material.roughness = 0.78;
+        }
+      });
+    }
+  }
+
   root.RealisticPBR = {
     createSunlitPMREM: createSunlitPMREM,
     applyRealisticPBR: applyRealisticPBR,
@@ -940,6 +1352,10 @@
     createSunDustMotes: createSunDustMotes,
     buildLoftWorkshopAtmosphere: buildLoftWorkshopAtmosphere,
     makeSoftShadowDisc: makeSoftShadowDisc,
+    upgradeOutdoorWindowView: upgradeOutdoorWindowView,
+    upgradeAquariumAndNet: upgradeAquariumAndNet,
+    upgradeStage6Courtyard: upgradeStage6Courtyard,
+    upgradeMarshmallowAndLamp: upgradeMarshmallowAndLamp,
     getWorkshopMaps: function () { return getPack(); },
     getWaterRippleBump: function () { return getPack().waterBump; }
   };
