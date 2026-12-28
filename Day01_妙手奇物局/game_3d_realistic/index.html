@@ -5,149 +5,241 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="theme-color" content="#dff1ff" />
+  <meta name="theme-color" content="#1a130d" />
   <title>妙手奇物局</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <div class="app-3d">
-    <!-- 清爽顶栏：标题 + 不挡画面的实时物理遥测胶囊 -->
-    <header class="top-bar">
-      <div class="brand">
-        <span class="sun-ico">⚙️</span>
-        <div>
-          <h1>妙手奇物局</h1>
-          <div id="stage-sub" class="sub">第 1 关 · 叫醒瞌睡橘猫（单面镜暖阳）</div>
+    <!-- 100vw × 100dvh 全屏沉浸 3D 视口（零边框挤压，视野暴增 35%+） -->
+    <main id="viewport-wrap" class="viewport-wrap">
+      <div id="loading-mask" class="loading-mask">
+        <div class="loading-box">
+          <span class="load-ring" aria-hidden="true"></span>
+          <span>正在推开阳光阁楼 · 布置全套 3D 奇物机关…</span>
         </div>
       </div>
 
-      <!-- 实时物理状态胶囊（桌面居中，手机自动贴顶栏右上，双端零跳动！） -->
-      <div id="temp-pill" class="temp-pill">
-        <span id="temp-ico">🌡️</span>
-        <strong id="temp-val">22.0°C</strong>
-        <span id="temp-goal" class="temp-goal">/ 目标 38°C</span>
+      <!-- 第 5 关镜外真实模糊遮罩（严格 z-index: 2，绝不模糊 HUD 控件！） -->
+      <div id="s5-blur-vignette" class="s5-blur-vignette hidden"></div>
+    </main>
+
+    <!-- 顶部胡桃木暗玻 × 拉丝黄铜悬浮栏（全站零系统 Emoji · 定制矢量黄铜图标） -->
+    <header class="hud-top">
+      <button id="btn-back-portal" class="walnut-pill back-pill" title="返回《每天一个小游》藏品展馆">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        <span class="lbl-desk">返回展馆</span>
+        <span class="lbl-mob">展馆</span>
+      </button>
+
+      <!-- 中央琥珀金章回切换器（点击中间直接展开 3D 立体选关全图） -->
+      <div class="chapter-switcher">
+        <button id="btn-prev-stage" class="chap-arrow" title="上一章" aria-label="上一章">‹</button>
+        <button id="btn-open-map" class="chap-trigger" title="打开 3D 全屋立体选关图">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
+          <span id="chap-label">1/8 · 暖猫</span>
+          <span class="chap-caret">▾</span>
+        </button>
+        <button id="btn-next-nav" class="chap-arrow" title="下一章" aria-label="下一章">›</button>
       </div>
 
-      <div class="top-btns">
-        <div class="view-switch" role="group" aria-label="视角切换">
-          <button id="btn-view-fp" class="vsw-btn active" title="自由第一视角（WASD/滚轮/双指漫步 + 360°环顾）">👁 自由视角</button>
-          <button id="btn-view-stage" class="vsw-btn" title="本关专属 2D 感原理剖面/全局视角">📐 本关全局</button>
-          <button id="btn-view-pano" class="vsw-btn" title="大客厅全屋全景">🏠 全屋全景</button>
+      <!-- 右侧工具群（桌面舒展，手机 375px 自动收敛为【视角】+【⚙】） -->
+      <div class="hud-tools">
+        <div class="pop-anchor">
+          <button id="btn-view-menu" class="walnut-pill" title="切换视角">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+            <span id="view-menu-lbl">自由视角</span>
+            <span class="chap-caret">▾</span>
+          </button>
+          <div id="view-popover" class="hud-popover hidden">
+            <button id="btn-view-fp" class="pop-item active">自由漫步</button>
+            <button id="btn-view-stage" class="pop-item">本关全局</button>
+            <button id="btn-view-pano" class="pop-item">全屋全景</button>
+            <div class="pop-sep"></div>
+            <button id="btn-recenter" class="pop-item">回到最佳机位</button>
+          </div>
         </div>
-        <button id="btn-recenter" class="icon-btn" title="回到本关最佳机位 (R)">🎯</button>
-        <button id="btn-theory" class="pill-btn active" title="显示/隐藏物理原理辅助线">🔬 原理线:开</button>
-        <button id="btn-mute" class="icon-btn" title="音效">🔊</button>
-        <button id="btn-reset" class="icon-btn" title="重玩本关">↺</button>
+
+        <button id="btn-theory" class="walnut-pill desk-only active" title="显示/隐藏光路与辅助线">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>
+          <span id="theory-txt">光路:开</span>
+        </button>
+
+        <button id="btn-mute" class="walnut-sq desk-only" title="开关音效" aria-label="开关音效">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>
+        </button>
+
+        <button id="btn-reset" class="walnut-sq desk-only" title="重玩本章" aria-label="重玩本章">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+        </button>
+
+        <!-- 手机端收纳菜单钮（光路 / 音效 / 重玩） -->
+        <div class="pop-anchor mob-only">
+          <button id="btn-more-menu" class="walnut-sq" title="更多设置" aria-label="更多设置">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg>
+          </button>
+          <div id="more-popover" class="hud-popover hidden">
+            <button id="btn-mob-theory" class="pop-item">光路辅助：开</button>
+            <button id="btn-mob-mute" class="pop-item">音效：开</button>
+            <div class="pop-sep"></div>
+            <button id="btn-mob-reset" class="pop-item">重玩本章</button>
+          </div>
+        </div>
       </div>
     </header>
 
-    <!-- 完整 8 关无缝切换导航条（1–6 光学篇 · 7 电磁 · 8 声学共振） -->
-    <nav class="stage-tabs" aria-label="关卡切换">
-      <button class="stage-tab active" data-stage="1">🐱 1·暖猫</button>
-      <button class="stage-tab" data-stage="2">🫖 2·烧茶</button>
-      <button class="stage-tab" data-stage="3">🍡 3·烤糖</button>
-      <button class="stage-tab" data-stage="4">🐠 4·捞鱼</button>
-      <button class="stage-tab" data-stage="5">👓 5·配镜</button>
-      <button class="stage-tab" data-stage="6">🛵 6·拐角</button>
-      <button class="stage-tab tab-hard" data-stage="7">🧲 7·隔空来电</button>
-      <button class="stage-tab tab-hard" data-stage="8">🍷 8·震碎酒杯</button>
-    </nav>
+    <!-- 隐藏兼容副标题节点（供既有脚本写入） -->
+    <div id="stage-sub" class="sr-only">第 1 章 · 暖猫晒阳</div>
 
-    <!-- 纯净 3D 视口（零角落遮挡！） -->
-    <main id="viewport-wrap" class="viewport-wrap">
-      <div id="loading-mask" class="loading-mask">
-        <div class="loading-box">⚙️ 正在布置妙手奇物局与全套 3D 机关装置…</div>
-      </div>
-      <!-- 第 5 关真实镜外模糊遮罩：镜片圆框外部始终保持近视/老花模糊，仅镜片玻璃内部随对焦变高清！ -->
-      <div id="s5-blur-vignette" class="s5-blur-vignette hidden"></div>
-      <div class="status-bar-overlay">
-        <div id="status-chip" class="status-chip">
-          👆 拖住桌上黄铜圆镜（或拉下方滑杆）转动，把阳光照到右侧沙发的小橘猫身上！
+    <!-- 顶栏下方三合一纤细目标微条（合并状态引导 + 实时数值 + 细进度条 + 收起铭牌时的快捷下一章） -->
+    <div class="tele-strip">
+      <div class="tele-main">
+        <span id="status-chip" class="tele-status">转动桌面黄铜圆镜，将午后阳光映向沙发上的小橘猫</span>
+        <div id="temp-pill" class="tele-metric">
+          <span id="temp-ico" class="sr-only"></span>
+          <strong id="temp-val">22.0°C</strong>
+          <span id="temp-goal" class="tele-goal">/ 38°C</span>
         </div>
-        <button id="btn-chip-next" class="chip-next-btn hidden">玩下一关 →</button>
-      </div>
-      <!-- 底部轻量进度指示条（紧贴底边不挡主体） -->
-      <div id="heat-bar-wrap" class="heat-bar-wrap">
-        <div class="heat-bar-head">
-          <span id="heat-label">目标温度：22.0°C（室温）</span>
-          <span id="heat-target-txt">目标 38°C</span>
+        <div id="heat-bar-wrap" class="tele-bar-wrap">
+          <span id="heat-label" class="sr-only"></span>
+          <span id="heat-target-txt" class="sr-only"></span>
+          <div class="heat-track"><div id="heat-fill" class="heat-fill"></div></div>
         </div>
-        <div class="heat-track"><div id="heat-fill" class="heat-fill"></div></div>
       </div>
-    </main>
+      <button id="btn-chip-next" class="chip-next-btn hidden">下一章 →</button>
+    </div>
 
-    <!-- 底部上下文操控条（按关卡动态呈现对应道具开关） -->
-    <section id="control-dock" class="control-dock">
-      <!-- 第 2 关：三镜选择 -->
+    <!-- 底部胡桃木与精密黄铜刻度操控台（居中悬浮，左右透出 3D 阳光客厅） -->
+    <section id="control-dock" class="brass-console">
+      <!-- 第 7 关紧凑双段开关（彻底防 375px 手机竖屏遮挡南墙仪器！） -->
+      <div id="s7-mode-tabs" class="seg-tabs hidden">
+        <button class="seg-tab" data-s7mode="drop">① 铜管慢落</button>
+        <button class="seg-tab active" data-s7mode="gen">② 推磁发电</button>
+      </div>
+
+      <!-- 各章上下文道具选择器 -->
       <div id="mirror-selector" class="btn-group hidden">
         <button class="sel-btn active" data-mid="0">1号镜</button>
         <button class="sel-btn" data-mid="1">2号镜</button>
         <button class="sel-btn" data-mid="2">3号镜</button>
       </div>
 
-      <!-- 第 5 关：三种实体镜片选择 -->
       <div id="lens-selector" class="btn-group hidden">
-        <button class="sel-btn" data-lens="concave">🟣 凹透镜(中间薄)</button>
-        <button class="sel-btn active" data-lens="flat">⚪ 平光镜(0°)</button>
-        <button class="sel-btn" data-lens="convex">🔵 凸透镜(中间厚)</button>
+        <button class="sel-btn" data-lens="concave">凹透镜 · 中间薄</button>
+        <button class="sel-btn active" data-lens="flat">平光镜 · 0°</button>
+        <button class="sel-btn" data-lens="convex">凸透镜 · 中间厚</button>
       </div>
 
-      <!-- 第 6 关：路镜种类切换 -->
       <div id="corner-selector" class="btn-group hidden">
-        <button class="sel-btn active" data-cm="flat">🪞 普通平面镜</button>
-        <button class="sel-btn" data-cm="convex">🟠 橙色凸面镜</button>
+        <button class="sel-btn active" data-cm="flat">普通平面镜</button>
+        <button class="sel-btn" data-cm="convex">广角凸面镜</button>
       </div>
 
-      <!-- 第 7 关：线圈匝数 + 落管材质选择 -->
       <div id="s7-turns-selector" class="btn-group hidden">
-        <button class="sel-btn active" data-turns="50">50匝(疏)</button>
-        <button class="sel-btn" data-turns="150">150匝(密)</button>
-        <button class="sel-btn" data-turns="300">300匝(双层)</button>
+        <button class="sel-btn active" data-turns="50">50 匝</button>
+        <button class="sel-btn" data-turns="150">150 匝</button>
+        <button class="sel-btn" data-turns="300">300 匝 · 双层</button>
       </div>
+
       <div id="s7-tube-selector" class="btn-group hidden">
         <button class="sel-btn" data-tube="pvc">塑料管</button>
         <button class="sel-btn" data-tube="glass">玻璃管</button>
-        <button class="sel-btn active" data-tube="copper">🟠 红铜管</button>
+        <button class="sel-btn active" data-tube="copper">红铜管</button>
       </div>
 
-      <!-- 第 8 关：水量切换（改变质量与固有频率） -->
       <div id="s8-water-selector" class="btn-group hidden">
-        <button class="sel-btn active" data-water="empty">🍷 空杯(高音)</button>
-        <button class="sel-btn" data-water="half">💧 半杯水(降音)</button>
+        <button class="sel-btn active" data-water="empty">空杯 · 高音</button>
+        <button class="sel-btn" data-water="half">半杯水 · 降音</button>
       </div>
 
-      <button id="btn-left" class="ctrl-btn">↺ 左轻转</button>
-      <div class="slider-wrap">
-        <span id="slider-lbl" class="slider-lbl">🪞 转动圆镜</span>
-        <input id="main-slider" type="range" min="-105" max="35" step="0.1" value="-32" />
+      <!-- 精密黄铜游标刻盘滑轨 -->
+      <div id="slider-row" class="vernier-row">
+        <button id="btn-left" class="dial-btn" title="向左微调">−</button>
+        <div class="vernier-wrap">
+          <div class="vernier-head">
+            <span id="slider-lbl" class="slider-lbl">黄铜圆镜微调</span>
+            <span id="slider-hint" class="slider-hint">可直接拖拽 3D 器物</span>
+          </div>
+          <div class="vernier-rail-box">
+            <input id="main-slider" type="range" min="-105" max="35" step="0.1" value="-32" />
+          </div>
+        </div>
+        <button id="btn-right" class="dial-btn" title="向右微调">+</button>
       </div>
-      <button id="btn-right" class="ctrl-btn">↻ 右轻转</button>
 
-      <!-- 第 4 关：下网一捞按钮 -->
-      <button id="btn-cast" class="action-btn hidden">🪝 下网一捞！</button>
-      <!-- 第 5 关：手动切换下一位（爷爷）按钮 -->
-      <button id="btn-next-patient" class="action-btn green hidden">👴 帮下一位：给爷爷配老花镜 →</button>
-      <!-- 第 7 关：放磁铁试红铜管慢落 -->
-      <button id="btn-s7-drop" class="action-btn hidden">🧲 放磁铁看慢落</button>
+      <!-- 关键触发动作按钮 -->
+      <button id="btn-cast" class="action-btn hidden">下网一捞</button>
+      <button id="btn-next-patient" class="action-btn green hidden">帮下一位：给爷爷配老花镜 →</button>
+      <button id="btn-s7-drop" class="action-btn hidden">释放磁铁 · 观察缓降</button>
     </section>
 
-    <!-- 不挡 3D 画面的底部过关原理卡 -->
-    <section id="win-card" class="win-card hidden">
-      <div class="win-head">
-        <div id="win-title" class="win-title">😻☀️ 过关！</div>
-        <div class="win-btns">
-          <button id="btn-replay" class="btn-sub">↺ 再玩一次</button>
-          <button id="btn-next-stage" class="btn-main">玩下一关 →</button>
+    <!-- 无抖动底部悬浮「奇物铭牌」（胡桃木金边 + 宣纸真知内页，可随时收起赏景） -->
+    <section id="win-card" class="win-plaque hidden">
+      <div class="plaque-head">
+        <div class="plaque-title-wrap">
+          <span id="win-stamp" class="wax-stamp">本章已解</span>
+          <div id="win-title" class="win-title">过关！</div>
         </div>
+        <button id="btn-fold-win" class="fold-btn" title="收起铭牌纯看 3D 画面">▾ 收起赏景</button>
       </div>
-      <div class="win-cols">
+      <div id="win-body" class="parchment-body">
         <div id="win-why" class="why-box"></div>
+        <div class="parch-div"></div>
         <div id="win-use" class="use-box"></div>
       </div>
+      <div class="plaque-btns">
+        <button id="btn-replay" class="btn-sub">再玩一次</button>
+        <button id="btn-next-stage" class="btn-main">下一章 →</button>
+        <button id="btn-win-portal" class="btn-main hidden">全章收官 · 回展馆 →</button>
+      </div>
     </section>
+
+    <!-- 3D 立体剖面交互选关全图（点顶栏中央章回展开，8 枚发光黄铜坐标钉直达房间内真实器物！） -->
+    <div id="map-overlay" class="map-overlay hidden" role="dialog" aria-modal="true" aria-label="全屋立体选关图">
+      <div class="map-modal">
+        <div class="map-head">
+          <div class="map-title">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
+            <h2>奇物工坊 · 全屋立体选关图</h2>
+          </div>
+          <div class="map-head-right">
+            <div class="map-prog">
+              <span id="map-prog-txt">已集齐 0 / 8 印章</span>
+              <div class="map-bar"><i id="map-bar-fill"></i></div>
+            </div>
+            <button id="btn-close-map" class="map-close" aria-label="关闭选关图">✕</button>
+          </div>
+        </div>
+
+        <!-- 精准 16:9 锁定容器，保证 8 枚黄铜坐标钉在任何屏幕比例下都死死钉在对应 3D 器物正中！ -->
+        <div class="map-canvas-outer">
+          <div class="map-canvas-16x9">
+            <img src="assets/loft_stage_map.jpg" alt="阳光阁楼 3D 立体选关图" />
+            <button class="stage-tab map-pin active" data-stage="1" style="left:66.5%;top:58.5%;"><span class="pin-dot">1</span><span class="pin-tag">1·暖猫</span></button>
+            <button class="stage-tab map-pin" data-stage="2" style="left:53.0%;top:59.0%;"><span class="pin-dot">2</span><span class="pin-tag">2·烧茶</span></button>
+            <button class="stage-tab map-pin" data-stage="3" style="left:33.5%;top:62.5%;"><span class="pin-dot">3</span><span class="pin-tag">3·烤糖</span></button>
+            <button class="stage-tab map-pin" data-stage="4" style="left:34.2%;top:49.0%;"><span class="pin-dot">4</span><span class="pin-tag">4·捞鱼</span></button>
+            <button class="stage-tab map-pin" data-stage="5" style="left:44.0%;top:41.5%;"><span class="pin-dot">5</span><span class="pin-tag">5·配镜</span></button>
+            <button class="stage-tab map-pin" data-stage="6" style="left:74.8%;top:24.5%;"><span class="pin-dot">6</span><span class="pin-tag">6·拐角</span></button>
+            <button class="stage-tab map-pin" data-stage="7" style="left:60.0%;top:68.0%;"><span class="pin-dot">7</span><span class="pin-tag">7·来电</span></button>
+            <button class="stage-tab map-pin" data-stage="8" style="left:49.5%;top:75.5%;"><span class="pin-dot">8</span><span class="pin-tag">8·震杯</span></button>
+          </div>
+        </div>
+
+        <!-- 底部章回详情与快速直达条 -->
+        <div class="map-footer">
+          <div class="map-foot-info">
+            <span id="map-sel-zone" class="mf-zone">阳光客厅区 · 第 1 / 8 章</span>
+            <strong id="map-sel-title" class="mf-title">壹 · 暖猫晒阳</strong>
+            <span id="map-sel-desc" class="mf-desc">转动桌面黄铜圆镜，将午后阳光温柔映向沙发上的小橘猫。</span>
+          </div>
+          <button id="btn-map-enter" class="btn-main map-enter-btn">进入本章 →</button>
+        </div>
+      </div>
+    </div>
   </div>
 
-  <!-- 100% 离线、目录自包含 + defer 非阻塞加载（零跨上级目录路径，首屏秒出不假死！） -->
+  <!-- 100% 离线自包含 + defer 非阻塞加载 -->
   <script defer src="audio.js"></script>
   <script defer src="vendor/three.global.js"></script>
   <script defer src="vendor/GLTFLoader.global.js"></script>

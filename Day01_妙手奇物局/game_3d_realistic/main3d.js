@@ -50,11 +50,119 @@
   const btnViewPano = document.getElementById('btn-view-pano');
   const s5BlurVignette = document.getElementById('s5-blur-vignette');
   const btnTheory = document.getElementById('btn-theory');
+  const theoryTxt = document.getElementById('theory-txt');
   const winCard = document.getElementById('win-card');
+  const winStamp = document.getElementById('win-stamp');
   const winTitle = document.getElementById('win-title');
   const winWhy = document.getElementById('win-why');
   const winUse = document.getElementById('win-use');
   const btnNextStage = document.getElementById('btn-next-stage');
+  const btnWinPortal = document.getElementById('btn-win-portal');
+  const btnFoldWin = document.getElementById('btn-fold-win');
+  const chapLabel = document.getElementById('chap-label');
+  const viewMenuLbl = document.getElementById('view-menu-lbl');
+  const viewPopover = document.getElementById('view-popover');
+  const morePopover = document.getElementById('more-popover');
+  const btnMobTheory = document.getElementById('btn-mob-theory');
+  const btnMobMute = document.getElementById('btn-mob-mute');
+  const mapOverlay = document.getElementById('map-overlay');
+  const mapProgTxt = document.getElementById('map-prog-txt');
+  const mapBarFill = document.getElementById('map-bar-fill');
+  const mapSelZone = document.getElementById('map-sel-zone');
+  const mapSelTitle = document.getElementById('map-sel-title');
+  const mapSelDesc = document.getElementById('map-sel-desc');
+  const btnMapEnter = document.getElementById('btn-map-enter');
+  const s7ModeTabs = document.getElementById('s7-mode-tabs');
+  const sliderRow = document.getElementById('slider-row');
+  const controlDock = document.getElementById('control-dock');
+  let s7UiMode = 'gen';
+  let mapPreviewStage = 1;
+
+  const CHAPTER_INFO = {
+    1: { roman: '壹', short: '暖猫', zone: '阳光客厅西窗区', title: '壹 · 暖猫晒阳', desc: '转动桌面黄铜圆镜，将午后阳光温柔映向沙发上的小橘猫。' },
+    2: { roman: '贰', short: '烧茶', zone: '阳光客厅中台', title: '贰 · 三镜沸茶', desc: '调准三面黄铜镜将阳光叠照到红铜茶壶，突破 100°C 沸腾喷汽。' },
+    3: { roman: '叁', short: '烤糖', zone: '阳光客厅手作台', title: '叁 · 凸镜烤糖', desc: '前后移动双凸放大镜对准焦距，瞬间把棉花糖烤成 260°C 金黄焦糖。' },
+    4: { roman: '肆', short: '捞鱼', zone: '阳光客厅西窗鱼缸', title: '肆 · 玻璃鱼缸捞锦鲤', desc: '阳光穿过水面发生折射，眼睛看到的鱼影比真鱼浅得多——瞄准真实水深下网！' },
+    5: { roman: '伍', short: '配镜', zone: '阳光客厅北墙书桌', title: '伍 · 街坊配镜', desc: '亲手选凹凸镜片与度数，分别帮近视小明和老花爷爷找回 100% 高清世界。' },
+    6: { roman: '陆', short: '拐角', zone: '门外阳光巷口', title: '陆 · 拐角广角镜', desc: '对比普通平面镜与广角凸面镜，在 L 型盲区一次看齐三路来车与路障。' },
+    7: { roman: '柒', short: '来电', zone: '南墙奇物长台', title: '柒 · 铜管隔空来电', desc: '试看红铜管磁铁慢落，再选 300 匝铜线圈来回推拉强磁铁点亮钨丝灯。' },
+    8: { roman: '捌', short: '震杯', zone: '南墙奇物长台', title: '捌 · 金沙震碎高脚杯', desc: '扫频点亮 360 粒克拉尼金沙驻波花纹，命中水晶杯固有频率将其震碎。' }
+  };
+
+  const PROGRESS_KEY = 'DAILY_GAMES_PROGRESS_V1';
+  function loadSavedProgress() {
+    try {
+      const raw = localStorage.getItem(PROGRESS_KEY);
+      if (!raw) return;
+      const obj = JSON.parse(raw);
+      if (obj && obj.day01 && Array.isArray(obj.day01.cleared)) {
+        obj.day01.cleared.forEach(function (id) { clearedStages.add(Number(id)); });
+      }
+    } catch (e) {}
+  }
+  function saveProgress() {
+    try {
+      const raw = localStorage.getItem(PROGRESS_KEY);
+      const obj = raw ? JSON.parse(raw) : {};
+      obj.day01 = {
+        cleared: Array.from(clearedStages).sort(function (a, b) { return a - b; }),
+        lastStage: currentStage,
+        total: 8,
+        updatedAt: Date.now()
+      };
+      localStorage.setItem(PROGRESS_KEY, JSON.stringify(obj));
+    } catch (e) {}
+  }
+  function goPortalHall() {
+    saveProgress();
+    try {
+      const u = new URL(window.location.href);
+      const parts = u.pathname.split('/');
+      if (parts.length >= 4) {
+        parts.splice(parts.length - 3, 3, 'index.html');
+        u.pathname = parts.join('/');
+        u.hash = '';
+        u.search = '';
+        window.location.href = u.toString();
+        return;
+      }
+    } catch (e) {}
+    if (window.history.length > 1) window.history.back();
+  }
+  function refreshMapUI(previewId) {
+    const id = previewId || currentStage;
+    mapPreviewStage = id;
+    const ci = CHAPTER_INFO[id] || CHAPTER_INFO[1];
+    if (mapSelZone) mapSelZone.textContent = ci.zone + ' · 第 ' + id + ' / 8 章';
+    if (mapSelTitle) mapSelTitle.textContent = ci.title + (clearedStages.has(id) ? '（已解）' : '');
+    if (mapSelDesc) mapSelDesc.textContent = ci.desc;
+    if (mapProgTxt) mapProgTxt.textContent = '已集齐 ' + clearedStages.size + ' / 8 印章';
+    if (mapBarFill) mapBarFill.style.width = ((clearedStages.size / 8) * 100).toFixed(1) + '%';
+    document.querySelectorAll('.stage-tab').forEach(function (b) {
+      const sid = Number(b.getAttribute('data-stage'));
+      b.classList.toggle('active', sid === currentStage);
+      b.classList.toggle('previewing', sid === id);
+      b.classList.toggle('cleared', clearedStages.has(sid));
+    });
+  }
+  function applyS7ModeUI() {
+    if (currentStage !== 7) {
+      if (s7ModeTabs) s7ModeTabs.classList.add('hidden');
+      if (sliderRow) sliderRow.classList.remove('hidden');
+      return;
+    }
+    if (s7ModeTabs) {
+      s7ModeTabs.classList.remove('hidden');
+      s7ModeTabs.querySelectorAll('.seg-tab').forEach(function (b) {
+        b.classList.toggle('active', b.getAttribute('data-s7mode') === s7UiMode);
+      });
+    }
+    const isDrop = (s7UiMode === 'drop');
+    if (s7TubeSelector) s7TubeSelector.classList.toggle('hidden', !isDrop);
+    if (btnS7Drop) btnS7Drop.classList.toggle('hidden', !isDrop);
+    if (s7TurnsSelector) s7TurnsSelector.classList.toggle('hidden', isDrop);
+    if (sliderRow) sliderRow.classList.toggle('hidden', isDrop);
+  }
 
   // 1. 渲染器与场景（去除发灰雾气，保持通透清晰的写实光影层次！）
   const scene = new THREE.Scene();
@@ -71,7 +179,7 @@
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate = false; // 静态家具阴影按需烘焙，彻底消除每帧 60 次重复渲染 4 万面阴影卡顿！
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.98;
+  renderer.toneMappingExposure = 1.04;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   wrap.appendChild(renderer.domElement);
 
@@ -85,10 +193,10 @@
   const dustMotes = PBR ? PBR.createSunDustMotes() : null;
   if (dustMotes) scene.add(dustMotes);
 
-  // 2. 极速电影级午后写实光影（全场景精简至 2 盏点光源 + 1024 软阴影，Windows WebGL 启动提速 3-4 倍！）
-  scene.add(new THREE.HemisphereLight('#f5efe6', '#6b533d', 0.62));
+  // 2. 电影级午后暖阳光影（全 8 关统一暖调质感：暖金主光 + 蜂蜜橡木地面反射 + 柔和补光）
+  scene.add(new THREE.HemisphereLight('#fff2df', '#6b4d32', 0.68));
 
-  const windowSun = new THREE.DirectionalLight('#ffe6c2', 2.95);
+  const windowSun = new THREE.DirectionalLight('#ffdfb4', 3.15);
   windowSun.position.set(-6.8, 5.2, 2.8);
   windowSun.target.position.set(0.4, 0.8, -0.6);
   windowSun.castShadow = true;
@@ -1010,8 +1118,24 @@
     s5FocusDot.visible = false;
 
     syncViewportSize();
-    camera.position.copy(STAGE_META[1].fpEye);
-    loadStage(1);
+    loadSavedProgress();
+    let initStage = 1;
+    let openMapOnBoot = false;
+    try {
+      const h = window.location.hash || '';
+      const sm = h.match(/stage=(\d+)/);
+      if (sm) {
+        const parsed = Number(sm[1]);
+        if (parsed >= 1 && parsed <= 8) initStage = parsed;
+      }
+      if (h.indexOf('map=1') >= 0) openMapOnBoot = true;
+    } catch (e) {}
+    camera.position.copy(STAGE_META[initStage].fpEye);
+    loadStage(initStage);
+    if (openMapOnBoot && mapOverlay) {
+      refreshMapUI(initStage);
+      mapOverlay.classList.remove('hidden');
+    }
     // 关键预热：在撤下加载遮罩前预先编译全部 WebGL 着色器 + 烘焙首帧阴影，彻底消灭“开局第一次滑动巨卡、后面才流畅”！
     renderer.shadowMap.needsUpdate = true;
     renderer.compile(scene, camera);
@@ -1272,7 +1396,12 @@
     btnViewFp.classList.toggle('active', mode === 'fp');
     btnViewStage.classList.toggle('active', mode === 'stage');
     btnViewPano.classList.toggle('active', mode === 'pano');
-    btnViewPano.classList.toggle('ghost-hide', currentStage === 6);
+    btnViewPano.classList.toggle('hidden', currentStage === 6);
+    if (viewMenuLbl) {
+      const isMob = window.innerWidth <= 680;
+      viewMenuLbl.textContent = isMob ? '视角' : (mode === 'fp' ? '自由视角' : (mode === 'stage' ? '本关全局' : '全屋全景'));
+    }
+    if (viewPopover) viewPopover.classList.add('hidden');
 
     // 仅在【本关全局】需要垂直顶视俯瞰的关卡（第 1、2 关）临时隐去天花板/横梁，其他视角保持完整封闭屋顶！
     const hideCeil = (mode === 'stage' && !!STAGE_META[currentStage].stageHideCeiling);
@@ -1324,12 +1453,20 @@
     });
 
     stageSub.textContent = meta.sub;
+    const ci = CHAPTER_INFO[st] || CHAPTER_INFO[1];
+    if (chapLabel) chapLabel.textContent = st + '/8 · ' + ci.short + (clearedStages.has(st) ? ' ✓' : '');
     statusChip.textContent = (st === 1 && window.innerWidth <= 680)
-      ? '👆 拖镜子或拉滑杆照暖橘猫！单指拖空白环顾，双指捏合可前后漫步！'
+      ? '拖镜子或拉黄铜滑轨照暖橘猫'
       : meta.status;
     winCard.classList.add('hidden');
+    winCard.classList.remove('folded');
+    if (btnFoldWin) btnFoldWin.textContent = '▾ 收起赏景';
+    if (controlDock) controlDock.classList.remove('hidden');
     if (appRoot) appRoot.classList.remove('stage-won');
     if (btnChipNext) btnChipNext.classList.add('hidden');
+    if (mapOverlay) mapOverlay.classList.add('hidden');
+    refreshMapUI(st);
+    saveProgress();
     syncViewportSize();
     setAllBeamsHidden();
 
@@ -1361,12 +1498,14 @@
     if (s6ConvexMirror) s6ConvexMirror.visible = false;
 
     deskProtractorGroup.visible = (st === 1 && showTheory);
-    btnTheory.classList.toggle('ghost-hide', st === 2 || st === 3 || st === 5 || st === 8);
-    const compactMob = window.innerWidth <= 680;
-    btnTheory.textContent = (st === 1 ? (compactMob ? '📐刻盘:' : '📐 桌面刻盘:')
-      : (st === 4 ? (compactMob ? '🔬折射:' : '🔬 折射光路:')
-        : (st === 6 ? (compactMob ? '🔬射线:' : '🔬 视野射线:')
-          : (compactMob ? '🔬磁线:' : '🔬 磁感线:')))) + (showTheory ? '开' : '关');
+    const hideTheory = (st === 2 || st === 3 || st === 5 || st === 8);
+    btnTheory.classList.toggle('ghost-hide', hideTheory);
+    const tName = st === 1 ? '桌面刻盘' : (st === 4 ? '折射光路' : (st === 6 ? '视野射线' : '磁感线'));
+    if (theoryTxt) theoryTxt.textContent = tName + ':' + (showTheory ? '开' : '关');
+    if (btnMobTheory) {
+      btnMobTheory.classList.toggle('hidden', hideTheory);
+      btnMobTheory.textContent = tName + '：' + (showTheory ? '开' : '关');
+    }
     if (scene.fog) scene.fog.density = (st === 6) ? 0.008 : 0.015;
 
     mallowPuffMats.forEach(function (m) { m.color.set('#fff9ee'); });
@@ -1382,13 +1521,15 @@
     btnNextPatient.classList.add('hidden');
     if (btnS7Drop) btnS7Drop.classList.toggle('hidden', st !== 7);
     heatFill.classList.toggle('cool-fill', st >= 4);
+    if (st === 7) s7UiMode = 'gen';
+    applyS7ModeUI();
 
     if (st === 1) {
       s1Angle = -38;
       s1SmoothAngle = -38;
       slider.min = S1_MIN_DEG; slider.max = S1_MAX_DEG; slider.step = 0.1; slider.value = s1Angle;
       sliderLbl.textContent = '🪞 转动圆镜';
-      btnLeft.textContent = '↺ 左微调'; btnRight.textContent = '↻ 右微调';
+      btnLeft.textContent = '−'; btnRight.textContent = '+';
       if (roomMirrorMain) deskProtractorGroup.position.set(roomMirrorMain.position.x, roomMirrorMain.position.y + 0.006, roomMirrorMain.position.z);
       updateStage1Optics();
     } else if (st === 2) {
@@ -1396,14 +1537,14 @@
       s2SmoothAngles = [-46, -54, -62];
       s2ActiveIdx = 0;
       slider.min = S2_MIN_DEG; slider.max = S2_MAX_DEG; slider.step = 0.1; slider.value = s2Angles[0];
-      btnLeft.textContent = '↺ 左微调'; btnRight.textContent = '↻ 右微调';
+      btnLeft.textContent = '−'; btnRight.textContent = '+';
       refreshStage2SelectorUI();
       updateStage2Optics();
     } else if (st === 3) {
       s3LensX = -2.92;
       slider.min = S3_LENS_MIN_X; slider.max = S3_LENS_MAX_X; slider.step = 0.003; slider.value = s3LensX;
       sliderLbl.textContent = '🔍 移动放大镜';
-      btnLeft.textContent = '◀ 往左移'; btnRight.textContent = '▶ 往右移';
+      btnLeft.textContent = '−'; btnRight.textContent = '+';
       updateStage3Optics();
     } else if (st === 4) {
       s4AimDepth = 0.17;
@@ -1415,7 +1556,7 @@
       if (s4NetRoot) s4NetRoot.position.copy(S4_NET_REST);
       slider.min = 0.10; slider.max = 0.35; slider.step = 0.004; slider.value = s4AimDepth;
       sliderLbl.textContent = '🪝 下网深度';
-      btnLeft.textContent = '▲ 浅一点'; btnRight.textContent = '▼ 深一点';
+      btnLeft.textContent = '−'; btnRight.textContent = '+';
       updateStage4Optics();
     } else if (st === 5) {
       s5Patient = 0;
@@ -1424,7 +1565,7 @@
       s5Power = 200;
       slider.min = 100; slider.max = 400; slider.step = 25; slider.value = s5Power;
       sliderLbl.textContent = '👓 镜片度数';
-      btnLeft.textContent = '－ 减度数'; btnRight.textContent = '＋ 加度数';
+      btnLeft.textContent = '−'; btnRight.textContent = '+';
       refreshStage5SelectorUI();
       updateStage5Optics();
     } else if (st === 6) {
@@ -1433,20 +1574,20 @@
       s6SmoothAngle = 24;
       slider.min = S6_MIN_DEG; slider.max = S6_MAX_DEG; slider.step = 0.1; slider.value = s6Angle;
       sliderLbl.textContent = '🪞 转动路镜';
-      btnLeft.textContent = '↺ 左微调'; btnRight.textContent = '↻ 右微调';
+      btnLeft.textContent = '−'; btnRight.textContent = '+';
       refreshStage6SelectorUI();
       updateStage6Optics();
     } else if (st === 7 && southBench) {
       southBench.resetStage(7);
       slider.min = -0.22; slider.max = 0.22; slider.step = 0.004; slider.value = southBench.state.s7MagX;
       sliderLbl.textContent = '🧲 推拉强磁铁';
-      btnLeft.textContent = '◀ 往左抽'; btnRight.textContent = '▶ 往右推';
+      btnLeft.textContent = '−'; btnRight.textContent = '+';
       refreshExtraSelectorsUI();
     } else if (st === 8 && southBench) {
       southBench.resetStage(8);
       slider.min = 260; slider.max = 760; slider.step = 1; slider.value = southBench.state.s8Freq;
       sliderLbl.textContent = '🎵 调节声频 (Hz)';
-      btnLeft.textContent = '♭ 降频'; btnRight.textContent = '♯ 升频';
+      btnLeft.textContent = '−'; btnRight.textContent = '+';
       refreshExtraSelectorsUI();
     }
 
@@ -1961,25 +2102,29 @@
     if (won) return;
     won = true;
     clearedStages.add(currentStage);
+    saveProgress();
     const meta = STAGE_META[currentStage];
-    winTitle.textContent = meta.winTitle;
+    const ci = CHAPTER_INFO[currentStage] || CHAPTER_INFO[1];
+    if (winStamp) winStamp.textContent = '第' + ci.roman + '章 · 已解';
+    winTitle.textContent = meta.winTitle.replace(/^[^\u4e00-\u9fa5A-Za-z0-9]+/, '');
     winWhy.innerHTML = meta.why;
     winUse.innerHTML = meta.use;
     btnNextStage.classList.toggle('hidden', currentStage >= 8);
-    if (btnChipNext) btnChipNext.classList.toggle('hidden', currentStage >= 8);
-    winCard.classList.remove('hidden');
+    if (btnWinPortal) btnWinPortal.classList.toggle('hidden', currentStage < 8);
+    if (currentStage < 8) {
+      const nxt = CHAPTER_INFO[currentStage + 1];
+      btnNextStage.textContent = '第' + nxt.roman + '章 · ' + nxt.short + ' →';
+    }
+    if (btnChipNext) btnChipNext.classList.add('hidden');
+    if (controlDock) controlDock.classList.add('hidden');
+    winCard.classList.remove('hidden', 'folded');
+    if (btnFoldWin) btnFoldWin.textContent = '▾ 收起赏景';
     if (appRoot) appRoot.classList.add('stage-won');
-    syncViewportSize();
-    requestAnimationFrame(function () {
-      syncViewportSize();
-      try { winCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
-    });
+    if (chapLabel) chapLabel.textContent = currentStage + '/8 · ' + ci.short + ' ✓';
     statusChip.textContent = currentStage < 8
-      ? '🎉 过关啦！下方已展开物理原理，看完可点【玩下一关 →】！'
-      : '🏆 全 8 关《妙手奇物局》物理大师大满贯！随时切回任意关卡自由复玩与漫步探索！';
-    document.querySelectorAll('.stage-tab').forEach(function (b) {
-      if (Number(b.getAttribute('data-stage')) === currentStage) b.classList.add('cleared');
-    });
+      ? '第 ' + currentStage + ' 章已解 · 阅完下方奇物铭牌即可前往下一章'
+      : '全 8 章大满贯 · 随时可点顶栏地图重温或返回展馆';
+    refreshMapUI(currentStage);
     if (Audio) Audio.playWin();
   }
 
@@ -2226,12 +2371,85 @@
     });
   }
 
+  // 3D 立体剖面选关图交互（悬停预览信息，点击直接进入；亦支持底部“进入本章”）
   document.querySelectorAll('.stage-tab').forEach(function (b) {
+    const sid = Number(b.getAttribute('data-stage'));
+    b.addEventListener('pointerenter', function () { refreshMapUI(sid); });
     b.onclick = function () {
       if (Audio) Audio.playPop(460);
-      loadStage(Number(b.getAttribute('data-stage')));
+      loadStage(sid);
     };
   });
+  if (btnMapEnter) {
+    btnMapEnter.onclick = function () {
+      if (Audio) Audio.playPop(500);
+      loadStage(mapPreviewStage);
+    };
+  }
+  const btnOpenMap = document.getElementById('btn-open-map');
+  const btnCloseMap = document.getElementById('btn-close-map');
+  if (btnOpenMap && mapOverlay) {
+    btnOpenMap.onclick = function () {
+      refreshMapUI(currentStage);
+      mapOverlay.classList.remove('hidden');
+      if (Audio) Audio.playPop(440);
+    };
+  }
+  if (btnCloseMap && mapOverlay) {
+    btnCloseMap.onclick = function () { mapOverlay.classList.add('hidden'); };
+    mapOverlay.addEventListener('click', function (ev) {
+      if (ev.target === mapOverlay) mapOverlay.classList.add('hidden');
+    });
+  }
+  const btnPrevStage = document.getElementById('btn-prev-stage');
+  const btnNextNav = document.getElementById('btn-next-nav');
+  if (btnPrevStage) btnPrevStage.onclick = function () { if (Audio) Audio.playPop(420); loadStage(currentStage > 1 ? currentStage - 1 : 8); };
+  if (btnNextNav) btnNextNav.onclick = function () { if (Audio) Audio.playPop(480); loadStage(currentStage < 8 ? currentStage + 1 : 1); };
+
+  const btnBackPortal = document.getElementById('btn-back-portal');
+  if (btnBackPortal) btnBackPortal.onclick = goPortalHall;
+  if (btnWinPortal) btnWinPortal.onclick = goPortalHall;
+
+  // 第 7 关紧凑双段切换（① 铜管慢落 / ② 推磁发电）
+  if (s7ModeTabs) {
+    s7ModeTabs.querySelectorAll('.seg-tab').forEach(function (b) {
+      b.onclick = function () {
+        s7UiMode = b.getAttribute('data-s7mode') || 'gen';
+        applyS7ModeUI();
+        if (Audio) Audio.playPop(460);
+      };
+    });
+  }
+
+  // 视角与手机端更多设置浮层
+  const btnViewMenu = document.getElementById('btn-view-menu');
+  const btnMoreMenu = document.getElementById('btn-more-menu');
+  if (btnViewMenu && viewPopover) {
+    btnViewMenu.onclick = function (ev) {
+      ev.stopPropagation();
+      if (morePopover) morePopover.classList.add('hidden');
+      viewPopover.classList.toggle('hidden');
+    };
+  }
+  if (btnMoreMenu && morePopover) {
+    btnMoreMenu.onclick = function (ev) {
+      ev.stopPropagation();
+      if (viewPopover) viewPopover.classList.add('hidden');
+      morePopover.classList.toggle('hidden');
+    };
+  }
+  window.addEventListener('click', function (ev) {
+    if (viewPopover && !viewPopover.contains(ev.target) && ev.target !== btnViewMenu) viewPopover.classList.add('hidden');
+    if (morePopover && !morePopover.contains(ev.target) && ev.target !== btnMoreMenu) morePopover.classList.add('hidden');
+  });
+
+  if (btnFoldWin) {
+    btnFoldWin.onclick = function () {
+      const folded = winCard.classList.toggle('folded');
+      btnFoldWin.textContent = folded ? '▴ 展开铭牌' : '▾ 收起赏景';
+      if (btnChipNext) btnChipNext.classList.toggle('hidden', !folded || currentStage >= 8);
+    };
+  }
 
   mirrorSelector.querySelectorAll('.sel-btn').forEach(function (b) {
     b.onclick = function () {
@@ -2280,29 +2498,42 @@
     renderTelemetryUI();
   };
 
-  btnTheory.onclick = function () {
+  function toggleTheory() {
     showTheory = !showTheory;
     if (currentStage === 1) deskProtractorGroup.visible = showTheory;
     if (currentStage === 4) updateStage4Optics();
     if (currentStage === 6) updateStage6Optics();
-    this.textContent = (currentStage === 1 ? '📐 桌面刻盘:'
-      : (currentStage === 4 ? '🔬 折射光路:'
-        : (currentStage === 6 ? '🔬 视野射线:'
-          : (currentStage === 7 ? '🔬 磁感线:' : '🔬 受力箭头:')))) + (showTheory ? '开' : '关');
-    this.classList.toggle('active', showTheory);
+    const tName = currentStage === 1 ? '桌面刻盘'
+      : (currentStage === 4 ? '折射光路' : (currentStage === 6 ? '视野射线' : '磁感线'));
+    if (theoryTxt) theoryTxt.textContent = tName + ':' + (showTheory ? '开' : '关');
+    if (btnMobTheory) btnMobTheory.textContent = tName + '：' + (showTheory ? '开' : '关');
+    btnTheory.classList.toggle('active', showTheory);
+    if (morePopover) morePopover.classList.add('hidden');
     if (Audio) Audio.playPop(showTheory ? 520 : 340);
-  };
+  }
+  btnTheory.onclick = toggleTheory;
+  if (btnMobTheory) btnMobTheory.onclick = toggleTheory;
 
-  document.getElementById('btn-mute').onclick = function () {
+  function toggleMute() {
     if (!Audio) return;
     Audio.setMuted(!Audio.isMuted());
-    this.textContent = Audio.isMuted() ? '🔇' : '🔊';
-  };
+    const muted = Audio.isMuted();
+    const muteBtn = document.getElementById('btn-mute');
+    if (muteBtn) muteBtn.style.opacity = muted ? '0.45' : '1';
+    if (btnMobMute) btnMobMute.textContent = '音效：' + (muted ? '关' : '开');
+    if (morePopover) morePopover.classList.add('hidden');
+  }
+  document.getElementById('btn-mute').onclick = toggleMute;
+  if (btnMobMute) btnMobMute.onclick = toggleMute;
 
-  document.getElementById('btn-reset').onclick = function () {
+  function resetCurrent() {
     if (Audio) Audio.playPop(340);
+    if (morePopover) morePopover.classList.add('hidden');
     loadStage(currentStage);
-  };
+  }
+  document.getElementById('btn-reset').onclick = resetCurrent;
+  const btnMobReset = document.getElementById('btn-mob-reset');
+  if (btnMobReset) btnMobReset.onclick = resetCurrent;
   document.getElementById('btn-replay').onclick = function () {
     if (Audio) Audio.playPop(340);
     loadStage(currentStage);

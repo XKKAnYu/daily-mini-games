@@ -3,251 +3,727 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#dff1ff" />
+  <meta name="theme-color" content="#17120d" />
   <title>每天一个小游</title>
   <style>
     :root {
-      --ink: #1e293b;
-      --soft: #5b6b82;
-      --card: rgba(255, 255, 255, 0.94);
-      --sun: #f59e0b;
-      --sun-dark: #d97706;
+      --bg-top: #261d14;
+      --bg-mid: #16110c;
+      --bg-bot: #0e0b08;
+      --ink: #f7ebd6;
+      --ink-soft: #cbb89a;
+      --ink-dim: #97846c;
+      --gold: #e6b85c;
+      --gold-bright: #fde4a6;
+      --gold-deep: #b87018;
+      --crimson: #c93b2b;
+      --crimson-deep: #8f1d14;
+      --serif: "Songti SC", "SimSun", "STSong", Georgia, serif;
+      --sans: "PingFang SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
     }
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
     html, body {
-      margin: 0;
-      padding: 0;
       min-height: 100dvh;
-      background: linear-gradient(180deg, #dff1ff 0%, #fef9e8 60%, #fffdf7 100%);
+      background: radial-gradient(ellipse at 20% 0%, var(--bg-top) 0%, var(--bg-mid) 52%, var(--bg-bot) 100%);
       color: var(--ink);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-family: var(--sans);
+      overflow-x: hidden;
     }
+
     .page {
-      max-width: 980px;
+      max-width: 1220px;
       margin: 0 auto;
-      padding: max(20px, env(safe-area-inset-top)) 16px max(32px, env(safe-area-inset-bottom));
+      padding: max(18px, env(safe-area-inset-top)) 20px max(34px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
     }
-    .hero {
-      background: var(--card);
-      border: 1.5px solid #fde68a;
-      border-radius: 20px;
-      padding: 20px 22px;
-      box-shadow: 0 10px 28px rgba(245, 158, 11, 0.12);
+
+    /* 顶栏展馆头 */
+    .topbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 14px;
       flex-wrap: wrap;
     }
-    .hero-title {
-      margin: 0 0 6px;
-      font-size: 24px;
-      font-weight: 900;
-      color: #b45309;
+
+    .brand {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 12px;
     }
-    .hero-desc {
-      margin: 0;
-      font-size: 13.5px;
-      line-height: 1.6;
-      color: var(--soft);
+
+    .crest {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #ecc066, #a46418);
+      border: 1.5px solid #fce4ac;
+      display: grid;
+      place-items: center;
+      color: #211408;
+      box-shadow: 0 6px 18px rgba(217, 154, 48, 0.32);
+      flex-shrink: 0;
     }
-    .hero-stats {
+
+    .brand h1 {
+      font-family: var(--serif);
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      color: #fff6e4;
+    }
+
+    .brand p {
+      font-size: 11.5px;
+      color: var(--ink-dim);
+      letter-spacing: 0.5px;
+      margin-top: 2px;
+    }
+
+    .ledger-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(42, 31, 21, 0.88);
+      border: 1px solid rgba(226, 184, 108, 0.45);
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 12px;
+      color: #ebd3a6;
+      box-shadow: inset 0 1px 0 rgba(255, 238, 196, 0.14);
+    }
+
+    .ledger-pill svg { color: var(--gold); flex-shrink: 0; }
+    .ledger-pill strong { color: var(--gold-bright); font-variant-numeric: tabular-nums; }
+
+    .ledger-bar {
+      width: 82px;
+      height: 6px;
+      background: rgba(255, 240, 210, 0.12);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .ledger-bar i {
+      display: block;
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #f5b942, #d94826);
+      transition: width 0.35s ease;
+    }
+
+    /* 电影级主推 Spotlight 展台 */
+    .hero {
+      position: relative;
+      min-height: 368px;
+      border-radius: 22px;
+      overflow: hidden;
+      border: 1.5px solid rgba(226, 184, 108, 0.52);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.62);
+      background: #1b140e;
+    }
+
+    .hero-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: 50% 48%;
+      transition: transform 0.6s ease, opacity 0.35s ease;
+    }
+
+    .hero:hover .hero-bg { transform: scale(1.02); }
+
+    .hero-vignette {
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(90deg, rgba(16, 11, 7, 0.92) 0%, rgba(16, 11, 7, 0.68) 42%, rgba(16, 11, 7, 0.14) 74%, rgba(16, 11, 7, 0.45) 100%),
+        linear-gradient(180deg, rgba(16, 11, 7, 0.15) 0%, rgba(16, 11, 7, 0) 52%, rgba(16, 11, 7, 0.82) 100%);
+    }
+
+    .hero-inner {
+      position: relative;
+      z-index: 2;
+      min-height: 368px;
+      padding: 28px 34px;
       display: flex;
-      gap: 8px;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
       flex-wrap: wrap;
     }
-    .stat-pill {
-      background: #fffbeb;
-      border: 1.5px solid #fcd34d;
-      color: #92400e;
-      font-size: 12px;
-      font-weight: 800;
-      padding: 6px 12px;
-      border-radius: 999px;
-      white-space: nowrap;
-    }
-    .grid {
-      margin-top: 18px;
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-      gap: 16px;
-    }
-    .card {
-      background: var(--card);
-      border: 1.5px solid #e2e8f0;
-      border-radius: 18px;
-      padding: 18px;
+
+    .hero-left {
+      max-width: 530px;
       display: flex;
       flex-direction: column;
       gap: 12px;
-      box-shadow: 0 8px 22px rgba(30, 41, 59, 0.07);
-      transition: transform 0.16s ease, box-shadow 0.16s ease;
     }
-    .card:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 12px 28px rgba(30, 41, 59, 0.11);
+
+    .hero-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      align-self: flex-start;
+      background: rgba(218, 165, 68, 0.2);
+      border: 1px solid rgba(242, 202, 126, 0.55);
+      border-radius: 999px;
+      padding: 4px 13px;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #fbd88e;
+      letter-spacing: 1px;
     }
-    .card-top {
+
+    .hero-title {
+      font-family: var(--serif);
+      font-size: 40px;
+      font-weight: 900;
+      letter-spacing: 4px;
+      color: #fff7e6;
+      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.65);
+    }
+
+    .hero-desc {
+      font-size: 13.5px;
+      line-height: 1.65;
+      color: #e6d6bd;
+    }
+
+    .hero-dots {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .hdot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: rgba(255, 244, 220, 0.22);
+      border: 1px solid rgba(242, 202, 126, 0.45);
+    }
+
+    .hdot.on {
+      background: linear-gradient(135deg, #f8c85c, #d94826);
+      border-color: #fde68a;
+      box-shadow: 0 0 8px rgba(245, 178, 56, 0.7);
+    }
+
+    .hero-dots span {
+      font-size: 12px;
+      color: #e8cb96;
+      font-weight: 700;
+      margin-left: 6px;
+    }
+
+    .hero-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+
+    .cta-gold {
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 24px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #ecb64b, #c4741a);
+      border: 1.5px solid #fce4ac;
+      color: #1f1307;
+      font-size: 14.5px;
+      font-weight: 900;
+      box-shadow: 0 8px 24px rgba(208, 128, 28, 0.42);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+
+    .cta-gold:hover { filter: brightness(1.07); transform: translateY(-1px); }
+    .cta-gold:active { transform: translateY(0); }
+
+    .cta-ghost {
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 12px 18px;
+      border-radius: 13px;
+      background: rgba(28, 20, 13, 0.74);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(226, 184, 108, 0.5);
+      color: #f5e2be;
+      font-size: 13px;
+      font-weight: 800;
+      transition: background 0.15s ease;
+    }
+
+    .cta-ghost:hover { background: rgba(54, 38, 23, 0.88); }
+
+    .hero-peek {
+      text-decoration: none;
+      width: 244px;
+      background: rgba(24, 17, 11, 0.84);
+      backdrop-filter: blur(10px);
+      border: 1.5px solid rgba(226, 184, 108, 0.5);
+      border-radius: 16px;
+      padding: 10px;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .hero-peek:hover { transform: translateY(-3px); border-color: var(--gold-bright); }
+
+    .peek-img {
+      width: 100%;
+      height: 126px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid rgba(226, 184, 108, 0.3);
+      background: #f7f1e3;
+    }
+
+    .peek-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .peek-foot {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-    }
-    .day-badge {
-      font-size: 12px;
-      font-weight: 900;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: #fef3c7;
-      color: #b45309;
-    }
-    .date-txt {
-      font-size: 12px;
-      color: var(--soft);
-      font-variant-numeric: tabular-nums;
-    }
-    .card-title {
-      margin: 0;
-      font-size: 20px;
-      font-weight: 900;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .card-desc {
-      margin: 0;
-      font-size: 13.5px;
-      line-height: 1.6;
-      color: #475569;
-    }
-    .tags {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-    .tag {
       font-size: 11.5px;
-      font-weight: 800;
-      padding: 3px 9px;
-      border-radius: 8px;
-      background: #f1f5f9;
-      color: #334155;
+      color: #e5cda0;
+      font-weight: 700;
+      padding: 0 2px;
     }
-    .tag.blue { background: #e0f2fe; color: #0369a1; }
-    .tag.amber { background: #fef3c7; color: #92400e; }
-    .hi-list {
-      margin: 0;
-      padding-left: 18px;
-      font-size: 12.5px;
-      line-height: 1.6;
-      color: #475569;
+
+    .wax-badge {
+      background: linear-gradient(135deg, var(--crimson), var(--crimson-deep));
+      color: #fff6e6;
+      padding: 3px 10px;
+      border-radius: 99px;
+      font-size: 10.5px;
+      font-weight: 900;
+      border: 1px solid #f5be8e;
+      white-space: nowrap;
     }
-    .card-actions {
-      margin-top: auto;
-      padding-top: 6px;
+
+    .wax-badge.teal {
+      background: linear-gradient(135deg, #1d637a, #103e4f);
+      border-color: #8ed4eb;
+    }
+
+    .wax-badge.muted {
+      background: rgba(46, 35, 24, 0.88);
+      border-color: #c9a970;
+      color: #e6cfa0;
+    }
+
+    .wax-badge.done {
+      background: linear-gradient(135deg, #15803d, #166534);
+      border-color: #86efac;
+    }
+
+    /* 藏品展馆三联 3D 视差卡片 */
+    .shelf-head {
       display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 0 2px;
+    }
+
+    .shelf-head h2 {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      color: #ebd3a6;
+      display: inline-flex;
+      align-items: center;
       gap: 8px;
     }
-    .btn-play {
-      flex: 1;
+
+    .shelf-head span {
+      font-size: 12px;
+      color: var(--ink-dim);
+    }
+
+    .shelf {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+      perspective: 1100px;
+    }
+
+    .ex-card {
+      position: relative;
+      min-height: 292px;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1.5px solid rgba(218, 175, 98, 0.38);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.48);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
       text-decoration: none;
-      text-align: center;
-      padding: 11px 16px;
-      border-radius: 12px;
-      font-size: 14.5px;
-      font-weight: 900;
-      color: #ffffff;
-      background: linear-gradient(135deg, #f59e0b, #ea580c);
-      box-shadow: 0 4px 0 #c2410c;
+      color: inherit;
+      cursor: pointer;
+      transform-style: preserve-3d;
+      transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
     }
-    .btn-play:active { transform: translateY(1px); }
-    .card-next {
-      border-style: dashed;
-      border-color: #cbd5e1;
-      background: rgba(255, 255, 255, 0.62);
-      justify-content: center;
+
+    .ex-card.playable:hover {
+      border-color: #f3c86f;
+      box-shadow: 0 0 0 1px rgba(243, 200, 111, 0.42), 0 20px 44px rgba(0, 0, 0, 0.62);
+    }
+
+    .ex-card.active-card {
+      border-color: #f0c368;
+      box-shadow: 0 0 0 1px rgba(240, 195, 104, 0.45), 0 18px 40px rgba(0, 0, 0, 0.6);
+    }
+
+    .ex-card.upcoming { cursor: default; }
+
+    .ex-card img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.45s ease;
+    }
+
+    .ex-card.playable:hover img { transform: scale(1.045); }
+
+    .ex-grad {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(14, 10, 6, 0.14) 0%, rgba(14, 10, 6, 0.30) 44%, rgba(14, 10, 6, 0.95) 100%);
+    }
+
+    .ex-top {
+      position: absolute;
+      top: 12px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
       align-items: center;
-      text-align: center;
-      min-height: 220px;
-      color: var(--soft);
+      z-index: 2;
     }
-    .card-next .ico { font-size: 32px; }
-    .card-next h3 { margin: 4px 0 0; font-size: 16px; color: #334155; }
-    .card-next p { margin: 0; font-size: 12.5px; line-height: 1.6; max-width: 240px; }
+
+    .ex-day {
+      background: rgba(20, 14, 9, 0.78);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(226, 184, 108, 0.45);
+      color: #f5deb2;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 99px;
+      letter-spacing: 0.6px;
+    }
+
+    .ex-body {
+      position: relative;
+      z-index: 2;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .ex-body h3 {
+      font-family: var(--serif);
+      font-size: 21px;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      color: #fff7e6;
+    }
+
+    .ex-meta {
+      font-size: 12px;
+      color: #d8c3a2;
+      line-height: 1.5;
+    }
+
+    .ex-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 4px;
+      padding-top: 9px;
+      border-top: 1px solid rgba(226, 184, 108, 0.22);
+    }
+
+    .mini-dots { display: flex; gap: 4px; }
+    .md { width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 244, 220, 0.22); }
+    .md.on { background: #f5b942; box-shadow: 0 0 6px rgba(245, 185, 66, 0.6); }
+
+    .ex-go {
+      font-size: 12.5px;
+      font-weight: 900;
+      color: #fbd584;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .ex-go.teal { color: #9adcf0; }
+    .ex-go.muted { color: #bda889; }
+
     .footer {
-      margin-top: 24px;
       text-align: center;
       font-size: 12px;
-      color: #64748b;
+      color: var(--ink-dim);
+      padding-top: 6px;
+      letter-spacing: 0.4px;
     }
-    @media (max-width: 520px) {
-      .hero { padding: 16px; }
-      .hero-title { font-size: 20px; }
-      .grid { grid-template-columns: 1fr; }
+
+    @media (max-width: 900px) {
+      .shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .hero-peek { display: none; }
+    }
+
+    @media (max-width: 640px) {
+      .page { padding: max(12px, env(safe-area-inset-top)) 12px max(26px, env(safe-area-inset-bottom)); gap: 14px; }
+      .brand h1 { font-size: 19px; }
+      .ledger-pill { width: 100%; justify-content: space-between; padding: 7px 13px; }
+      .hero { min-height: 310px; border-radius: 18px; }
+      .hero-inner { min-height: 310px; padding: 18px 16px; }
+      .hero-title { font-size: 30px; letter-spacing: 2px; }
+      .hero-desc { font-size: 12.5px; }
+      .cta-gold, .cta-ghost { flex: 1 1 auto; justify-content: center; padding: 11px 14px; font-size: 13.5px; }
+      .shelf { grid-template-columns: 1fr; gap: 14px; }
+      .ex-card { min-height: 236px; }
     }
   </style>
 </head>
 <body>
   <div class="page">
-    <header class="hero">
-      <div>
-        <h1 class="hero-title">☀️ 每天一个小游</h1>
-        <p class="hero-desc">每天五分钟，玩点新鲜的 · 纯网页免安装，手机电脑随开随玩</p>
+    <header class="topbar">
+      <div class="brand">
+        <div class="crest" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <circle cx="12" cy="12" r="9"></circle>
+            <polygon points="16.2 7.8 14.1 14.1 7.8 16.2 9.9 9.9 16.2 7.8" fill="currentColor" opacity="0.9"></polygon>
+          </svg>
+        </div>
+        <div>
+          <h1>每天一个小游</h1>
+          <p>纯网页免安装 · 手机电脑随开随玩 · 持续连载</p>
+        </div>
       </div>
-      <div class="hero-stats">
-        <span id="stat-count" class="stat-pill">已上线 1 款</span>
-        <span class="stat-pill">持续连载更新</span>
+
+      <div class="ledger-pill">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="9"></circle>
+          <path d="M9 12l2 2 4-4"></path>
+        </svg>
+        <span id="ledger-text">奇物总手账 · 已集齐 <strong>0 / 8</strong> 枚印章</span>
+        <div class="ledger-bar"><i id="ledger-fill"></i></div>
       </div>
     </header>
 
-    <main id="game-grid" class="grid"></main>
+    <section id="hero-stage" class="hero"></section>
+
+    <div class="shelf-head">
+      <h2>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="color:#e6b85c;">
+          <path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"></path>
+        </svg>
+        藏品展馆 · 每日连载
+      </h2>
+      <span>任意小游左上角一键回展馆 · 自动记录通关进度</span>
+    </div>
+
+    <main id="game-shelf" class="shelf"></main>
 
     <footer class="footer">
-      《每天一个小游》持续连载中 · 零广告 · 零恐怖 · 全静态离线可玩
+      《每天一个小游》全系列统一进度手账 · 零广告 · 零恐怖 · 全静态离线可玩
     </footer>
   </div>
 
   <script src="./games_manifest.js"></script>
   <script>
     (function () {
-      const list = window.DAILY_GAMES || [];
-      const grid = document.getElementById('game-grid');
-      const stat = document.getElementById('stat-count');
-      if (stat) stat.textContent = '已上线 ' + list.length + ' 款';
+      const STORAGE_KEY = 'DAILY_GAMES_PROGRESS_V1';
+      const ICO_PLAY = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
+      const ICO_MAP  = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>';
+      const ICO_SPARK = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg>';
 
-      list.forEach(function (g) {
-        const card = document.createElement('article');
-        card.className = 'card';
-        const hiHtml = (g.highlights || []).map(function (h) {
-          return '<li>' + h + '</li>';
-        }).join('');
-        card.innerHTML =
-          '<div class="card-top">' +
-            '<span class="day-badge">' + g.day + ' · ' + g.stagesCount + '</span>' +
-            '<span class="date-txt">' + g.date + '</span>' +
-          '</div>' +
-          '<h2 class="card-title"><span>' + g.emoji + '</span><span>' + g.title + '</span></h2>' +
-          '<p class="card-desc">' + g.tagline + '</p>' +
-          '<div class="tags">' +
-            '<span class="tag amber">' + (g.genreTag || g.subjectTag || '') + '</span>' +
-          '</div>' +
-          (hiHtml ? '<ul class="hi-list">' + hiHtml + '</ul>' : '') +
-          '<div class="card-actions">' +
-            '<a class="btn-play" href="' + encodeURI(g.playUrl) + '">▶ 立即开玩</a>' +
+      function readProgress() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          return raw ? JSON.parse(raw) : {};
+        } catch (e) {
+          return {};
+        }
+      }
+
+      const progress = readProgress();
+      const liveGames = window.DAILY_GAMES || [];
+      const upcomingGames = window.UPCOMING_GAMES || [];
+
+      // 计算全站总印章进度
+      let totalCleared = 0;
+      let totalStages = 0;
+      liveGames.forEach(function (g) {
+        const p = progress[g.id] || {};
+        const cleared = Array.isArray(p.cleared) ? p.cleared.length : 0;
+        totalCleared += Math.min(cleared, g.stagesCount);
+        totalStages += g.stagesCount;
+      });
+      const ledgerText = document.getElementById('ledger-text');
+      const ledgerFill = document.getElementById('ledger-fill');
+      if (ledgerText) ledgerText.innerHTML = '奇物总手账 · 已集齐 <strong>' + totalCleared + ' / ' + totalStages + '</strong> 枚印章';
+      if (ledgerFill) ledgerFill.style.width = (totalStages > 0 ? (totalCleared / totalStages) * 100 : 0).toFixed(1) + '%';
+
+      // 渲染顶部电影级主推展台（默认主推最新上线款或 Day 01）
+      function renderHero(game) {
+        const hero = document.getElementById('hero-stage');
+        if (!hero || !game) return;
+        const p = progress[game.id] || {};
+        const clearedArr = Array.isArray(p.cleared) ? p.cleared : [];
+        const clearedSet = new Set(clearedArr);
+        const clearedCnt = clearedSet.size;
+        const nextStage = Math.min(game.stagesCount, Math.max(1, p.lastStage || (clearedCnt < game.stagesCount ? clearedCnt + 1 : 1)));
+        const nextName = (game.stageNames && game.stageNames[nextStage - 1]) ? game.stageNames[nextStage - 1] : ('第 ' + nextStage + ' ' + game.stageUnit);
+
+        let ctaText = '立即进入 · 第 1 ' + game.stageUnit;
+        let playHref = encodeURI(game.playUrl);
+        if (clearedCnt >= game.stagesCount) {
+          ctaText = '全' + game.stageUnit + '收官 · 自由重温';
+        } else if (clearedCnt > 0) {
+          ctaText = '继续第 ' + nextStage + ' ' + game.stageUnit + ' · ' + nextName;
+          playHref += '#stage=' + nextStage;
+        }
+
+        let dotsHtml = '';
+        for (let i = 1; i <= game.stagesCount; i++) {
+          dotsHtml += '<i class="hdot' + (clearedSet.has(i) ? ' on' : '') + '"></i>';
+        }
+
+        const peekHtml = game.mapPreviewUrl
+          ? '<a class="hero-peek" href="' + encodeURI(game.playUrl) + '#map=1">' +
+              '<div class="peek-img"><img src="' + encodeURI(game.mapPreviewUrl) + '" alt="立体选关图" /></div>' +
+              '<div class="peek-foot"><span>3D 立体选关全图</span><span class="wax-badge' + (clearedCnt >= game.stagesCount ? ' done' : '') + '">' + (clearedCnt > 0 ? ('已解 ' + clearedCnt + '/' + game.stagesCount) : ('全 ' + game.stagesCount + ' ' + game.stageUnit)) + '</span></div>' +
+            '</a>'
+          : '';
+
+        const mapBtnHtml = game.mapPreviewUrl
+          ? '<a class="cta-ghost" href="' + encodeURI(game.playUrl) + '#map=1">' + ICO_MAP + ' 打开 3D 客厅全图</a>'
+          : '';
+
+        hero.innerHTML =
+          '<img class="hero-bg" src="' + encodeURI(game.coverUrl) + '" alt="' + game.title + '" />' +
+          '<div class="hero-vignette"></div>' +
+          '<div class="hero-inner">' +
+            '<div class="hero-left">' +
+              '<div class="hero-kicker">' + ICO_SPARK + ' ' + game.kicker + '</div>' +
+              '<div class="hero-title">' + game.title + '</div>' +
+              '<p class="hero-desc">' + game.tagline + '</p>' +
+              '<div class="hero-dots">' + dotsHtml + '<span>' + (clearedCnt > 0 ? ('已解 ' + clearedCnt + ' / ' + game.stagesCount + ' ' + game.stageUnit) : ('全 ' + game.stagesCount + ' ' + game.stageUnit + ' 免费畅玩')) + '</span></div>' +
+              '<div class="hero-actions">' +
+                '<a class="cta-gold" href="' + playHref + '">' + ICO_PLAY + ' ' + ctaText + '</a>' +
+                mapBtnHtml +
+              '</div>' +
+            '</div>' +
+            peekHtml +
           '</div>';
-        grid.appendChild(card);
+      }
+
+      const defaultHero = liveGames[liveGames.length - 1] || liveGames[0];
+      renderHero(defaultHero);
+
+      // 渲染下方三联 3D 藏品卡片
+      const shelf = document.getElementById('game-shelf');
+      liveGames.forEach(function (g) {
+        const p = progress[g.id] || {};
+        const clearedSet = new Set(Array.isArray(p.cleared) ? p.cleared : []);
+        const clearedCnt = clearedSet.size;
+        const nextStage = Math.min(g.stagesCount, Math.max(1, p.lastStage || 1));
+        const href = encodeURI(g.playUrl) + (clearedCnt > 0 && clearedCnt < g.stagesCount ? ('#stage=' + nextStage) : '');
+        const badgeTxt = clearedCnt >= g.stagesCount
+          ? ('全' + g.stageUnit + '收官')
+          : (clearedCnt > 0 ? ('进行中 ' + clearedCnt + '/' + g.stagesCount) : '可立即畅玩');
+        const badgeCls = clearedCnt >= g.stagesCount ? 'wax-badge done' : 'wax-badge';
+
+        let dotsHtml = '';
+        for (let i = 1; i <= g.stagesCount; i++) {
+          dotsHtml += '<i class="md' + (clearedSet.has(i) ? ' on' : '') + '"></i>';
+        }
+
+        const card = document.createElement('a');
+        card.className = 'ex-card playable' + (g === defaultHero ? ' active-card' : '');
+        card.href = href;
+        card.innerHTML =
+          '<img src="' + encodeURI(g.coverUrl) + '" alt="' + g.title + '" />' +
+          '<div class="ex-grad"></div>' +
+          '<div class="ex-top"><span class="ex-day">' + g.day + ' · ' + g.stagesCount + ' ' + g.stageUnit + '</span><span class="' + badgeCls + '">' + badgeTxt + '</span></div>' +
+          '<div class="ex-body">' +
+            '<h3>' + g.title + '</h3>' +
+            '<p class="ex-meta">' + g.shortDesc + '</p>' +
+            '<div class="ex-foot">' +
+              '<div class="mini-dots">' + dotsHtml + '</div>' +
+              '<span class="ex-go">' + ICO_PLAY + ' ' + (clearedCnt > 0 ? '继续游玩' : '立即开玩') + '</span>' +
+            '</div>' +
+          '</div>';
+
+        card.addEventListener('mouseenter', function () {
+          renderHero(g);
+          shelf.querySelectorAll('.ex-card').forEach(function (c) { c.classList.remove('active-card'); });
+          card.classList.add('active-card');
+        });
+        attach3DTilt(card);
+        shelf.appendChild(card);
       });
 
-      const nextCard = document.createElement('article');
-      nextCard.className = 'card card-next';
-      nextCard.innerHTML =
-        '<div class="ico">🎁</div>' +
-        '<h3>Day 0' + (list.length + 1) + ' 正在打造中…</h3>' +
-        '<p>更多随开随玩的宝藏小游正在打磨中，每天都有新花样！</p>';
-      grid.appendChild(nextCard);
+      upcomingGames.forEach(function (u) {
+        let dotsHtml = '';
+        for (let i = 0; i < u.stagesCount; i++) dotsHtml += '<i class="md"></i>';
+        const card = document.createElement('article');
+        card.className = 'ex-card upcoming';
+        card.innerHTML =
+          '<img src="' + encodeURI(u.coverUrl) + '" alt="' + u.title + '" />' +
+          '<div class="ex-grad"></div>' +
+          '<div class="ex-top"><span class="ex-day">' + u.day + ' · ' + u.stagesCount + ' ' + u.stageUnit + '</span><span class="wax-badge ' + (u.badgeStyle || 'muted') + '">' + u.badge + '</span></div>' +
+          '<div class="ex-body">' +
+            '<h3>' + u.title + '</h3>' +
+            '<p class="ex-meta">' + u.shortDesc + '</p>' +
+            '<div class="ex-foot">' +
+              '<div class="mini-dots">' + dotsHtml + '</div>' +
+              '<span class="ex-go ' + (u.badgeStyle || 'muted') + '">' + (u.badgeStyle === 'teal' ? '即将开放' : '敬请期待') + '</span>' +
+            '</div>' +
+          '</div>';
+        attach3DTilt(card);
+        shelf.appendChild(card);
+      });
+
+      // 桌面端轻量 3D 视差卡片倾斜效果
+      function attach3DTilt(el) {
+        if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) return;
+        el.addEventListener('pointermove', function (e) {
+          const r = el.getBoundingClientRect();
+          const nx = ((e.clientX - r.left) / r.width - 0.5) * 2;
+          const ny = ((e.clientY - r.top) / r.height - 0.5) * 2;
+          el.style.transform = 'rotateY(' + (nx * 4.5).toFixed(2) + 'deg) rotateX(' + (-ny * 4.0).toFixed(2) + 'deg) translateY(-3px)';
+        });
+        el.addEventListener('pointerleave', function () {
+          el.style.transform = '';
+        });
+      }
     })();
   </script>
 </body>

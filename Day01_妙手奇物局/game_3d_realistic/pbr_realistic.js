@@ -476,35 +476,45 @@
     return configureTex(c, 2.0, 1.2, false);
   }
 
-  // PMREM 物理室内阳光环境反射贴图
+  // PMREM 物理室内暖阳环境反射贴图（丰富暖金窗光 + 橡木地面反射 + 柔光棚顶，让黄铜/红铜/水晶全 8 关立体发亮！）
   function createSunlitPMREM(renderer) {
     const pmrem = new THREE.PMREMGenerator(renderer);
     pmrem.compileEquirectangularShader();
     const envScene = new THREE.Scene();
-    envScene.background = new THREE.Color('#d8e6f2');
+    envScene.background = new THREE.Color('#d4c3ad');
     envScene.add(new THREE.Mesh(
       new THREE.BoxGeometry(14, 9, 14),
-      new THREE.MeshBasicMaterial({ color: '#e6dfd4', side: THREE.BackSide })
+      new THREE.MeshBasicMaterial({ color: '#d8c8b2', side: THREE.BackSide })
     ));
+    // 西窗强烈午后暖金日光面板
     const sunWin = new THREE.Mesh(
-      new THREE.PlaneGeometry(6.5, 4.2),
-      new THREE.MeshBasicMaterial({ color: new THREE.Color('#fff5dc').multiplyScalar(4.2), side: THREE.DoubleSide })
+      new THREE.PlaneGeometry(6.8, 4.5),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffebc2').multiplyScalar(4.8), side: THREE.DoubleSide })
     );
-    sunWin.position.set(-6.8, 0.8, 0.0); sunWin.rotation.y = Math.PI / 2;
+    sunWin.position.set(-6.8, 0.9, 0.0); sunWin.rotation.y = Math.PI / 2;
     envScene.add(sunWin);
+    // 顶部暖白漫射柔光
     const skyTop = new THREE.Mesh(
-      new THREE.PlaneGeometry(8, 8),
-      new THREE.MeshBasicMaterial({ color: new THREE.Color('#e3f2fd').multiplyScalar(1.8), side: THREE.DoubleSide })
+      new THREE.PlaneGeometry(8.5, 8.5),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color('#fff4e0').multiplyScalar(1.9), side: THREE.DoubleSide })
     );
     skyTop.position.set(0, 4.3, 0); skyTop.rotation.x = Math.PI / 2;
     envScene.add(skyTop);
+    // 右侧深胡桃木对比吸光板（赋予黄铜镜框与红铜茶壶高反差电影级金属高光边缘！）
+    const darkContrast = new THREE.Mesh(
+      new THREE.PlaneGeometry(9, 6),
+      new THREE.MeshBasicMaterial({ color: '#3b291a', side: THREE.DoubleSide })
+    );
+    darkContrast.position.set(6.8, 0.0, 0.0); darkContrast.rotation.y = -Math.PI / 2;
+    envScene.add(darkContrast);
+    // 地面蜂蜜橡木暖反光
     const floorBounce = new THREE.Mesh(
       new THREE.PlaneGeometry(13, 13),
-      new THREE.MeshBasicMaterial({ color: '#b48758', side: THREE.DoubleSide })
+      new THREE.MeshBasicMaterial({ color: '#a87442', side: THREE.DoubleSide })
     );
     floorBounce.position.set(0, -4.3, 0); floorBounce.rotation.x = -Math.PI / 2;
     envScene.add(floorBounce);
-    const rt = pmrem.fromScene(envScene, 0.04);
+    const rt = pmrem.fromScene(envScene, 0.035);
     pmrem.dispose();
     return rt.texture;
   }
@@ -599,79 +609,138 @@
     return cachedPack;
   }
 
+  // 异步叠加本地 Poly Haven CC0 实景扫描 PBR 贴图（零阻塞首屏，非 file:// 单文件模式下自动升级真实木纹/胡桃木/灰泥/亚麻法线！）
+  let phLoaded = null;
+  function getPolyHavenPack() {
+    if (phLoaded) return phLoaded;
+    phLoaded = {};
+    if (typeof window === 'undefined' || !window.location || window.location.protocol === 'file:') return phLoaded;
+    const tl = new THREE.TextureLoader();
+    function loadMap(url, rx, ry, isColor) {
+      const t = tl.load(url, function () {}, undefined, function () {});
+      t.wrapS = THREE.RepeatWrapping;
+      t.wrapT = THREE.RepeatWrapping;
+      t.repeat.set(rx, ry);
+      t.anisotropy = 4;
+      if (isColor) t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    }
+    phLoaded.oakFloor = {
+      map: loadMap('assets/pbr/oak_floor_diff.jpg', 3.4, 3.4, true),
+      normalMap: loadMap('assets/pbr/oak_floor_nor.jpg', 3.4, 3.4, false),
+      roughnessMap: loadMap('assets/pbr/oak_floor_rough.jpg', 3.4, 3.4, false)
+    };
+    phLoaded.walnut = {
+      map: loadMap('assets/pbr/walnut_wood_diff.jpg', 1.8, 1.8, true),
+      normalMap: loadMap('assets/pbr/walnut_wood_nor.jpg', 1.8, 1.8, false),
+      roughnessMap: loadMap('assets/pbr/walnut_wood_rough.jpg', 1.8, 1.8, false)
+    };
+    phLoaded.plaster = {
+      map: loadMap('assets/pbr/plaster_wall_diff.jpg', 3.2, 2.2, true),
+      normalMap: loadMap('assets/pbr/plaster_wall_nor.jpg', 3.2, 2.2, false),
+      roughnessMap: loadMap('assets/pbr/plaster_wall_rough.jpg', 3.2, 2.2, false)
+    };
+    phLoaded.linen = {
+      normalMap: loadMap('assets/pbr/linen_fabric_nor.jpg', 3.6, 3.6, false),
+      roughnessMap: loadMap('assets/pbr/linen_fabric_rough.jpg', 3.6, 3.6, false)
+    };
+    return phLoaded;
+  }
+
   function applyRealisticPBR(rootObj) {
     const P = getPack();
+    const PH = getPolyHavenPack();
     rootObj.traverse(function (obj) {
       if (!obj.isMesh || !obj.material) return;
       const m = obj.material;
       const n = (m.name || '') + ' ' + (obj.name || '');
 
       if (n.indexOf('OakFloor') >= 0 || obj.name === 'Room_Floor') {
-        m.map = P.oakFloor.map; m.bumpMap = P.oakFloor.bumpMap; m.bumpScale = 0.012;
-        m.roughness = 0.48; m.envMapIntensity = 0.65; m.color.set('#ffffff');
+        if (PH.oakFloor) {
+          m.map = PH.oakFloor.map; m.normalMap = PH.oakFloor.normalMap; m.normalScale = new THREE.Vector2(0.55, 0.55);
+          m.roughnessMap = PH.oakFloor.roughnessMap; m.roughness = 0.72; m.envMapIntensity = 0.78; m.color.set('#e8d2b2');
+        } else {
+          m.map = P.oakFloor.map; m.bumpMap = P.oakFloor.bumpMap; m.bumpScale = 0.012;
+          m.roughness = 0.48; m.envMapIntensity = 0.75; m.color.set('#ffffff');
+        }
       } else if (n.indexOf('Mat_ArtBotanical') >= 0 || obj.name === 'WallArt_Pic1') {
         m.map = P.artBotan; m.roughness = 0.72; m.color.set('#ffffff');
       } else if (n.indexOf('Mat_ArtLandscape') >= 0 || obj.name === 'WallArt_Pic2') {
         m.map = P.artLand; m.roughness = 0.72; m.color.set('#ffffff');
       } else if (n.indexOf('Mat_CatGinger') >= 0 || obj.name === 'Cat_Torso' || obj.name === 'Cat_Head' || obj.name === 'Cat_Shoulder' || obj.name === 'Cat_Tail') {
         m.map = P.catFur.map; m.bumpMap = P.catFur.bumpMap; m.bumpScale = 0.014;
-        m.roughness = 0.86; m.envMapIntensity = 0.35; m.color.set('#ffffff');
+        m.roughness = 0.86; m.envMapIntensity = 0.42; m.color.set('#ffffff');
       } else if (n.indexOf('Mat_CatCream') >= 0 || n.indexOf('Mat_CatStripe') >= 0) {
         m.bumpMap = P.catFur.bumpMap; m.bumpScale = 0.012; m.roughness = 0.86;
       } else if (n.indexOf('Mat_CatAmberEye') >= 0) {
-        m.roughness = 0.05; m.metalness = 0.1; m.envMapIntensity = 1.6;
+        m.roughness = 0.05; m.metalness = 0.1; m.envMapIntensity = 1.65;
       } else if (n.indexOf('M_FishOrange') >= 0 || obj.name === 'Fish_Body') {
         m.map = P.fishScales.map; m.bumpMap = P.fishScales.bumpMap; m.bumpScale = 0.010;
-        m.roughness = 0.24; m.metalness = 0.22; m.envMapIntensity = 1.2; m.color.set('#ffffff');
+        m.roughness = 0.24; m.metalness = 0.22; m.envMapIntensity = 1.25; m.color.set('#ffffff');
       } else if (n.indexOf('M_DuckYellow') >= 0 || obj.name.indexOf('Duck_') >= 0) {
         m.bumpMap = P.catFur.bumpMap; m.bumpScale = 0.005; m.roughness = 0.42; m.envMapIntensity = 0.75;
       } else if (n.indexOf('Mat_Book') >= 0 || obj.name.indexOf('Shelf_Book') >= 0) {
         m.map = P.bookCover.map; m.bumpMap = P.bookCover.bumpMap; m.bumpScale = 0.009;
-        m.roughness = 0.64; m.envMapIntensity = 0.45;
+        m.roughness = 0.64; m.envMapIntensity = 0.48;
       } else if (n.indexOf('Mat_CeramicPot') >= 0 || obj.name.indexOf('_Pot') >= 0 || obj.name === 'Shelf_Vase') {
         m.map = P.ceramic.map; m.bumpMap = P.ceramic.bumpMap; m.bumpScale = 0.008;
-        m.roughness = 0.56; m.envMapIntensity = 0.55; m.color.set('#ffffff');
+        m.roughness = 0.56; m.envMapIntensity = 0.62; m.color.set('#ffffff');
       } else if (n.indexOf('Mat_Leaf') >= 0 || n.indexOf('M_Plant') >= 0 || obj.name.indexOf('_Leaf_') >= 0) {
         m.map = P.leafVeins.map; m.bumpMap = P.leafVeins.bumpMap; m.bumpScale = 0.009;
-        m.roughness = 0.38; m.envMapIntensity = 0.70;
+        m.roughness = 0.38; m.envMapIntensity = 0.72;
       } else if (n.indexOf('M_Copper') >= 0 || obj.name.indexOf('Kettle_') >= 0 && n.indexOf('Copper') >= 0) {
         m.bumpMap = P.hammered; m.bumpScale = 0.009; m.roughnessMap = P.brushed;
-        m.metalness = 0.94; m.roughness = 0.24; m.envMapIntensity = 1.60;
+        m.metalness = 0.94; m.roughness = 0.22; m.envMapIntensity = 1.85;
       } else if (n.indexOf('Brass') >= 0) {
         m.roughnessMap = P.brushed; m.bumpMap = P.brushed; m.bumpScale = 0.004;
-        m.metalness = 0.92; m.roughness = 0.24; m.envMapIntensity = 1.50;
+        m.metalness = 0.93; m.roughness = 0.22; m.envMapIntensity = 1.75;
       } else if (n.indexOf('M_Marshmallow') >= 0 || obj.name.indexOf('Mallow_Puff') >= 0) {
-        m.bumpMap = P.plaster; m.bumpScale = 0.005; m.roughness = 0.92; m.envMapIntensity = 0.25;
+        m.bumpMap = P.plaster; m.bumpScale = 0.005; m.roughness = 0.92; m.envMapIntensity = 0.28;
       } else if (n.indexOf('M_Pebble') >= 0 || obj.name.indexOf('Aq_Pebble') >= 0) {
         m.map = P.pebble.map; m.bumpMap = P.pebble.bumpMap; m.bumpScale = 0.010;
-        m.roughness = 0.62; m.envMapIntensity = 0.65;
+        m.roughness = 0.62; m.envMapIntensity = 0.68;
       } else if (n.indexOf('OakWood') >= 0 || n.indexOf('M_WoodMid') >= 0 || n.indexOf('M_Bamboo') >= 0) {
         m.map = P.oakWood.map; m.bumpMap = P.oakWood.bumpMap; m.bumpScale = 0.008;
-        m.roughness = 0.44; m.envMapIntensity = 0.55; m.color.set('#ffffff');
+        m.roughness = 0.42; m.envMapIntensity = 0.65; m.color.set('#ffffff');
       } else if (n.indexOf('WalnutWood') >= 0 || n.indexOf('M_WoodDark') >= 0) {
-        m.map = P.walnut.map; m.bumpMap = P.walnut.bumpMap; m.bumpScale = 0.008;
-        m.roughness = 0.36; m.envMapIntensity = 0.62; m.color.set('#ffffff');
+        if (PH.walnut) {
+          m.map = PH.walnut.map; m.normalMap = PH.walnut.normalMap; m.normalScale = new THREE.Vector2(0.45, 0.45);
+          m.roughnessMap = PH.walnut.roughnessMap; m.roughness = 0.56; m.envMapIntensity = 0.75; m.color.set('#d2b08a');
+        } else {
+          m.map = P.walnut.map; m.bumpMap = P.walnut.bumpMap; m.bumpScale = 0.008;
+          m.roughness = 0.36; m.envMapIntensity = 0.68; m.color.set('#ffffff');
+        }
       } else if (n.indexOf('BirchWood') >= 0 || n.indexOf('M_WoodLight') >= 0) {
         m.map = P.birch.map; m.bumpMap = P.birch.bumpMap; m.bumpScale = 0.006;
-        m.roughness = 0.46; m.envMapIntensity = 0.50; m.color.set('#ffffff');
+        m.roughness = 0.44; m.envMapIntensity = 0.58; m.color.set('#ffffff');
       } else if (n.indexOf('Plaster') >= 0 || n.indexOf('Wall_') >= 0 || n.indexOf('M_WallCream') >= 0) {
-        m.bumpMap = P.plaster; m.bumpScale = 0.007; m.roughness = 0.90; m.envMapIntensity = 0.35;
+        if (PH.plaster) {
+          m.normalMap = PH.plaster.normalMap; m.normalScale = new THREE.Vector2(0.35, 0.35);
+          m.roughnessMap = PH.plaster.roughnessMap; m.roughness = 0.90; m.envMapIntensity = 0.38;
+        } else {
+          m.bumpMap = P.plaster; m.bumpScale = 0.007; m.roughness = 0.90; m.envMapIntensity = 0.38;
+        }
       } else if (n.indexOf('M_PaveLight') >= 0 || obj.name === 'Corner_Ground') {
         m.map = P.paver.map; m.bumpMap = P.paver.bumpMap; m.bumpScale = 0.012;
         m.roughness = 0.80; m.color.set('#ffffff');
       } else if (n.indexOf('M_PaveRoad') >= 0 || obj.name.indexOf('Corner_Road') >= 0) {
         m.bumpMap = P.pebble.bumpMap; m.bumpScale = 0.010; m.roughness = 0.86; m.color.set('#7b8794');
       } else if (n.indexOf('SofaLinen') >= 0 || n.indexOf('Pillow') >= 0 || n.indexOf('ThrowBlanket') >= 0) {
-        m.bumpMap = P.linen.bumpMap; m.bumpScale = 0.014; m.roughness = 0.88; m.envMapIntensity = 0.32;
+        if (PH.linen) {
+          m.normalMap = PH.linen.normalMap; m.normalScale = new THREE.Vector2(0.45, 0.45);
+          m.roughnessMap = PH.linen.roughnessMap; m.roughness = 0.88; m.envMapIntensity = 0.35;
+        } else {
+          m.bumpMap = P.linen.bumpMap; m.bumpScale = 0.014; m.roughness = 0.88; m.envMapIntensity = 0.35;
+        }
       } else if (n.indexOf('LinenCurtain') >= 0 || n.indexOf('Curtain_') >= 0) {
         m.map = P.curtain.map; m.bumpMap = P.curtain.bumpMap; m.bumpScale = 0.010;
-        m.roughness = 0.86; m.envMapIntensity = 0.35;
+        m.roughness = 0.86; m.envMapIntensity = 0.38;
       } else if (n.indexOf('WoolRug') >= 0 || n.indexOf('RugBorder') >= 0) {
-        m.bumpMap = P.woolRug.bumpMap; m.bumpScale = 0.016; m.roughness = 0.94; m.envMapIntensity = 0.25;
+        m.bumpMap = P.woolRug.bumpMap; m.bumpScale = 0.016; m.roughness = 0.94; m.envMapIntensity = 0.28;
       } else if (n.indexOf('MirrorGlass') >= 0 || n.indexOf('Mirror_Glass') >= 0) {
-        m.metalness = 0.98; m.roughness = 0.03; m.envMapIntensity = 1.65;
+        m.metalness = 0.98; m.roughness = 0.03; m.envMapIntensity = 1.85;
       } else {
-        m.envMapIntensity = 0.55;
+        m.envMapIntensity = 0.62;
       }
       m.needsUpdate = true;
     });
