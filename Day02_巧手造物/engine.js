@@ -1,594 +1,622 @@
 /**
- * 《巧手造物》核心解谜引擎与实时 BFS 求解器（100% 纯确定性、零依赖、浏览器与 Node 共用）
- * - 真实元素与化合价：H 氢(1) / O 氧(2) / N 氮(3) / C 碳(4)
- * - 三大空间巧思机关：窑火纹边（升双/三键）、红玉切刃（断键重组）、铜制转盘（90° 顺时针旋转）
- * - 8 关 = 8 种零重复身边真分子：H2O / NH3 / CH4 / O2 / CO2 / H2O2 / N2 / C2H4
+ * 《巧手造物》V2 写实 3D 化学造物台 — 纯确定性核心反应引擎（零依赖，浏览器与 Node 共用）
+ * 7 关 = 7 件真实可造实物 × 7 条亲手试错就能秒懂的身边化学原理：
+ *   1. 变色汽水（花青素酸碱指示 + 柠檬酸/小苏打中和产气 & 限制反应物）
+ *   2. 古法香皂（油脂 + 碱液温热皂化 + 乳化去油）
+ *   3. 封窑炼炭（氧气量决定产物：足氧成灰 / 半氧产 CO / 绝氧干馏成炭）
+ *   4. 培育蓝晶（热饱和溶解度 + 急冷碎渣 vs 慢冷单晶重结晶）
+ *   5. 焰色烟花（Na/Cu/Sr/K 金属焰色反应试烧 + 三色装填发射）
+ *   6. 柠檬点灯（原电池：两种不同金属活动性差 + 柠檬酸电解质 + 串联升压）
+ *   7. 铁钉镀铜（稀醋酸除锈 + 铁铜置换反应 Fe + CuSO4 -> FeSO4 + Cu）
  */
 (function (root) {
   'use strict';
 
-  const ELEMENTS = {
-    H: { symbol: 'H', cn: '氢', valence: 1, shape: 'circle', name: '羊脂白玉 · 氢' },
-    O: { symbol: 'O', cn: '氧', valence: 2, shape: 'circle', name: '天青汝瓷 · 氧' },
-    N: { symbol: 'N', cn: '氮', valence: 3, shape: 'hex',    name: '朱砂菱瓷 · 氮' },
-    C: { symbol: 'C', cn: '碳', valence: 4, shape: 'square', name: '乌金方印 · 碳' }
+  const FLAME_SALTS = {
+    Na: { id: 'Na', formula: 'NaCl',  name: '氯化钠', metal: '钠', colorName: '金黄色', hex: 0xffbe24, css: '#ffbe24' },
+    Cu: { id: 'Cu', formula: 'CuCl₂', name: '氯化铜', metal: '铜', colorName: '翠绿色', hex: 0x1ee882, css: '#1ee882' },
+    Sr: { id: 'Sr', formula: 'SrCl₂', name: '氯化锶', metal: '锶', colorName: '猩红色', hex: 0xff2f4a, css: '#ff2f4a' },
+    K:  { id: 'K',  formula: 'KCl',   name: '氯化钾', metal: '钾', colorName: '淡紫色', hex: 0xc57bff, css: '#c57bff' }
   };
 
-  const DIRS = {
-    up:    { dx: 0,  dy: -1, name: '上' },
-    down:  { dx: 0,  dy: 1,  name: '下' },
-    left:  { dx: -1, dy: 0,  name: '左' },
-    right: { dx: 1,  dy: 0,  name: '右' }
+  const ELECTRODES = {
+    Cu:      { id: 'Cu',      name: '红铜片', symbol: 'Cu', potential:  0.34, conductive: true,  hex: 0xd97342 },
+    Fe:      { id: 'Fe',      name: '纯铁片', symbol: 'Fe', potential: -0.44, conductive: true,  hex: 0x9aa3ad },
+    Zn:      { id: 'Zn',      name: '白锌片', symbol: 'Zn', potential: -0.76, conductive: true,  hex: 0xcbd5e1 },
+    Plastic: { id: 'Plastic', name: '塑料棒', symbol: '--', potential:  0.00, conductive: false, hex: 0x475569 }
   };
-  const DIR_LIST = ['up', 'down', 'left', 'right'];
 
-  function edgeKey(x1, y1, x2, y2) {
-    if (x1 < x2 || (x1 === x2 && y1 < y2)) return x1 + ',' + y1 + '|' + x2 + ',' + y2;
-    return x2 + ',' + y2 + '|' + x1 + ',' + y1;
-  }
-
-  // 8 关精心手作布局（均经下方 BFS 求解器数学证明零死局、非乱点可过、机关必用！）
-  // grid 字符串图例：'#' 墙, '.' 空位, 'R' 铜制 90° 顺时针转盘
-  // edges: { type: 'kiln' | 'blade', a: [x1,y1], b: [x2,y2] }
   const LEVELS = [
     {
       id: 1,
       roman: '壹',
-      title: '一滴晨露',
-      formula: 'H₂O',
-      struct: 'H — O — H',
-      molName: '水',
-      stamp: 'H₂O',
-      subtitle: '单指划动发光主控瓷扣，让悬空金珠全部牵上手',
-      tip: '氢(H) 有 1 颗金钉，氧(O) 有 2 颗金钉；相邻碰面即拉出金线连成整体。',
-      why: '<strong>化合价入门（H=1, O=2）：</strong>1 颗氧(O)天生需要拉满 2 只手，刚好牵住 2 颗各有 1 只手的氢(H)，扣满后稳定成一滴水（H₂O）。',
-      use: '<strong>现实妙用：</strong>生命离不开水，而把水通电拆开就能还原成 2 份氢气与 1 份氧气（火箭与氢能汽车的清洁燃料来源）。',
-      grid: [
-        '######',
-        '#....#',
-        '#.#..#',
-        '#....#',
-        '######'
-      ],
-      atoms: [
-        { el: 'O', x: 1, y: 1, hero: true },
-        { el: 'H', x: 4, y: 1 },
-        { el: 'H', x: 1, y: 3 }
-      ],
-      edges: []
+      title: '变色汽水',
+      trophy: 'soda',
+      trophyName: '鲜果冒泡汽水',
+      subtitle: '先用紫甘蓝汁测出酸碱变色，再配准柠檬酸与小苏打，让气泡“砰”地顶开汽水木塞！',
+      goalShort: '① 测出紫甘蓝遇酸变红、遇碱变绿  ② 酸碱配平让汽水瓶刚好冲开木塞',
+      hint: '先各点一次「滴白醋」与「加小苏打」看紫水变色；再到右瓶投入 2 勺柠檬酸 + 2 勺小苏打（1:1 刚好），点「封塞摇匀」！',
+      equation: '紫甘蓝花青素(pH指示) · 柠檬酸 + 小苏打(NaHCO₃) → CO₂↑ + 水 + 柠檬酸钠',
+      why: '紫甘蓝里的<strong>花青素</strong>是天然酸碱试纸（遇酸变粉红、遇碱变翠绿）；酸与小苏打在水中立刻中和释放大量<strong>二氧化碳气体</strong>，气压顶开木塞！',
+      use: '家庭发面蒸馒头、泡腾片入水冒泡、自制苏打水全靠酸碱中和放气；而且放气量由“较少的那一味原料”决定。'
     },
     {
       id: 2,
       roman: '贰',
-      title: '丰收氮源',
-      formula: 'NH₃',
-      struct: 'H — N(H) — H',
-      molName: '氨',
-      stamp: 'NH₃',
-      subtitle: '穿过 1 格窄门！竖着粘太高会卡门外，横着牵手才钻得过',
-      tip: '新元素：氮(N) 有 3 颗金钉！先把 1 颗氢横着牵在身旁钻过窄门，再去接另外 2 颗氢。',
-      why: '<strong>新元素 氮(N=3) 与空间顺序：</strong>1 颗氮(N)需要拉满 3 颗氢(H)成氨分子（NH₃）；分子连成整体后体积变大，必须先安排好朝向穿过窄门再合拢。',
-      use: '<strong>现实妙用：</strong>工业合成氨（哈伯法）造出的氮肥养活了全球近一半人口，液氨也常用于大型冷库高效制冷。',
-      grid: [
-        '########',
-        '#..#...#',
-        '#......#',
-        '#..#...#',
-        '########'
-      ],
-      atoms: [
-        { el: 'N', x: 1, y: 3, hero: true },
-        { el: 'H', x: 1, y: 1 },
-        { el: 'H', x: 6, y: 1 },
-        { el: 'H', x: 6, y: 3 }
-      ],
-      edges: []
+      title: '古法香皂',
+      trophy: 'soap',
+      trophyName: '莲纹古法手工皂',
+      subtitle: '油和水天生分层死活不融，加入适量草木灰碱液、控好温火并充分搅拌，把油水炼成温润手工皂！',
+      goalShort: '油水 + 2~3 勺碱液 + 60~78°C 温火 + 搅拌乳化成皂',
+      hint: '先试着直接搅拌会发现油水立刻重新分层；加入 2~3 勺草木灰碱液，把酒精灯调到 65°C 左右温火，连点「搅拌」直到凝成青白皂膏！',
+      equation: '植物油脂 + 草木灰碱液(强碱) —(60~75°C 皂化)→ 脂肪酸盐(肥皂) + 甘油',
+      why: '油和水天生互不相溶，但油脂遇碱受热发生<strong>皂化反应</strong>后，生成的肥皂分子一头亲油、一头亲水，能把油污拉进水里冲走。',
+      use: '古代没有化工洗洁精，人们用灶灰泡水（含碳酸钾碱性）加猪油/茶油熬煮成胰子，就是最早的天然手工皂。'
     },
     {
       id: 3,
       roman: '叁',
-      title: '灶下蓝火',
-      formula: 'CH₄',
-      struct: 'C(H)₄',
-      molName: '甲烷',
-      stamp: 'CH₄',
-      subtitle: '乌金碳(C)要牵满四面 4 颗氢，善用墙角空位绕接最后一颗',
-      tip: '新元素：碳(C) 有 4 颗金钉（上下左右全满才圆满）！注意留出四面空间去接 4 颗氢。',
-      why: '<strong>万物骨架 碳(C=4)：</strong>碳原子拥有 4 颗金钉，能向四面八方伸出 4 条键，把 4 颗氢(H)全拉满就成了最简洁的有机燃料——甲烷（CH₄）。',
-      use: '<strong>现实妙用：</strong>家里燃气灶冒出的蓝色火焰主力就是天然气（甲烷），充分燃烧后只生成水蒸气和二氧化碳，干净热值高。',
-      grid: [
-        '#######',
-        '#.....#',
-        '#...#.#',
-        '#.....#',
-        '#.....#',
-        '#.....#',
-        '#######'
-      ],
-      atoms: [
-        { el: 'C', x: 3, y: 3, hero: true },
-        { el: 'H', x: 2, y: 1 },
-        { el: 'H', x: 1, y: 3 },
-        { el: 'H', x: 5, y: 4 },
-        { el: 'H', x: 3, y: 5 }
-      ],
-      edges: []
+      title: '封窑炼炭',
+      trophy: 'kiln',
+      trophyName: '黑亮上等窑炭',
+      subtitle: '同样烧一窑柴，氧气多寡天差地别——调好进风口挡板与窑温，炼出黑亮木炭（千万别烧成灰或闷出毒气）！',
+      goalShort: '封紧风门（含氧 ≤15%）+ 高温（≥480°C）干馏出黑亮木炭',
+      hint: '大开风门木头会烧成白灰，半开风门会闷出剧毒一氧化碳(CO)警报！把风门关到 0~10% 隔绝氧气、窑温升至 500°C 以上再点火。',
+      equation: '足氧：C + O₂ → CO₂(白灰) ｜ 半氧：2C + O₂ → 2CO(毒气) ｜ 绝氧干馏：木材 → 黑亮木炭',
+      why: '木头烧透变成白灰是因为<strong>氧气太足</strong>把碳全氧化成了 CO₂；只有<strong>隔绝空气高温干馏</strong>赶走水分与木焦油，才能留下纯度极高的致密木炭。',
+      use: '冬日室内炭炉切忌半封门闷烧！氧气半缺不缺时最容易产生无色无味的剧毒一氧化碳(CO)，必须保持室内通风。'
     },
     {
       id: 4,
       roman: '肆',
-      title: '山林清气',
-      formula: 'O₂',
-      struct: 'O = O',
-      molName: '氧气',
-      stamp: 'O₂',
-      subtitle: '新机关【窑火纹边】：让已牵手的两颗氧跨过火纹，拉出双道金键！',
-      tip: '两颗氧(O)单牵一次各还剩 1 颗空金钉，推着它们跨过发光窑火边即可升级为双键。',
-      why: '<strong>共价双键（O=O）：</strong>两颗氧原子各有 2 只手，互相拉一道单键还各空 1 只手；穿过窑火升级为两道并行的“双键”后，双方才双双圆满成氧气（O₂）。',
-      use: '<strong>现实妙用：</strong>空气里约 21% 是氧气，供呼吸与助燃；森林光合作用与医院高压氧舱里流动的都是这副双键结构。',
-      grid: [
-        '#######',
-        '#.....#',
-        '#..#..#',
-        '#.....#',
-        '#######'
-      ],
-      atoms: [
-        { el: 'O', x: 1, y: 1, hero: true },
-        { el: 'O', x: 4, y: 3 }
-      ],
-      edges: [
-        { type: 'kiln', a: [3, 1], b: [4, 1] }
-      ]
+      title: '培育蓝晶',
+      trophy: 'crystal',
+      trophyName: '湛蓝硫酸铜大晶簇',
+      subtitle: '冷水化不开蓝粉、急冷只出碎渣渣——用热水配出饱和深蓝液，再选对降温法长出宝石级大晶簇！',
+      goalShort: '① 加热至 ≥78°C 溶入 ≥4 勺蓝粉饱和  ② 选择保温慢冷长出大晶簇',
+      hint: '先开酒精灯把水烧到 80°C 以上并加入 4~5 勺硫酸铜蓝粉至完全溶解；接着选「保温慢冷 + 悬晶种」（选冰水急冷只会析出碎渣）。',
+      equation: 'CuSO₄(高温高溶解度饱和液) —(缓慢降温重结晶)→ CuSO₄·5H₂O(五水硫酸铜蓝宝石单晶)',
+      why: '大多数固体<strong>越热越能溶</strong>；冷却时若骤冷，溶质来不及排队只能结成细碎粉末；<strong>保温慢冷</strong>让离子顺着晶种整齐生长，才出棱角分明的大晶体。',
+      use: '冰糖厂吊线养大块黄冰糖、半导体工厂缓慢拉制单晶硅棒，背后的核心原理都是控制过饱和度与慢速结晶。'
     },
     {
       id: 5,
       roman: '伍',
-      title: '灭焰汽泡',
-      formula: 'CO₂',
-      struct: 'O = C = O',
-      molName: '二氧化碳',
-      stamp: 'CO₂',
-      subtitle: '借窑火把碳的 4 只手左右各拉双键锁满！缺氧没烧透可危险啦',
-      tip: '碳(C)牵满 2 颗氧后，分别让左键、右键穿过窑火纹边升成双键（O=C=O）。',
-      why: '<strong>充分氧化（O=C=O）：</strong>碳的 4 只手被 2 颗氧用两道双键彻底锁满，已经烧透、无法继续抢氧，因此既不燃烧也不助燃。',
-      use: '<strong>生活保命：</strong>通风烧透成 CO₂ 能灭火、溶水做碳酸汽水；但<strong>冬日室内闷炭缺氧没烧透时，会产生无色无味剧毒一氧化碳（CO）</strong>，务必开窗通风！',
-      coWarning: '⚠️ 缺氧没烧透！现实里闷炉缺氧会产生剧毒一氧化碳(CO)，快再接 1 颗氧并过窑火烧透成稳定 CO₂！',
-      grid: [
-        '########',
-        '#......#',
-        '#..##..#',
-        '#......#',
-        '########'
-      ],
-      atoms: [
-        { el: 'C', x: 2, y: 1, hero: true },
-        { el: 'O', x: 1, y: 3 },
-        { el: 'O', x: 6, y: 3 }
-      ],
-      edges: [
-        { type: 'kiln', a: [4, 1], b: [5, 1] },
-        { type: 'kiln', a: [2, 3], b: [3, 3] }
-      ]
+      title: '焰色烟花',
+      trophy: 'firework',
+      trophyName: '三色鎏金礼花筒',
+      subtitle: '先用酒精灯亲自试烧 4 瓶无色金属盐找出对应焰色，再按庆典订单装填礼花筒，点燃三色夜空！',
+      goalShort: '订单：内圈【翠绿】 · 中圈【猩红】 · 外圈【金黄】',
+      hint: '先点 4 瓶盐的「试色」观察火焰变成什么颜色，再往礼花筒 1/2/3 仓依次装入 氯化铜(翠绿) → 氯化锶(猩红) → 氯化钠(金黄)，点「点火升空」！',
+      equation: '金属焰色反应：Cu²⁺(翠绿) · Sr²⁺(猩红) · Na⁺(金黄) · K⁺(淡紫)',
+      why: '不同金属元素的电子被高温火焰激发后，落回低能级时会放出<strong>固定颜色的特征光谱</strong>，这是元素自带的“彩色指纹”。',
+      use: '节日夜空里漫天红绿金紫的烟花、以及天文学家靠星光判断几百光年外恒星含有什么金属元素，用的全是这一原理。'
     },
     {
       id: 6,
       roman: '陆',
-      title: '伤口净泡',
-      formula: 'H₂O₂',
-      struct: 'H — O — O — H',
-      molName: '双氧水',
-      stamp: 'H₂O₂',
-      subtitle: '新机关【红玉切刃】：先粘合当拐杖，再切开重组拼出双氧链！',
-      tip: '过早把 2 颗氢都贴在同一颗氧上会变成死水！推过发光红玉切刃可“铮”地拆开重连。',
-      why: '<strong>断键重组（H—O—O—H）：</strong>双氧水比水多塞了 1 颗氧，中间的 O—O 单键比普通键更脆弱，一遇到伤口里的酶就会立刻断开释放氧气。',
-      use: '<strong>现实妙用：</strong>擦伤涂医用双氧水时“滋滋”冒白泡，正是它在分解产氧杀菌；也因此必须装在棕色避光瓶里，防止晒太阳提前分解成普通水。',
-      grid: [
-        '########',
-        '#......#',
-        '#......#',
-        '#......#',
-        '#.#....#',
-        '########'
-      ],
-      atoms: [
-        { el: 'O', x: 1, y: 2, hero: true },
-        { el: 'H', x: 2, y: 2 },
-        { el: 'H', x: 1, y: 1 },
-        { el: 'O', x: 5, y: 2 }
-      ],
-      edges: [
-        { type: 'blade', a: [3, 2], b: [4, 2] }
-      ]
+      title: '柠檬点灯',
+      trophy: 'lemon',
+      trophyName: '柠檬原电池暖灯',
+      subtitle: '挑对两种不同金属片插进酸柠檬，再串联足够节数把电压推过 1.8V，点亮桌上的暖光小灯泡！',
+      goalShort: '选两种不同导电金属（如铜+锌）并串联 ≥2 颗柠檬，电压达到 ≥1.80V',
+      hint: '插两片相同金属或塑料棒都是 0V！把左右电极分别换成「红铜片(Cu)」和「白锌片(Zn)」（电位差最大），再串联 2~3 颗柠檬即可突破 1.8V 点亮！',
+      equation: '原电池：Zn(负极失电子) | 柠檬酸电解质 | Cu(正极) ≈ 0.92V/节 × 串联节数',
+      why: '电池发电需要三个条件：<strong>两种活动性不同的金属</strong> + <strong>电解质溶液</strong> + <strong>闭合回路</strong>。锌比铜更活泼，电子顺着铜线从锌流向铜形成电流！',
+      use: '一节普通干电池只有 1.5V，遥控器/手电筒里把两节电池首尾相连（串联），正是为了把电压叠加到 3.0V 驱动电路。'
     },
     {
       id: 7,
       roman: '柒',
-      title: '薯片护鲜气',
-      formula: 'N₂',
-      struct: 'N ≡ N',
-      molName: '氮气',
-      stamp: 'N₂',
-      subtitle: '新机关【铜制转盘】：竖着进不了横窑火？踩上铜盘顺时针转 90° 拉三道金锁！',
-      tip: '踏上铜制转盘时整组会顺时针旋转 90°；连过两次窑火把氮(N)拉满三键（N≡N）！',
-      why: '<strong>超稳三键（N≡N）：</strong>2 颗氮原子各有 3 颗金钉，必须紧紧拉满整整三道并行金键才能圆满——三道锁极难被撬开，化学性质极其“懒惰”稳定。',
-      use: '<strong>现实妙用：</strong>氮气占了空气的 78%！正因为它稳得不乱氧化食物，薯片袋、坚果袋里鼓鼓囊囊充的全是氮气，既防压碎又保脆防变质。',
-      grid: [
-        '########',
-        '#...#..#',
-        '#..R...#',
-        '#......#',
-        '#..#...#',
-        '########'
-      ],
-      atoms: [
-        { el: 'N', x: 1, y: 1, hero: true },
-        { el: 'N', x: 1, y: 3 }
-      ],
-      edges: [
-        { type: 'kiln', a: [4, 2], b: [5, 2] },
-        { type: 'kiln', a: [5, 3], b: [6, 3] }
-      ]
-    },
-    {
-      id: 8,
-      roman: '捌',
-      title: '苹果催熟香',
-      formula: 'C₂H₄',
-      struct: 'H₂C = CH₂',
-      molName: '乙烯',
-      stamp: 'C₂H₄',
-      subtitle: '压轴三合一：借窑火拉双键、用铜盘旋角，让 2 碳 4 氢全数圆满！',
-      tip: '2 颗碳(C)之间拉出 1 道双键（C=C），再各自牵住 2 颗氢(H)，全盘 6 颗瓷扣零落单！',
-      why: '<strong>碳碳双键（H₂C=CH₂）：</strong>2 颗碳之间用窑火拉出双键各占 2 只手，剩下各 2 只手刚好牵满 4 颗氢，组成天然植物激素——乙烯（C₂H₄）。',
-      use: '<strong>现实妙用：</strong>家里买回生硬的青香蕉、猕猴桃，和一颗熟苹果装在同一个袋子里两天就变甜软——正是熟苹果悄悄释放的乙烯气体在帮忙催熟！',
-      grid: [
-        '########',
-        '#......#',
-        '#..R...#',
-        '#......#',
-        '#......#',
-        '########'
-      ],
-      atoms: [
-        { el: 'C', x: 1, y: 1, hero: true },
-        { el: 'C', x: 1, y: 3 },
-        { el: 'H', x: 6, y: 1 },
-        { el: 'H', x: 4, y: 1 },
-        { el: 'H', x: 6, y: 4 },
-        { el: 'H', x: 4, y: 4 }
-      ],
-      edges: [
-        { type: 'kiln', a: [3, 1], b: [4, 1] },
-        { type: 'blade', a: [2, 3], b: [3, 3] }
-      ]
+      title: '铁钉镀铜',
+      trophy: 'nail',
+      trophyName: '玫瑰金镀铜铁钉',
+      subtitle: '生锈的旧铁钉直接浸蓝液没反应！先选对溶液洗掉氧化铁锈，再浸入硫酸铜蓝液见证“铁把铜抢出来”！',
+      goalShort: '① 用稀醋酸洗净铁锈露纯铁  ② 浸入硫酸铜蓝液镀出红铜、蓝水变浅绿',
+      hint: '清水洗不掉锈、盐水反而生更多锈！先选「稀醋酸」浸洗除锈露出银亮铁钉，再切换到「硫酸铜蓝液」静置镀上一层闪亮玫瑰金红铜！',
+      equation: '除锈：Fe₂O₃ + 6H⁺ → 2Fe³⁺ + 3H₂O ｜ 置换：Fe + CuSO₄(蓝) → FeSO₄(浅绿) + Cu↓(红铜)',
+      why: '铁锈会隔绝反应，用<strong>酸液溶解铁锈</strong>露出纯铁后，由于<strong>铁比铜更活泼</strong>，铁原子主动进入溶液变成浅绿 Fe²⁺，把蓝液里的铜离子“置换”成亮红铜镀在钉子上！',
+      use: '我国西汉《淮南万毕术》记载的“曾青得铁则化为铜”，以及宋代湿法炼铜工艺，正是世界上最早大规模利用这一置换反应的智慧。'
     }
   ];
 
-  // --- 状态构建与工具 ---
-  function buildLevelMeta(lvl) {
-    const h = lvl.grid.length;
-    const w = lvl.grid[0].length;
-    const walls = new Set();
-    const rotators = new Set();
-    for (let y = 0; y < h; y++) {
-      for (let x = 0; x < w; x++) {
-        const ch = lvl.grid[y][x];
-        if (ch === '#') walls.add(x + ',' + y);
-        if (ch === 'R') rotators.add(x + ',' + y);
-      }
+  function createStageState(stageId) {
+    switch (stageId) {
+      case 1:
+        return {
+          stageId: 1,
+          ph: 7.0,
+          sawAcid: false,
+          sawBase: false,
+          citric: 0,
+          soda: 0,
+          pressure: 0,
+          corkPopped: false,
+          foamOverflow: false,
+          solved: false,
+          feedback: '先往左瓶紫甘蓝汁里滴白醋或加小苏打看看变色，再到右瓶调配柠檬酸与小苏打！',
+          mood: 'info'
+        };
+      case 2:
+        return {
+          stageId: 2,
+          alkali: 0,
+          temp: 25,
+          stir: 0,
+          emulsified: 0,
+          failedReason: '',
+          solved: false,
+          feedback: '油层浮在水面上，试着直接搅拌看看，再加入草木灰碱液并调好酒精灯温火！',
+          mood: 'info'
+        };
+      case 3:
+        return {
+          stageId: 3,
+          oxygen: 70,
+          temp: 320,
+          outcome: 'idle', // idle | scorched | ash | co_danger | charcoal
+          firedCount: 0,
+          solved: false,
+          feedback: '调节下方「风门含氧量」和「窑温」，点【点火烧窑】观察不同氧气量下木头会变成什么！',
+          mood: 'info'
+        };
+      case 4:
+        return {
+          stageId: 4,
+          temp: 25,
+          powder: 0,
+          dissolved: 0,
+          saturatedHot: false,
+          cooling: 'none', // none | quench | slow
+          crystalGrowth: 0,
+          solved: false,
+          feedback: '先试着往冷水或热水里加硫酸铜蓝粉，配出 80°C 热饱和深蓝液，再选择降温结晶方式！',
+          mood: 'info'
+        };
+      case 5:
+        return {
+          stageId: 5,
+          activeFlameSalt: null,
+          testedSalts: {},
+          slots: [null, null, null], // target: ['Cu', 'Sr', 'Na']
+          target: ['Cu', 'Sr', 'Na'],
+          lastLaunchColors: null,
+          launchSeq: 0,
+          solved: false,
+          feedback: '点击 4 瓶金属盐的【焰色试烧】找出各自火焰颜色，按订单「内绿 · 中红 · 外黄」装填礼花筒！',
+          mood: 'info'
+        };
+      case 6:
+        return {
+          stageId: 6,
+          leftEl: 'Cu',
+          rightEl: 'Cu',
+          lemons: 1,
+          cellV: 0,
+          totalV: 0,
+          bulbLit: false,
+          solved: false,
+          feedback: '当前两片都是红铜片，电压表为 0.00V！换两种不同金属并调整串联柠檬数，冲破 1.80V 点亮小灯！',
+          mood: 'info'
+        };
+      case 7:
+        return {
+          stageId: 7,
+          bath: 'water', // water | acid | cuso4 | salt
+          rust: 100,
+          copperPlate: 0,
+          solutionShift: 0, // 0 = sapphire blue, 1 = pale green FeSO4
+          dipped: false,
+          solved: false,
+          feedback: '这枚铁钉满身红锈！选择下方溶液并点击【浸入反应】，亲手除锈并镀出玫瑰金红铜！',
+          mood: 'info'
+        };
+      default:
+        throw new Error('Unknown stageId: ' + stageId);
     }
-    const edgeMap = {};
-    (lvl.edges || []).forEach(function (e) {
-      edgeMap[edgeKey(e.a[0], e.a[1], e.b[0], e.b[1])] = e.type;
-    });
-    return { w: w, h: h, walls: walls, rotators: rotators, edgeMap: edgeMap };
   }
 
-  function bondKey(i, j) { return i < j ? (i + '-' + j) : (j + '-' + i); }
-
-  function cloneState(st) {
-    return {
-      atoms: st.atoms.map(function (a) { return { el: a.el, x: a.x, y: a.y, hero: !!a.hero }; }),
-      bonds: Object.assign({}, st.bonds)
-    };
-  }
-
-  function usedBonds(st, idx) {
-    let sum = 0;
-    const n = st.atoms.length;
-    for (let j = 0; j < n; j++) {
-      if (j === idx) continue;
-      sum += st.bonds[bondKey(idx, j)] || 0;
-    }
-    return sum;
-  }
-
-  function freeValence(st, idx) {
-    return ELEMENTS[st.atoms[idx].el].valence - usedBonds(st, idx);
-  }
-
-  function getConnectedGroups(st) {
-    const n = st.atoms.length;
-    const vis = new Array(n).fill(false);
-    const groups = [];
-    for (let i = 0; i < n; i++) {
-      if (vis[i]) continue;
-      const g = [];
-      const q = [i];
-      vis[i] = true;
-      while (q.length) {
-        const u = q.shift();
-        g.push(u);
-        for (let v = 0; v < n; v++) {
-          if (!vis[v] && (st.bonds[bondKey(u, v)] || 0) > 0) {
-            vis[v] = true;
-            q.push(v);
-          }
-        }
-      }
-      groups.push(g);
-    }
-    return groups;
-  }
-
-  function autoBond(st, events, meta) {
-    const n = st.atoms.length;
-    for (let i = 0; i < n; i++) {
-      for (let j = i + 1; j < n; j++) {
-        const a = st.atoms[i], b = st.atoms[j];
-        if (Math.abs(a.x - b.x) + Math.abs(a.y - b.y) !== 1) continue;
-        if (meta && meta.edgeMap[edgeKey(a.x, a.y, b.x, b.y)] === 'blade') continue;
-        const bk = bondKey(i, j);
-        if ((st.bonds[bk] || 0) > 0) continue;
-        if (freeValence(st, i) > 0 && freeValence(st, j) > 0) {
-          st.bonds[bk] = 1;
-          if (events) events.push({ type: 'bond', i: i, j: j, order: 1 });
-        }
-      }
-    }
-  }
-
-  function createInitialState(lvl) {
-    const meta = buildLevelMeta(lvl);
-    const st = {
-      atoms: lvl.atoms.map(function (a) { return { el: a.el, x: a.x, y: a.y, hero: !!a.hero }; }),
-      bonds: {}
-    };
-    autoBond(st, null, meta);
-    return st;
-  }
-
-  function isSolved(st) {
-    const n = st.atoms.length;
-    for (let i = 0; i < n; i++) {
-      if (freeValence(st, i) !== 0) return false;
-    }
-    return getConnectedGroups(st).length === 1;
-  }
-
-  // 检测第 5 关“缺氧未满 CO 警示”条件：碳已连 1 颗氧但还有空手
-  function checkCoWarning(lvl, st) {
-    if (!lvl.coWarning) return false;
-    let cIdx = -1;
-    for (let i = 0; i < st.atoms.length; i++) {
-      if (st.atoms[i].el === 'C') { cIdx = i; break; }
-    }
-    if (cIdx < 0) return false;
-    let bondedO = 0;
-    for (let j = 0; j < st.atoms.length; j++) {
-      if (st.atoms[j].el === 'O' && (st.bonds[bondKey(cIdx, j)] || 0) > 0) bondedO++;
-    }
-    return bondedO === 1 && freeValence(st, cIdx) > 0;
-  }
-
-  // 单步确定性移动（支持刚体推挤、边位红玉切刃、边位窑火升级、格位铜制 90° 转盘、自动成键）
-  function stepMove(lvl, meta, state, dirName) {
-    const d = DIRS[dirName];
-    if (!d) return { moved: false, state: state, events: [] };
-
-    const st = cloneState(state);
-    const n = st.atoms.length;
-    let heroIdx = 0;
-    for (let i = 0; i < n; i++) if (st.atoms[i].hero) { heroIdx = i; break; }
-
-    const groups = getConnectedGroups(st);
-    const atomToGroup = new Array(n);
-    groups.forEach(function (g, gi) { g.forEach(function (ai) { atomToGroup[ai] = gi; }); });
-
-    const posMap = {};
-    for (let i = 0; i < n; i++) posMap[st.atoms[i].x + ',' + st.atoms[i].y] = i;
-
-    // 收集被主控组连锁推动的所有刚体组
-    const movingGroups = new Set([atomToGroup[heroIdx]]);
-    const queue = [atomToGroup[heroIdx]];
-    let blockedAt = null;
-
-    while (queue.length > 0) {
-      const gi = queue.shift();
-      const g = groups[gi];
-      for (let k = 0; k < g.length; k++) {
-        const ai = g[k];
-        const nx = st.atoms[ai].x + d.dx;
-        const ny = st.atoms[ai].y + d.dy;
-        if (nx < 0 || nx >= meta.w || ny < 0 || ny >= meta.h || meta.walls.has(nx + ',' + ny)) {
-          blockedAt = { x: nx, y: ny, atomIdx: ai };
-          return { moved: false, state: state, blockedAt: blockedAt, events: [{ type: 'bump', x: nx, y: ny, atomIdx: ai }] };
-        }
-        const occ = posMap[nx + ',' + ny];
-        if (occ !== undefined) {
-          const og = atomToGroup[occ];
-          if (!movingGroups.has(og)) {
-            movingGroups.add(og);
-            queue.push(og);
-          }
-        }
-      }
-    }
-
+  function applyAction(st, action, payload) {
+    const s = JSON.parse(JSON.stringify(st));
     const events = [];
-    const movedAtoms = new Set();
-    movingGroups.forEach(function (gi) {
-      groups[gi].forEach(function (ai) {
-        st.atoms[ai].x += d.dx;
-        st.atoms[ai].y += d.dy;
-        movedAtoms.add(ai);
-      });
-    });
 
-    // 检查移动后的边位机关：红玉切刃(blade) 与 窑火纹边(kiln)
-    const keys = Object.keys(st.bonds);
-    for (let k = 0; k < keys.length; k++) {
-      const bk = keys[k];
-      const ord = st.bonds[bk];
-      if (!ord) continue;
-      const parts = bk.split('-');
-      const i = Number(parts[0]), j = Number(parts[1]);
-      if (!movedAtoms.has(i) && !movedAtoms.has(j)) continue;
-      const a = st.atoms[i], b = st.atoms[j];
-      const ek = edgeKey(a.x, a.y, b.x, b.y);
-      const et = meta.edgeMap[ek];
-      if (et === 'blade') {
-        delete st.bonds[bk];
-        events.push({ type: 'slice', i: i, j: j, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
-      } else if (et === 'kiln') {
-        if (ord < 3 && freeValence(st, i) > 0 && freeValence(st, j) > 0) {
-          st.bonds[bk] = ord + 1;
-          events.push({ type: 'kiln', i: i, j: j, order: ord + 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
-        }
-      }
-    }
-
-    // 检查铜制转盘（R）：移动中的主控组若踏上转盘，尝试顺时针旋转 90°：(dx, dy) -> (-dy, dx)
-    const newGroups = getConnectedGroups(st);
-    const heroGroup = newGroups.find(function (g) { return g.indexOf(heroIdx) >= 0; }) || [heroIdx];
-    if (heroGroup.length > 1) {
-      let pivot = null;
-      for (let k = 0; k < heroGroup.length; k++) {
-        const a = st.atoms[heroGroup[k]];
-        if (meta.rotators.has(a.x + ',' + a.y)) {
-          pivot = { x: a.x, y: a.y };
-          break;
-        }
-      }
-      if (pivot) {
-        const heroSet = new Set(heroGroup);
-        const otherPos = new Set();
-        for (let i = 0; i < n; i++) {
-          if (!heroSet.has(i)) otherPos.add(st.atoms[i].x + ',' + st.atoms[i].y);
-        }
-        let canRotate = true;
-        const rotTargets = [];
-        for (let k = 0; k < heroGroup.length; k++) {
-          const ai = heroGroup[k];
-          const relX = st.atoms[ai].x - pivot.x;
-          const relY = st.atoms[ai].y - pivot.y;
-          const rx = pivot.x - relY;
-          const ry = pivot.y + relX;
-          if (rx < 0 || rx >= meta.w || ry < 0 || ry >= meta.h || meta.walls.has(rx + ',' + ry) || otherPos.has(rx + ',' + ry)) {
-            canRotate = false;
-            break;
-          }
-          rotTargets.push({ ai: ai, x: rx, y: ry });
-        }
-        if (canRotate) {
-          rotTargets.forEach(function (rt) {
-            st.atoms[rt.ai].x = rt.x;
-            st.atoms[rt.ai].y = rt.y;
-          });
-          events.push({ type: 'rotate', pivotX: pivot.x, pivotY: pivot.y, group: heroGroup.slice() });
-          // 旋转后再次检查是否恰好跨到窑火/红玉刃上
-          Object.keys(st.bonds).forEach(function (bk) {
-            const ord = st.bonds[bk];
-            if (!ord) return;
-            const pts = bk.split('-');
-            const i = Number(pts[0]), j = Number(pts[1]);
-            if (!heroSet.has(i) || !heroSet.has(j)) return;
-            const a = st.atoms[i], b = st.atoms[j];
-            const et = meta.edgeMap[edgeKey(a.x, a.y, b.x, b.y)];
-            if (et === 'blade') {
-              delete st.bonds[bk];
-              events.push({ type: 'slice', i: i, j: j, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
-            } else if (et === 'kiln' && ord < 3 && freeValence(st, i) > 0 && freeValence(st, j) > 0) {
-              st.bonds[bk] = ord + 1;
-              events.push({ type: 'kiln', i: i, j: j, order: ord + 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
-            }
-          });
+    if (s.stageId === 1) {
+      if (action === 'add_vinegar') {
+        s.ph = Math.max(2.0, +(s.ph - 2.2).toFixed(1));
+        if (s.ph <= 4.8) s.sawAcid = true;
+        s.feedback = s.ph <= 4.8
+          ? '变色啦！紫甘蓝汁遇白醋（酸性 pH ' + s.ph + '）立刻变成玫红色！再加小苏打试试碱性颜色。'
+          : '加入白醋，溶液偏向酸性（pH ' + s.ph + '），再滴一滴看看！';
+        s.mood = 'good';
+        events.push('pour');
+      } else if (action === 'add_baking_soda') {
+        s.ph = Math.min(11.0, +(s.ph + 2.2).toFixed(1));
+        if (s.ph >= 9.0) s.sawBase = true;
+        s.feedback = s.ph >= 9.0
+          ? '哇！紫甘蓝汁遇小苏打（碱性 pH ' + s.ph + '）立刻变成翡翠绿！现在调配右侧汽水瓶吧！'
+          : '加入小苏打，溶液偏向碱性（pH ' + s.ph + '），再加一勺看看！';
+        s.mood = 'good';
+        events.push('pour');
+      } else if (action === 'reset_beaker') {
+        s.ph = 7.0;
+        s.feedback = '已换回中性紫甘蓝汁（pH 7.0）。';
+        s.mood = 'info';
+      } else if (action === 'set_citric') {
+        s.citric = Math.max(0, Math.min(5, Number(payload) || 0));
+        s.corkPopped = false; s.foamOverflow = false;
+        s.feedback = '汽水瓶已放 ' + s.citric + ' 勺柠檬酸、' + s.soda + ' 勺小苏打，点【封塞摇匀】看气压反应！';
+        s.mood = 'info';
+        events.push('scoop');
+      } else if (action === 'set_soda') {
+        s.soda = Math.max(0, Math.min(5, Number(payload) || 0));
+        s.corkPopped = false; s.foamOverflow = false;
+        s.feedback = '汽水瓶已放 ' + s.citric + ' 勺柠檬酸、' + s.soda + ' 勺小苏打，点【封塞摇匀】看气压反应！';
+        s.mood = 'info';
+        events.push('scoop');
+      } else if (action === 'shake_bottle') {
+        const limiting = Math.min(s.citric, s.soda);
+        const diff = Math.abs(s.citric - s.soda);
+        s.pressure = +(limiting * 0.78).toFixed(2);
+        s.corkPopped = false;
+        s.foamOverflow = false;
+        if (limiting === 0) {
+          s.feedback = '毫无气泡（0.0 atm）！光有酸或光有碱不会中和产气，必须两种原料同时在水中相遇！';
+          s.mood = 'warn';
+          events.push('bump');
+        } else if (limiting === 1) {
+          s.feedback = '只冒了些细小气泡（' + s.pressure + ' atm），气压太弱顶不开木塞！把较少的那一味也加到 2~3 勺吧。';
+          s.mood = 'warn';
+          events.push('fizz');
+        } else if (limiting >= 4) {
+          s.foamOverflow = true;
+          s.feedback = '噗嗤——泡沫井喷喷了一桌（' + s.pressure + ' atm 严重超压）！酸碱放太多太猛啦，减回 2~3 勺刚刚好！';
+          s.mood = 'danger';
+          events.push('overflow');
+        } else if (diff >= 2) {
+          s.feedback = '虽然冒了气泡（' + s.pressure + ' atm），但原料比例失衡浪费了多余粉末，口感太酸/太涩！尽量 1:1 配平（如 2:2 或 3:3）。';
+          s.mood = 'warn';
+          events.push('fizz');
         } else {
-          events.push({ type: 'rotBlocked', pivotX: pivot.x, pivotY: pivot.y });
+          s.corkPopped = true;
+          events.push('pop');
+          if (s.sawAcid && s.sawBase) {
+            s.solved = true;
+            s.feedback = '砰！木塞应声弹飞，一瓶清冽冒泡汽水成器！（且已完成花青素酸碱双色测试）';
+            s.mood = 'win';
+            events.push('win');
+          } else {
+            s.feedback = '砰！汽水木塞冲开啦！别忘了再去左侧紫甘蓝汁把「酸红」「碱绿」都试出来，即可圆满成器！';
+            s.mood = 'good';
+          }
+        }
+      }
+      if (s.corkPopped && s.sawAcid && s.sawBase && !s.solved) {
+        s.solved = true;
+        s.feedback = '花青素酸碱变色与汽水中和产气全部完成，鲜果汽水正式收入陈列架！';
+        s.mood = 'win';
+        events.push('win');
+      }
+    }
+
+    else if (s.stageId === 2) {
+      if (action === 'set_alkali') {
+        s.alkali = Math.max(0, Math.min(5, Number(payload) || 0));
+        s.failedReason = '';
+        s.feedback = '已加入 ' + s.alkali + ' 勺草木灰碱液（推荐 2~3 勺），调好酒精灯温火后开始搅拌！';
+        s.mood = 'info';
+        events.push('pour');
+      } else if (action === 'set_temp') {
+        s.temp = Math.max(25, Math.min(100, Number(payload) || 25));
+        s.failedReason = '';
+        if (s.temp >= 90) {
+          s.feedback = '火力太猛（' + s.temp + '°C）！高温会把皂液煮沸飞溅糊锅，调回 60~78°C 温火！';
+          s.mood = 'danger';
+          events.push('sizzle');
+        } else if (s.temp >= 58 && s.temp <= 78) {
+          s.feedback = '火候绝佳（' + s.temp + '°C 温火），正是皂化反应黄金温区！';
+          s.mood = 'good';
+          events.push('flame');
+        } else {
+          s.feedback = '当前锅温 ' + s.temp + '°C，偏凉反应慢，建议调高至 60~78°C。';
+          s.mood = 'info';
+          events.push('flame');
+        }
+      } else if (action === 'stir') {
+        if (s.alkali === 0) {
+          s.stir = 10;
+          s.emulsified = 0;
+          s.feedback = '白搅了一场！油和水天生互不相溶，手一停又分成上下两层。必须先加【草木灰碱液】！';
+          s.mood = 'warn';
+          events.push('stir_fail');
+        } else if (s.temp < 55) {
+          s.stir = Math.min(25, s.stir + 8);
+          s.feedback = '锅太凉（' + s.temp + '°C），油脂与碱液反应极慢结不成膏！先把酒精灯调到 60~78°C！';
+          s.mood = 'warn';
+          events.push('stir');
+        } else if (s.temp >= 90) {
+          s.failedReason = 'boil';
+          s.stir = 0; s.emulsified = 0;
+          s.feedback = '咕嘟溢锅了！' + s.temp + '°C 高温把皂液煮成焦糊粗泡，快把火降到 60~78°C 重搅！';
+          s.mood = 'danger';
+          events.push('overflow');
+        } else if (s.alkali >= 4) {
+          s.stir = Math.min(100, s.stir + 35);
+          s.emulsified = s.stir / 100;
+          if (s.stir >= 100) {
+            s.failedReason = 'caustic';
+            s.feedback = '结块发白脆裂！碱液加过量（' + s.alkali + ' 勺，pH>12）变成了烧手的强碱废皂！减到 2~3 勺再搅！';
+            s.mood = 'danger';
+            events.push('bump');
+          } else {
+            s.feedback = '正在搅拌（' + s.stir + '%），但锅里碱味刺鼻偏重……';
+            s.mood = 'warn';
+            events.push('stir');
+          }
+        } else if (s.alkali === 1) {
+          s.stir = Math.min(60, s.stir + 20);
+          s.emulsified = 0.35;
+          s.feedback = '碱液只有 1 勺不够把油全部皂化，表层还浮着一层油花！再补 1~2 勺草木灰碱液！';
+          s.mood = 'warn';
+          events.push('stir');
+        } else {
+          s.stir = Math.min(100, s.stir + 34);
+          s.emulsified = s.stir / 100;
+          events.push('stir');
+          if (s.stir >= 100) {
+            s.solved = true;
+            s.feedback = '皂化乳化圆满完成！油水彻底交融，冷却脱模出一块温润莲纹古法手工皂！';
+            s.mood = 'win';
+            events.push('win');
+          } else {
+            s.feedback = '油水正在肉眼可见地乳化变浓稠（' + s.stir + '%），再搅一两下就成皂膏！';
+            s.mood = 'good';
+          }
         }
       }
     }
 
-    // 最后执行自动成键（相邻且均有空余化合价，且中间无红玉切刃阻隔）
-    autoBond(st, events, meta);
-
-    return {
-      moved: true,
-      state: st,
-      solved: isSolved(st),
-      coWarning: checkCoWarning(lvl, st),
-      events: events
-    };
-  }
-
-  function serializeState(st) {
-    let s = '';
-    for (let i = 0; i < st.atoms.length; i++) {
-      s += st.atoms[i].x + ',' + st.atoms[i].y + ';';
-    }
-    const bks = Object.keys(st.bonds).sort();
-    for (let i = 0; i < bks.length; i++) {
-      if (st.bonds[bks[i]]) s += bks[i] + ':' + st.bonds[bks[i]] + ',';
-    }
-    return s;
-  }
-
-  // 实时 BFS 最短路径求解器（既用于自动化验关，也用于局内「🍵 窑主活提点」！）
-  function solveBFS(lvl, startState, maxStates) {
-    const limit = maxStates || 35000;
-    const meta = buildLevelMeta(lvl);
-    const start = startState ? cloneState(startState) : createInitialState(lvl);
-    if (isSolved(start)) return { solvable: true, path: [], explored: 1 };
-
-    const visited = new Set([serializeState(start)]);
-    const queue = [{ st: start, path: [] }];
-    let head = 0;
-
-    while (head < queue.length && visited.size < limit) {
-      const cur = queue[head++];
-      for (let i = 0; i < DIR_LIST.length; i++) {
-        const dir = DIR_LIST[i];
-        const res = stepMove(lvl, meta, cur.st, dir);
-        if (!res.moved) continue;
-        const key = serializeState(res.state);
-        if (visited.has(key)) continue;
-        const nextPath = cur.path.concat(dir);
-        if (res.solved) {
-          return { solvable: true, path: nextPath, explored: visited.size + 1, finalState: res.state };
+    else if (s.stageId === 3) {
+      if (action === 'set_oxygen') {
+        s.oxygen = Math.max(0, Math.min(100, Number(payload) || 0));
+        s.outcome = 'idle';
+        s.feedback = '风门已调至 ' + s.oxygen + '% 进氧量（0~15% 封窑绝氧 / 20~55% 半焖 / 60%+ 大开），点【点火烧窑】检验产物！';
+        s.mood = 'info';
+        events.push('slide');
+      } else if (action === 'set_temp') {
+        s.temp = Math.max(200, Math.min(650, Number(payload) || 200));
+        s.outcome = 'idle';
+        s.feedback = '窑温设定 ' + s.temp + '°C，点【点火烧窑】查看木材变化！';
+        s.mood = 'info';
+        events.push('flame');
+      } else if (action === 'fire_kiln') {
+        s.firedCount++;
+        if (s.temp < 420) {
+          s.outcome = 'scorched';
+          s.feedback = '窑温太低（' + s.temp + '°C < 450°C），木头只是表皮烤焦发黑，内部还是生木！把窑温升到 500°C 以上。';
+          s.mood = 'warn';
+          events.push('bump');
+        } else if (s.oxygen >= 60) {
+          s.outcome = 'ash';
+          s.feedback = '轰！进风口大开（含氧 ' + s.oxygen + '%），木头剧烈燃烧全变成了惨白草木灰（C + O₂ → CO₂），一块木炭都没留下！';
+          s.mood = 'warn';
+          events.push('flame');
+        } else if (s.oxygen > 15) {
+          s.outcome = 'co_danger';
+          s.feedback = '⚠️ 毒气警报！风门半掩（含氧 ' + s.oxygen + '%）闷烧产生大量无色剧毒一氧化碳(CO)！炼炭必须彻底封死风门（≤15% 绝氧干馏）！';
+          s.mood = 'danger';
+          events.push('alarm');
+        } else {
+          s.outcome = 'charcoal';
+          s.solved = true;
+          s.feedback = '开窑大吉！封窑绝氧（' + s.oxygen + '%）+ ' + s.temp + '°C 高温干馏成功，一窑黑亮泛金光的优质木炭出炉！';
+          s.mood = 'win';
+          events.push('win');
         }
-        visited.add(key);
-        queue.push({ st: res.state, path: nextPath });
       }
     }
-    return { solvable: false, path: null, explored: visited.size };
+
+    else if (s.stageId === 4) {
+      if (action === 'set_temp') {
+        s.temp = Math.max(20, Math.min(92, Number(payload) || 20));
+        s.cooling = 'none';
+        const cap = s.temp >= 78 ? 5 : (s.temp >= 55 ? 3 : 1.5);
+        s.dissolved = Math.min(s.powder, cap);
+        s.saturatedHot = (s.temp >= 78 && s.powder >= 4);
+        s.feedback = s.saturatedHot
+          ? '水温 ' + s.temp + '°C，' + s.powder + ' 勺蓝粉全部溶透成浓蓝饱和液！现在选右侧【冷却方式】长晶体！'
+          : (s.powder > s.dissolved
+            ? '水温 ' + s.temp + '°C 还不够高，杯底仍有未化的蓝色颗粒！继续加热到 80°C 以上。'
+            : '当前水温 ' + s.temp + '°C，趁热多加几勺硫酸铜蓝粉（需 ≥4 勺）配成热饱和液！');
+        s.mood = s.saturatedHot ? 'good' : 'info';
+        events.push('flame');
+      } else if (action === 'add_powder') {
+        s.powder = Math.min(5, s.powder + 1);
+        s.cooling = 'none';
+        const cap = s.temp >= 78 ? 5 : (s.temp >= 55 ? 3 : 1.5);
+        s.dissolved = Math.min(s.powder, cap);
+        s.saturatedHot = (s.temp >= 78 && s.powder >= 4);
+        s.feedback = s.powder > cap
+          ? '已加 ' + s.powder + ' 勺蓝粉，但冷水（' + s.temp + '°C）溶解度太低，多余蓝粉沉底化不开！快开酒精灯加热！'
+          : (s.saturatedHot
+            ? '完美热饱和！' + s.powder + ' 勺硫酸铜全部化入 ' + s.temp + '°C 热水，快选降温方式培育晶体！'
+            : '已溶入 ' + s.powder + ' 勺蓝粉（还需加到 4~5 勺并在 ≥78°C 达到热饱和）。');
+        s.mood = s.saturatedHot ? 'good' : (s.powder > cap ? 'warn' : 'info');
+        events.push('scoop');
+      } else if (action === 'cool_quench') {
+        if (!s.saturatedHot) {
+          s.feedback = '还没配成热饱和蓝液（需 ≥78°C 且溶入 ≥4 勺蓝粉），冷却也析不出晶体！';
+          s.mood = 'warn';
+          events.push('bump');
+        } else {
+          s.cooling = 'quench';
+          s.temp = 12;
+          s.crystalGrowth = 0.2;
+          s.feedback = '冰水急冷失败！温度骤降导致全杯同时乱成晶核，只析出一堆浑浊细碎蓝渣渣！重新加热回溶，换【保温慢冷】试试！';
+          s.mood = 'danger';
+          events.push('sizzle');
+        }
+      } else if (action === 'cool_slow') {
+        if (!s.saturatedHot) {
+          s.feedback = '还没配成热饱和蓝液（需 ≥78°C 且溶入 ≥4 勺蓝粉），先加热并加够蓝粉！';
+          s.mood = 'warn';
+          events.push('bump');
+        } else {
+          s.cooling = 'slow';
+          s.temp = 24;
+          s.crystalGrowth = 1.0;
+          s.solved = true;
+          s.feedback = '晶莹剔透！在保温慢冷与晶种引导下，硫酸铜离子整齐排列，长出一整簇湛蓝宝石大晶体！';
+          s.mood = 'win';
+          events.push('win');
+        }
+      }
+    }
+
+    else if (s.stageId === 5) {
+      if (action === 'test_salt') {
+        const salt = FLAME_SALTS[payload];
+        if (salt) {
+          s.activeFlameSalt = salt.id;
+          s.testedSalts[salt.id] = true;
+          s.feedback = '焰色实测：' + salt.name + '（' + salt.formula + '）一碰酒精灯火苗，立刻燃起耀眼的【' + salt.colorName + '】！';
+          s.mood = 'good';
+          events.push('flame_color');
+        }
+      } else if (action === 'load_slot') {
+        const idx = payload.index;
+        const saltId = payload.saltId;
+        if (idx >= 0 && idx < 3 && FLAME_SALTS[saltId]) {
+          s.slots[idx] = saltId;
+          const names = s.slots.map(function (id) { return id ? FLAME_SALTS[id].name : '空仓'; });
+          s.feedback = '礼花筒装药：内圈[' + names[0] + '] · 中圈[' + names[1] + '] · 外圈[' + names[2] + ']。装满 3 仓即可点【点火升空】！';
+          s.mood = 'info';
+          events.push('scoop');
+        }
+      } else if (action === 'launch') {
+        if (s.slots.some(function (x) { return !x; })) {
+          s.feedback = '礼花筒 3 个药仓还没装满（内圈 / 中圈 / 外圈都要选好金属盐）！';
+          s.mood = 'warn';
+          events.push('bump');
+        } else {
+          s.launchSeq++;
+          s.lastLaunchColors = s.slots.map(function (id) { return FLAME_SALTS[id].hex; });
+          const exact = s.slots[0] === s.target[0] && s.slots[1] === s.target[1] && s.slots[2] === s.target[2];
+          events.push('firework');
+          if (exact) {
+            s.solved = true;
+            s.feedback = '盛大绽放！内圈翠绿(Cu) · 中圈猩红(Sr) · 外圈金黄(Na) 精准命中庆典订单！';
+            s.mood = 'win';
+            events.push('win');
+          } else {
+            const actual = s.slots.map(function (id) { return FLAME_SALTS[id].colorName; }).join(' · ');
+            s.feedback = '发射出的是【' + actual + '】，与订单「翠绿 · 猩红 · 金黄」不符！用火焰试烧核对金属盐再重装！';
+            s.mood = 'warn';
+          }
+        }
+      }
+    }
+
+    else if (s.stageId === 6) {
+      if (action === 'set_left' && ELECTRODES[payload]) {
+        s.leftEl = payload;
+        events.push('slide');
+      } else if (action === 'set_right' && ELECTRODES[payload]) {
+        s.rightEl = payload;
+        events.push('slide');
+      } else if (action === 'set_lemons') {
+        s.lemons = Math.max(1, Math.min(3, Number(payload) || 1));
+        events.push('scoop');
+      }
+      const L = ELECTRODES[s.leftEl];
+      const R = ELECTRODES[s.rightEl];
+      if (!L.conductive || !R.conductive) {
+        s.cellV = 0;
+        s.totalV = 0;
+        s.bulbLit = false;
+        s.feedback = '塑料棒是绝缘体，根本无法传导电子（0.00V）！必须换成两种不同的导电金属片！';
+        s.mood = 'danger';
+      } else if (L.id === R.id) {
+        s.cellV = 0;
+        s.totalV = 0;
+        s.bulbLit = false;
+        s.feedback = '两侧插了同一种金属（' + L.name + ' + ' + R.name + '），没有活动性电位差，电子不流动（0.00V）！';
+        s.mood = 'warn';
+      } else {
+        const diff = Math.abs(L.potential - R.potential);
+        // Realistic lemon practical cell voltage (~0.84x theoretical diff)
+        s.cellV = +(diff * 0.84).toFixed(2);
+        s.totalV = +(s.cellV * s.lemons).toFixed(2);
+        s.bulbLit = s.totalV >= 1.80;
+        if (s.bulbLit) {
+          if (!s.solved) {
+            s.solved = true;
+            events.push('win');
+          }
+          s.feedback = '亮起来啦！' + L.name + ' + ' + R.name + '（单节 ' + s.cellV + 'V）× ' + s.lemons + ' 颗柠檬串联 = ' + s.totalV + 'V，成功点亮暖光小灯！';
+          s.mood = 'win';
+        } else {
+          s.feedback = '电压表动了！当前 ' + L.name + ' + ' + R.name + ' 单节 ' + s.cellV + 'V × ' + s.lemons + ' 颗 = ' + s.totalV + 'V，还差一点到 1.80V（换电位差更大的铜+锌，或增加串联柠檬数）！';
+          s.mood = 'good';
+        }
+      }
+    }
+
+    else if (s.stageId === 7) {
+      if (action === 'select_bath') {
+        s.bath = payload;
+        s.dipped = false;
+        const labels = { water: '清水', acid: '稀醋酸（酸洗）', cuso4: '硫酸铜蓝液（CuSO₄）', salt: '食盐水' };
+        s.feedback = '已换上【' + (labels[payload] || payload) + '】玻璃缸，点【浸入反应】观察铁钉变化！';
+        s.mood = 'info';
+        events.push('slide');
+      } else if (action === 'dip') {
+        s.dipped = true;
+        if (s.bath === 'water') {
+          s.feedback = '铁锈（氧化铁）根本不溶于水，浸在清水里毫无变化！换一种能溶解氧化物的溶液试试。';
+          s.mood = 'warn';
+          events.push('pour');
+        } else if (s.bath === 'salt') {
+          s.rust = Math.min(100, s.rust + 20);
+          s.feedback = '糟糕！食盐水里的氯离子会加速电化学腐蚀，铁钉反而锈得更厚了！快换酸液除锈！';
+          s.mood = 'danger';
+          events.push('sizzle');
+        } else if (s.bath === 'acid') {
+          if (s.rust > 0) {
+            s.rust = 0;
+            s.feedback = '滋滋冒泡！稀醋酸彻底溶解了表面氧化铁锈，露出银光闪闪的纯铁钉！现在立刻换入【硫酸铜蓝液】！';
+            s.mood = 'good';
+            events.push('fizz');
+          } else {
+            s.feedback = '铁钉已经除锈洗得雪亮啦，现在换【硫酸铜蓝液】看看金属置换魔法吧！';
+            s.mood = 'info';
+            events.push('pour');
+          }
+        } else if (s.bath === 'cuso4') {
+          if (s.rust > 20) {
+            s.copperPlate = 8;
+            s.feedback = '几乎没反应！厚厚的红铁锈挡住了蓝液与纯铁接触，铜置换不出来！先换【稀醋酸】把锈洗干净！';
+            s.mood = 'warn';
+            events.push('bump');
+          } else {
+            s.copperPlate = 100;
+            s.solutionShift = 1.0;
+            s.solved = true;
+            s.feedback = '奇迹发生！纯铁把铜从蓝液里“抢”了出来——铁钉瞬间镀上一层闪亮玫瑰金红铜，蓝水也渐变为浅绿硫酸亚铁！';
+            s.mood = 'win';
+            events.push('win');
+          }
+        }
+      }
+    }
+
+    return { state: s, events: events };
   }
 
-  root.CraftEngine = {
-    ELEMENTS: ELEMENTS,
-    DIRS: DIRS,
+  root.WorkshopEngine = {
     LEVELS: LEVELS,
-    buildLevelMeta: buildLevelMeta,
-    createInitialState: createInitialState,
-    cloneState: cloneState,
-    usedBonds: usedBonds,
-    freeValence: freeValence,
-    getConnectedGroups: getConnectedGroups,
-    isSolved: isSolved,
-    checkCoWarning: checkCoWarning,
-    stepMove: stepMove,
-    solveBFS: solveBFS,
-    edgeKey: edgeKey,
-    bondKey: bondKey
+    FLAME_SALTS: FLAME_SALTS,
+    ELECTRODES: ELECTRODES,
+    createStageState: createStageState,
+    applyAction: applyAction
   };
 })(typeof window !== 'undefined' ? window : global);

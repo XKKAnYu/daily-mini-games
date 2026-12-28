@@ -1,12 +1,11 @@
 /**
- * 《巧手造物》中国五声音阶青瓷与古琴程序化 WebAudio 音效引擎（零外部音频文件）
+ * 《巧手造物》V2 写实化学工坊程序化 WebAudio 音效引擎（零外部音频文件）
+ * 涵盖：倒液水声、粉末舀取、酸碱嘶嘶气泡、木塞“砰”弹飞、酒精灯火声、烟花绽放、警告提示、五声成器琶音
  */
 (function (root) {
   'use strict';
   let ctx = null;
   let muted = false;
-  // 宫商角徵羽 五声音阶频率 (C5, D5, E5, G5, A5, C6, D6)
-  const PENTA = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66];
 
   function ensure() {
     if (muted) return null;
@@ -20,133 +19,172 @@
     return ctx;
   }
 
-  function playSlide() {
-    const c = ensure();
-    if (!c) return;
-    const t = c.currentTime;
-    const osc = c.createOscillator();
-    const g = c.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(165, t);
-    osc.frequency.exponentialRampToValueAtTime(118, t + 0.065);
-    g.gain.setValueAtTime(0.06, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
-    osc.connect(g); g.connect(c.destination);
-    osc.start(t); osc.stop(t + 0.075);
+  function makeNoise(c, dur) {
+    const len = Math.floor(c.sampleRate * dur);
+    const buf = c.createBuffer(1, len, c.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    return src;
   }
 
-  function playBump() {
-    const c = ensure();
-    if (!c) return;
+  function playPour() {
+    const c = ensure(); if (!c) return;
+    const t = c.currentTime;
+    for (let i = 0; i < 3; i++) {
+      const osc = c.createOscillator();
+      const g = c.createGain();
+      osc.type = 'sine';
+      const st = t + i * 0.055;
+      osc.frequency.setValueAtTime(420 + i * 110, st);
+      osc.frequency.exponentialRampToValueAtTime(760 + i * 130, st + 0.07);
+      g.gain.setValueAtTime(0.08, st);
+      g.gain.exponentialRampToValueAtTime(0.001, st + 0.08);
+      osc.connect(g); g.connect(c.destination);
+      osc.start(st); osc.stop(st + 0.085);
+    }
+  }
+
+  function playScoop() {
+    const c = ensure(); if (!c) return;
+    const t = c.currentTime;
+    const n = makeNoise(c, 0.09);
+    const f = c.createBiquadFilter();
+    f.type = 'bandpass'; f.frequency.value = 2600; f.Q.value = 2.0;
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.07, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+    n.connect(f); f.connect(g); g.connect(c.destination);
+    n.start(t);
+  }
+
+  function playFizz() {
+    const c = ensure(); if (!c) return;
+    const t = c.currentTime;
+    const n = makeNoise(c, 0.55);
+    const f = c.createBiquadFilter();
+    f.type = 'highpass'; f.frequency.value = 2800;
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.09, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
+    n.connect(f); f.connect(g); g.connect(c.destination);
+    n.start(t);
+  }
+
+  function playPop() {
+    const c = ensure(); if (!c) return;
     const t = c.currentTime;
     const osc = c.createOscillator();
     const g = c.createGain();
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(128, t);
-    osc.frequency.exponentialRampToValueAtTime(64, t + 0.09);
-    g.gain.setValueAtTime(0.14, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.095);
+    osc.frequency.setValueAtTime(160, t);
+    osc.frequency.exponentialRampToValueAtTime(680, t + 0.055);
+    g.gain.setValueAtTime(0.24, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
     osc.connect(g); g.connect(c.destination);
     osc.start(t); osc.stop(t + 0.1);
+    playFizz();
   }
 
-  // 青瓷碰合：按全盘总键数顺中国五声音阶逐级爬升！
-  function playBond(totalBonds) {
-    const c = ensure();
-    if (!c) return;
+  function playFlame() {
+    const c = ensure(); if (!c) return;
     const t = c.currentTime;
-    const freq = PENTA[Math.min(PENTA.length - 1, Math.max(0, (totalBonds || 1) - 1))];
-    [1, 2.02].forEach(function (mul, idx) {
-      const osc = c.createOscillator();
-      const g = c.createGain();
-      osc.type = idx === 0 ? 'sine' : 'triangle';
-      osc.frequency.setValueAtTime(freq * mul, t);
-      g.gain.setValueAtTime(idx === 0 ? 0.15 : 0.045, t);
-      g.gain.exponentialRampToValueAtTime(0.0008, t + (idx === 0 ? 0.36 : 0.18));
-      osc.connect(g); g.connect(c.destination);
-      osc.start(t); osc.stop(t + 0.38);
-    });
+    const n = makeNoise(c, 0.25);
+    const f = c.createBiquadFilter();
+    f.type = 'lowpass'; f.frequency.value = 600;
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.11, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+    n.connect(f); f.connect(g); g.connect(c.destination);
+    n.start(t);
   }
 
-  // 红玉切刃“铮！”清脆金石断音
-  function playSlice() {
-    const c = ensure();
-    if (!c) return;
+  function playFirework() {
+    const c = ensure(); if (!c) return;
     const t = c.currentTime;
+    // Whistle rise
     const osc = c.createOscillator();
     const g = c.createGain();
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(1580, t);
-    osc.frequency.exponentialRampToValueAtTime(620, t + 0.16);
-    const flt = c.createBiquadFilter();
-    flt.type = 'bandpass';
-    flt.frequency.value = 1400;
-    flt.Q.value = 4;
-    g.gain.setValueAtTime(0.12, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.17);
-    osc.connect(flt); flt.connect(g); g.connect(c.destination);
-    osc.start(t); osc.stop(t + 0.18);
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(420, t);
+    osc.frequency.exponentialRampToValueAtTime(1450, t + 0.42);
+    g.gain.setValueAtTime(0.06, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.44);
+    osc.connect(g); g.connect(c.destination);
+    osc.start(t); osc.stop(t + 0.45);
+    // Burst boom + crackle
+    const n = makeNoise(c, 0.65);
+    const f = c.createBiquadFilter();
+    f.type = 'lowpass'; f.frequency.setValueAtTime(900, t + 0.42);
+    f.frequency.exponentialRampToValueAtTime(160, t + 1.0);
+    const g2 = c.createGain();
+    g2.gain.setValueAtTime(0.001, t);
+    g2.gain.setValueAtTime(0.22, t + 0.42);
+    g2.gain.exponentialRampToValueAtTime(0.001, t + 1.05);
+    n.connect(f); f.connect(g2); g2.connect(c.destination);
+    n.start(t + 0.42);
   }
 
-  // 窑火升级双/三键：编钟浑厚双音和弦
-  function playKiln(order) {
-    const c = ensure();
-    if (!c) return;
+  function playAlarm() {
+    const c = ensure(); if (!c) return;
     const t = c.currentTime;
-    const base = order >= 3 ? 659.25 : 440;
-    [base, base * 1.5, base * 2].forEach(function (f, i) {
+    [0, 0.16].forEach(function (off) {
       const osc = c.createOscillator();
       const g = c.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(f, t + i * 0.025);
-      g.gain.setValueAtTime(0.11 / (i + 1), t + i * 0.025);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.52);
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(520, t + off);
+      g.gain.setValueAtTime(0.08, t + off);
+      g.gain.exponentialRampToValueAtTime(0.001, t + off + 0.12);
       osc.connect(g); g.connect(c.destination);
-      osc.start(t + i * 0.025); osc.stop(t + 0.54);
+      osc.start(t + off); osc.stop(t + off + 0.13);
     });
   }
 
-  // 铜制转盘旋转咔哒声
-  function playRotate() {
-    const c = ensure();
-    if (!c) return;
+  function playBump() {
+    const c = ensure(); if (!c) return;
     const t = c.currentTime;
     const osc = c.createOscillator();
     const g = c.createGain();
     osc.type = 'triangle';
-    osc.frequency.setValueAtTime(340, t);
-    osc.frequency.exponentialRampToValueAtTime(510, t + 0.11);
-    g.gain.setValueAtTime(0.09, t);
+    osc.frequency.setValueAtTime(170, t);
+    osc.frequency.exponentialRampToValueAtTime(85, t + 0.11);
+    g.gain.setValueAtTime(0.12, t);
     g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
     osc.connect(g); g.connect(c.destination);
     osc.start(t); osc.stop(t + 0.13);
   }
 
-  // 成器窑变古琴五声琶音
   function playWin() {
-    const c = ensure();
-    if (!c) return;
+    const c = ensure(); if (!c) return;
     const t = c.currentTime;
     [523.25, 659.25, 783.99, 1046.50, 1318.51].forEach(function (f, i) {
-      const start = t + i * 0.085;
+      const st = t + i * 0.085;
       const osc = c.createOscillator();
       const g = c.createGain();
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(f, start);
-      g.gain.setValueAtTime(0.13, start);
-      g.gain.exponentialRampToValueAtTime(0.0008, start + 0.72);
+      osc.frequency.setValueAtTime(f, st);
+      g.gain.setValueAtTime(0.12, st);
+      g.gain.exponentialRampToValueAtTime(0.0008, st + 0.72);
       osc.connect(g); g.connect(c.destination);
-      osc.start(start); osc.stop(start + 0.74);
+      osc.start(st); osc.stop(st + 0.74);
     });
   }
 
-  root.CraftAudio = {
-    playSlide: playSlide,
-    playBump: playBump,
-    playBond: playBond,
-    playSlice: playSlice,
-    playKiln: playKiln,
-    playRotate: playRotate,
+  function playEvent(ev) {
+    if (ev === 'pour' || ev === 'stir') playPour();
+    else if (ev === 'scoop' || ev === 'slide') playScoop();
+    else if (ev === 'fizz' || ev === 'sizzle' || ev === 'overflow') playFizz();
+    else if (ev === 'pop') playPop();
+    else if (ev === 'flame' || ev === 'flame_color') playFlame();
+    else if (ev === 'firework') playFirework();
+    else if (ev === 'alarm') playAlarm();
+    else if (ev === 'bump' || ev === 'stir_fail') playBump();
+    else if (ev === 'win') playWin();
+  }
+
+  root.WorkshopAudio = {
+    playEvent: playEvent,
     playWin: playWin,
     setMuted: function (m) { muted = !!m; },
     isMuted: function () { return muted; }
