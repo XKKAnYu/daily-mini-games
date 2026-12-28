@@ -914,17 +914,19 @@
   s6OuterLawn.visible = false;
   scene.add(s6OuterLawn);
 
-  // 通用粒子池（第1关金星、第2关白色蒸汽、第3关热气、第4关水花气泡、第6关星光）
+  // 通用柔光粒子池（第1关金星、第2关壶嘴柔雾蒸汽、第3关焦糖热气、第4关水花气泡、第6关星光）
   const fxGroup = new THREE.Group();
   const fxParticles = [];
-  for (let i = 0; i < 12; i++) {
-    const p = new THREE.Mesh(
-      new THREE.SphereGeometry(0.036, 12, 10),
-      new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.78 })
+  for (let i = 0; i < 14; i++) {
+    const p = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: softSpotTex, color: '#ffffff', transparent: true, opacity: 0.72, depthWrite: false
+      })
     );
+    p.scale.setScalar(0.08);
     p.visible = false;
     fxGroup.add(p);
-    fxParticles.push({ mesh: p, phase: i * 0.55 });
+    fxParticles.push({ mesh: p, phase: i * 0.48 });
   }
   scene.add(fxGroup);
 
@@ -1249,6 +1251,7 @@
   let s2ActiveIdx = 0;
   let s2HitFlags = [false, false, false];
   let kettleRoot = null;
+  let kettleBodyObj = null;
   let magnifierRoot = null;
   let mallowRoot = null;
   let mallowPuffMats = [];
@@ -1429,6 +1432,7 @@
       kt.rotation.y = 0.28;
       kt.scale.setScalar(1.12);
       kettleRoot.add(kt);
+      kettleBodyObj = kt;
       kettleOccluders = [];
       kettleRoot.traverse(function (c) {
         if (c.isMesh && c.visible) kettleOccluders.push(c);
@@ -3337,8 +3341,14 @@
       catRoot.scale.set(1, b, 1);
       catRoot.position.y = catBaseY + (happy ? Math.abs(Math.sin(t * 5)) * 0.035 : 0);
     }
-    if (currentStage === 2 && kettleRoot) {
-      kettleRoot.rotation.z = curTemp >= 92 ? Math.sin(t * 28) * 0.025 : 0;
+    if (currentStage === 2 && kettleBodyObj) {
+      // 只让茶壶本体随沸腾轻微抖动跳盖，下方胡桃木茶几纹丝不动！
+      const boil = curTemp >= 90 ? Math.min(1, (curTemp - 90) / 10) : 0;
+      kettleBodyObj.rotation.z = boil > 0 ? Math.sin(t * 32) * 0.038 * boil : 0;
+      kettleBodyObj.position.y = 0.418 + (boil > 0 ? Math.abs(Math.sin(t * 26)) * 0.006 * boil : 0);
+    } else if (kettleBodyObj) {
+      kettleBodyObj.rotation.z = 0;
+      kettleBodyObj.position.y = 0.418;
     }
     if (currentStage === 3 && mallowPuffMats.length > 0) {
       const roastT = THREE.MathUtils.clamp((curTemp - 60) / 190, 0, 1);
@@ -3361,8 +3371,9 @@
     if (currentStage === 1 && (s1Hit || won)) {
       fxOrigin = S1_CAT_CENTER; fxColor = '#fbbf24'; fxShow = true;
     } else if (currentStage === 2 && curTemp >= 70) {
-      fxOrigin = new THREE.Vector3(S2_KETTLE_POS.x - 0.22, 0.72, S2_KETTLE_POS.z);
-      fxColor = '#ffffff'; fxShow = true;
+      // 蒸汽精准从红铜茶壶嘴口喷涌而出，随气流柔和扩散上升！
+      fxOrigin = new THREE.Vector3(S2_KETTLE_POS.x - 0.145, 0.625, S2_KETTLE_POS.z + 0.045);
+      fxColor = '#f8f4ea'; fxShow = true;
     } else if (currentStage === 3 && curTemp >= 110) {
       fxOrigin = new THREE.Vector3(S3_MALLOW_X, S3_AXIS_Y + 0.06, S3_AXIS_Z);
       fxColor = '#fff3d1'; fxShow = true;
@@ -3375,17 +3386,18 @@
       item.mesh.visible = fxShow;
       if (fxShow && fxOrigin) {
         item.mesh.material.color.set(fxColor);
-        const prog = (t * (currentStage === 2 ? 1.4 : 1.05) + item.phase) % 1.25;
-        const ang = idx * 0.9 + t * 1.4;
-        const spread = currentStage === 2 ? 0.08 : 0.16;
+        const prog = (t * (currentStage === 2 ? 1.25 : 1.05) + item.phase) % 1.25;
+        const ang = idx * 1.1 + t * 1.6;
+        const spread = currentStage === 2 ? 0.075 : 0.16;
+        const spoutDriftX = currentStage === 2 ? (-0.09 * prog) : 0;
         item.mesh.position.set(
-          fxOrigin.x + Math.cos(ang) * spread * prog,
-          fxOrigin.y + prog * (currentStage === 2 ? 0.55 : 0.36),
+          fxOrigin.x + spoutDriftX + Math.cos(ang) * spread * prog,
+          fxOrigin.y + prog * (currentStage === 2 ? 0.48 : 0.36),
           fxOrigin.z + Math.sin(ang) * spread * prog
         );
-        const sc = currentStage === 2 ? (0.4 + prog * 1.2) : Math.max(0.1, 1 - prog / 1.25);
+        const sc = currentStage === 2 ? (0.07 + prog * 0.16) : Math.max(0.03, (1 - prog / 1.25) * 0.12);
         item.mesh.scale.setScalar(sc);
-        item.mesh.material.opacity = Math.max(0, (1 - prog / 1.25) * 0.75);
+        item.mesh.material.opacity = Math.max(0, (1 - prog / 1.25) * (currentStage === 2 ? 0.58 : 0.78));
       }
     });
 
