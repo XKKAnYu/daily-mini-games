@@ -381,20 +381,22 @@
 
     .car-dot {
       position: relative;
-      width: 20px;
-      height: 6px;
+      width: 11px;
+      height: 7px;
       border-radius: 99px;
-      border: none;
+      border: 1px solid rgba(255, 240, 210, 0.22);
       background: rgba(255, 240, 210, 0.24);
       cursor: pointer;
       overflow: hidden;
-      transition: width 0.25s ease, background 0.2s ease;
+      transition: width 0.25s ease, background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
       padding: 0;
     }
 
     .car-dot.active {
       width: 44px;
-      background: rgba(255, 240, 210, 0.22);
+      background: rgba(245, 185, 66, 0.42);
+      border-color: #fde4a6;
+      box-shadow: 0 0 10px rgba(245, 185, 66, 0.72);
     }
 
     .car-dot i {
@@ -402,7 +404,7 @@
       height: 100%;
       width: 0%;
       border-radius: 99px;
-      background: linear-gradient(90deg, #f8c85c, #e68a2e);
+      background: linear-gradient(90deg, #ff6b3d, #ffd464);
     }
 
     .car-dot.active.animating i {
@@ -659,7 +661,7 @@
       .cta-gold, .cta-ghost { flex: 1 1 auto; padding: 10px 12px; font-size: 13px; border-radius: 11px; }
       .car-arrow { display: none; }
       .car-dots { bottom: 10px; padding: 4px 8px; gap: 6px; }
-      .car-dot { width: 16px; height: 5px; }
+      .car-dot { width: 10px; height: 6px; }
       .car-dot.active { width: 34px; }
       .car-hint { font-size: 10px; }
 
@@ -768,10 +770,11 @@
       if (ledgerText) ledgerText.innerHTML = '奇物总手账 · 已集齐 <strong>' + totalCleared + ' / ' + totalStages + '</strong> 枚印章';
       if (ledgerFill) ledgerFill.style.width = (totalStages > 0 ? (totalCleared / totalStages) * 100 : 0).toFixed(1) + '%';
 
-      // 2. 构建顶部可滑动 + 自动翻页主推轮播（最新款排首页，左右滑动/自动轮播切换全部已上线小游戏）
+      // 2. 构建顶部无缝单向循环自动轮播（严格按 DAY 01 -> DAY 02 -> ... 顺序排列，始终同向丝滑滚动不回弹！）
       const carousel = document.getElementById('hero-carousel');
-      const slidesData = liveGames.slice().reverse(); // 最新 Day 放第一页，紧接 Day 01 等全部已上线游戏
+      const slidesData = liveGames.slice();
       let curIdx = 0;
+      let trackPos = slidesData.length > 1 ? 1 : 0;
       let autoTimer = null;
       let isPaused = false;
       let suppressNextClick = false;
@@ -780,7 +783,7 @@
       function buildHeroCarousel() {
         if (!carousel || slidesData.length === 0) return;
 
-        const slidesHtml = slidesData.map(function (game) {
+        function renderSlideHtml(game) {
           const p = progress[game.id] || {};
           const clearedArr = Array.isArray(p.cleared) ? p.cleared : [];
           const clearedSet = new Set(clearedArr);
@@ -827,9 +830,15 @@
               '</div>' +
             '</div>' +
           '</article>';
-        }).join('');
+        }
 
-        const dotsHtml = slidesData.length > 1
+        const n = slidesData.length;
+        const loopList = n > 1
+          ? [slidesData[n - 1]].concat(slidesData, [slidesData[0]])
+          : slidesData;
+        const slidesHtml = loopList.map(renderSlideHtml).join('');
+
+        const dotsHtml = n > 1
           ? '<div class="car-dots" style="--car-dur:' + AUTO_MS + 'ms">' +
               slidesData.map(function (g, idx) {
                 return '<button class="car-dot' + (idx === 0 ? ' active' : '') + '" data-idx="' + idx + '" aria-label="切换到 ' + g.title + '"><i></i></button>';
@@ -838,7 +847,7 @@
             '</div>'
           : '';
 
-        const arrowsHtml = slidesData.length > 1
+        const arrowsHtml = n > 1
           ? '<button class="car-arrow prev" id="car-prev" aria-label="上一款游戏">‹</button>' +
             '<button class="car-arrow next" id="car-next" aria-label="下一款游戏">›</button>'
           : '';
@@ -858,61 +867,85 @@
           });
         }
 
-        function resetAutoPlay() {
-          if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+        function snapTrack(pos) {
+          trackPos = pos;
+          track.classList.add('dragging');
+          track.style.transform = 'translate3d(' + (-trackPos * 100) + '%, 0, 0)';
+          void track.offsetWidth;
+          track.classList.remove('dragging');
+        }
+
+        function refreshDots() {
           dots.forEach(function (d, i) {
             d.classList.toggle('active', i === curIdx);
             d.classList.remove('animating', 'paused');
-            if (i === curIdx && slidesData.length > 1) {
-              void d.offsetWidth; // 强制重排重启金色倒计时进度条
+            if (i === curIdx && n > 1) {
+              void d.offsetWidth;
               d.classList.add('animating');
               if (isPaused) d.classList.add('paused');
             }
           });
-          if (slidesData.length > 1 && !isPaused) {
+        }
+
+        function resetAutoPlay() {
+          if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+          refreshDots();
+          if (n > 1 && !isPaused) {
             autoTimer = setInterval(function () {
-              goToSlide((curIdx + 1) % slidesData.length, false);
+              stepSlide(1, false);
             }, AUTO_MS);
           }
         }
 
-        function goToSlide(nextIdx, restartTimer) {
-          const n = slidesData.length;
-          curIdx = ((nextIdx % n) + n) % n;
+        // 单向无缝步进（自动轮播 / 点右箭头 / 左滑始终统一向左流畅推进，绝不倒车回弹！）
+        function stepSlide(delta, restartTimer) {
+          if (n <= 1) return;
+          if (trackPos === 0) snapTrack(n);
+          else if (trackPos === n + 1) snapTrack(1);
+          trackPos += delta;
+          curIdx = ((trackPos - 1) % n + n) % n;
           track.classList.remove('dragging');
-          track.style.transform = 'translate3d(' + (-curIdx * 100) + '%, 0, 0)';
+          track.style.transform = 'translate3d(' + (-trackPos * 100) + '%, 0, 0)';
           syncShelfActive(curIdx);
-          if (restartTimer !== false) {
-            resetAutoPlay();
-          } else {
-            dots.forEach(function (d, i) {
-              d.classList.toggle('active', i === curIdx);
-              d.classList.remove('animating', 'paused');
-              if (i === curIdx) {
-                void d.offsetWidth;
-                d.classList.add('animating');
-              }
-            });
-          }
+          if (restartTimer !== false) resetAutoPlay();
+          else refreshDots();
         }
+
+        function jumpToIndex(targetIdx) {
+          if (n <= 1) return;
+          if (trackPos === 0) snapTrack(n);
+          else if (trackPos === n + 1) snapTrack(1);
+          curIdx = ((targetIdx % n) + n) % n;
+          trackPos = curIdx + 1;
+          track.classList.remove('dragging');
+          track.style.transform = 'translate3d(' + (-trackPos * 100) + '%, 0, 0)';
+          syncShelfActive(curIdx);
+          resetAutoPlay();
+        }
+
+        track.addEventListener('transitionend', function () {
+          if (n <= 1) return;
+          if (trackPos === n + 1) snapTrack(1);
+          else if (trackPos === 0) snapTrack(n);
+        });
 
         // 暴露给下方展馆桌面悬浮切换联动
         carousel.__goToGameId = function (gid) {
           const idx = slidesData.findIndex(function (g) { return g.id === gid; });
-          if (idx >= 0 && idx !== curIdx) goToSlide(idx, true);
+          if (idx >= 0 && idx !== curIdx) jumpToIndex(idx);
         };
 
         // 左右箭头与页码胶囊点击
         const btnPrev = document.getElementById('car-prev');
         const btnNext = document.getElementById('car-next');
-        if (btnPrev) btnPrev.addEventListener('click', function () { goToSlide(curIdx - 1, true); });
-        if (btnNext) btnNext.addEventListener('click', function () { goToSlide(curIdx + 1, true); });
+        if (btnPrev) btnPrev.addEventListener('click', function () { stepSlide(-1, true); });
+        if (btnNext) btnNext.addEventListener('click', function () { stepSlide(1, true); });
         dots.forEach(function (d) {
-          d.addEventListener('click', function () { goToSlide(Number(d.getAttribute('data-idx')), true); });
+          d.addEventListener('click', function () { jumpToIndex(Number(d.getAttribute('data-idx'))); });
         });
 
         // 桌面悬停暂停自动翻页，移开恢复
-        if (canHover && slidesData.length > 1) {
+        if (canHover && n > 1) {
           carousel.addEventListener('mouseenter', function () {
             isPaused = true;
             if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
@@ -934,8 +967,10 @@
         let startX = 0, startY = 0, dx = 0, tracking = false, lockedHoriz = false;
 
         function onDragStart(x, y, target) {
-          if (slidesData.length <= 1) return;
+          if (n <= 1) return;
           if (target && target.closest && target.closest('a, button, .car-arrow, .car-dots, .stage-quick-strip')) return;
+          if (trackPos === 0) snapTrack(n);
+          else if (trackPos === n + 1) snapTrack(1);
           startX = x; startY = y; dx = 0; tracking = true; lockedHoriz = false;
           if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
         }
@@ -959,7 +994,7 @@
             if (ev && ev.cancelable) ev.preventDefault();
             dx = mx;
             const pct = (dx / Math.max(240, carousel.clientWidth)) * 100;
-            track.style.transform = 'translate3d(' + (-curIdx * 100 + pct) + '%, 0, 0)';
+            track.style.transform = 'translate3d(' + (-trackPos * 100 + pct) + '%, 0, 0)';
           }
         }
 
@@ -970,9 +1005,13 @@
             suppressNextClick = true;
             setTimeout(function () { suppressNextClick = false; }, 160);
             const thresh = Math.min(80, carousel.clientWidth * 0.18);
-            if (dx < -thresh) goToSlide(curIdx + 1, true);
-            else if (dx > thresh) goToSlide(curIdx - 1, true);
-            else goToSlide(curIdx, true);
+            if (dx < -thresh) stepSlide(1, true);
+            else if (dx > thresh) stepSlide(-1, true);
+            else {
+              track.classList.remove('dragging');
+              track.style.transform = 'translate3d(' + (-trackPos * 100) + '%, 0, 0)';
+              resetAutoPlay();
+            }
           } else {
             resetAutoPlay();
           }
@@ -1012,7 +1051,9 @@
           }
         });
 
-        goToSlide(0, true);
+        if (n > 1) snapTrack(1);
+        syncShelfActive(0);
+        resetAutoPlay();
       }
 
       // 3. 渲染下方藏品卡片（彻底移除手机端 mouseenter 吞点击陷阱，轻点一次即直达游戏！）
