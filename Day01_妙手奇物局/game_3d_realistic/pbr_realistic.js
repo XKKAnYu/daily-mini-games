@@ -385,6 +385,43 @@
     return { map: configureTex(cCol, repeat, repeat, true), bumpMap: configureTex(cBmp, repeat, repeat, false) };
   }
 
+  // 10B. 复古手工编织暖棕羊毛地毯（柔和低对比细密经纬织锦，大面积平铺零僵硬接缝！）
+  function makePersianRugMaps() {
+    const W = 256, H = 256;
+    const cCol = document.createElement('canvas'); cCol.width = W; cCol.height = H;
+    const cBmp = document.createElement('canvas'); cBmp.width = W; cBmp.height = H;
+    const gC = cCol.getContext('2d'), gB = cBmp.getContext('2d');
+    gC.fillStyle = '#a88c68';
+    gC.fillRect(0, 0, W, H);
+    gB.fillStyle = 'rgb(138,138,138)';
+    gB.fillRect(0, 0, W, H);
+    // 柔和复古手工织锦细斜纹与低调菱格暗纹（不抢视觉重心，像真羊毛手工毯！）
+    gC.strokeStyle = 'rgba(110, 62, 36, 0.22)';
+    gC.lineWidth = 2;
+    for (let i = -H; i < W + H; i += 32) {
+      gC.beginPath(); gC.moveTo(i, 0); gC.lineTo(i + H, H); gC.stroke();
+      gC.beginPath(); gC.moveTo(i + H, 0); gC.lineTo(i, H); gC.stroke();
+    }
+    gC.fillStyle = 'rgba(148, 72, 46, 0.16)';
+    for (let y = 16; y < H; y += 32) {
+      for (let x = 16; x < W; x += 32) {
+        gC.beginPath(); gC.moveTo(x, y - 6); gC.lineTo(x + 6, y); gC.lineTo(x, y + 6); gC.lineTo(x - 6, y); gC.closePath(); gC.fill();
+      }
+    }
+    // 细密手工羊毛编织经纬线 + 微色差颗粒
+    for (let i = 0; i < W; i += 3) {
+      const n = hash2(i, 4.1);
+      gC.fillStyle = n > 0.5 ? 'rgba(255,244,222,0.08)' : 'rgba(62,40,22,0.11)';
+      gC.fillRect(i, 0, 1.4, H);
+      gC.fillStyle = hash2(2.7, i) > 0.5 ? 'rgba(255,244,222,0.07)' : 'rgba(62,40,22,0.10)';
+      gC.fillRect(0, i, W, 1.4);
+      gB.fillStyle = n > 0.5 ? 'rgb(172,172,172)' : 'rgb(102,102,102)';
+      gB.fillRect(i, 0, 1.5, H);
+      gB.fillRect(0, i, W, 1.5);
+    }
+    return { map: configureTex(cCol, 4.0, 4.0, true), bumpMap: configureTex(cBmp, 4.0, 4.0, false) };
+  }
+
   // 11. 鱼缸花岗岩天然河卵石 + 户外石板地面（128px 极速版）
   function makeRiverPebbleMaps() {
     const W = 128, H = 128;
@@ -476,47 +513,192 @@
     return configureTex(c, 2.0, 1.2, false);
   }
 
-  // PMREM 物理室内暖阳环境反射贴图（丰富暖金窗光 + 橡木地面反射 + 柔光棚顶，让黄铜/红铜/水晶全 8 关立体发亮！）
+  // PMREM 物理室内暖阳环境反射贴图（丰富暖金窗光 + 深胡桃木暗部对比 + 蜂蜜橡木反光，让黄铜/红铜/水晶电影级发亮！）
   function createSunlitPMREM(renderer) {
     const pmrem = new THREE.PMREMGenerator(renderer);
     pmrem.compileEquirectangularShader();
     const envScene = new THREE.Scene();
-    envScene.background = new THREE.Color('#d4c3ad');
+    envScene.background = new THREE.Color('#6b543c');
     envScene.add(new THREE.Mesh(
       new THREE.BoxGeometry(14, 9, 14),
-      new THREE.MeshBasicMaterial({ color: '#d8c8b2', side: THREE.BackSide })
+      new THREE.MeshBasicMaterial({ color: '#634c36', side: THREE.BackSide })
     ));
     // 西窗强烈午后暖金日光面板
     const sunWin = new THREE.Mesh(
       new THREE.PlaneGeometry(6.8, 4.5),
-      new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffebc2').multiplyScalar(4.8), side: THREE.DoubleSide })
+      new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffe8b6').multiplyScalar(5.4), side: THREE.DoubleSide })
     );
     sunWin.position.set(-6.8, 0.9, 0.0); sunWin.rotation.y = Math.PI / 2;
     envScene.add(sunWin);
-    // 顶部暖白漫射柔光
+    // 顶部暖木漫射柔光
     const skyTop = new THREE.Mesh(
       new THREE.PlaneGeometry(8.5, 8.5),
-      new THREE.MeshBasicMaterial({ color: new THREE.Color('#fff4e0').multiplyScalar(1.9), side: THREE.DoubleSide })
+      new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffdca8').multiplyScalar(1.65), side: THREE.DoubleSide })
     );
     skyTop.position.set(0, 4.3, 0); skyTop.rotation.x = Math.PI / 2;
     envScene.add(skyTop);
     // 右侧深胡桃木对比吸光板（赋予黄铜镜框与红铜茶壶高反差电影级金属高光边缘！）
     const darkContrast = new THREE.Mesh(
       new THREE.PlaneGeometry(9, 6),
-      new THREE.MeshBasicMaterial({ color: '#3b291a', side: THREE.DoubleSide })
+      new THREE.MeshBasicMaterial({ color: '#1f140b', side: THREE.DoubleSide })
     );
     darkContrast.position.set(6.8, 0.0, 0.0); darkContrast.rotation.y = -Math.PI / 2;
     envScene.add(darkContrast);
     // 地面蜂蜜橡木暖反光
     const floorBounce = new THREE.Mesh(
       new THREE.PlaneGeometry(13, 13),
-      new THREE.MeshBasicMaterial({ color: '#a87442', side: THREE.DoubleSide })
+      new THREE.MeshBasicMaterial({ color: '#7a4f28', side: THREE.DoubleSide })
     );
     floorBounce.position.set(0, -4.3, 0); floorBounce.rotation.x = -Math.PI / 2;
     envScene.add(floorBounce);
-    const rt = pmrem.fromScene(envScene, 0.035);
+    const rt = pmrem.fromScene(envScene, 0.032);
     pmrem.dispose();
     return rt.texture;
+  }
+
+  // 电影级手作阁楼建筑与光影氛围套件（深胡桃木屋顶梁架 + 2盏暖光黄铜马灯 + 踢脚线 + 丁达尔西窗暖阳斜光幕！）
+  function buildLoftWorkshopAtmosphere(scene, ceilingMeshes) {
+    const P = getPack();
+    const PH = getPolyHavenPack();
+    const loftGroup = new THREE.Group();
+    loftGroup.name = 'Loft_Workshop_Atmosphere';
+
+    const matBeam = new THREE.MeshStandardMaterial({
+      color: PH.walnut ? '#8a6646' : '#5e3c22',
+      map: PH.walnut ? PH.walnut.map : P.walnut.map,
+      normalMap: PH.walnut ? PH.walnut.normalMap : null,
+      bumpMap: PH.walnut ? null : P.walnut.bumpMap,
+      bumpScale: 0.012,
+      roughness: 0.62,
+      metalness: 0.04,
+      envMapIntensity: 0.65
+    });
+    const matDarkBrass = new THREE.MeshStandardMaterial({
+      color: '#cfa048',
+      roughnessMap: P.brushed,
+      metalness: 0.90,
+      roughness: 0.28,
+      envMapIntensity: 1.5
+    });
+
+    // 1. 深胡桃木阁楼横梁 + 斜撑肘木（加入 ceilingMeshes，垂直俯视本关全局时自动让路！）
+    const beamGrp = new THREE.Group();
+    [-2.05, -0.35, 1.35].forEach(function (bz) {
+      const mainBeam = new THREE.Mesh(new THREE.BoxGeometry(7.8, 0.22, 0.20), matBeam);
+      mainBeam.position.set(0, 3.06, bz);
+      mainBeam.castShadow = true;
+      mainBeam.receiveShadow = true;
+      beamGrp.add(mainBeam);
+      // 左右斜撑木肘（老工匠阁楼经典结构！）
+      [-1, 1].forEach(function (side) {
+        const brace = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.85, 0.14), matBeam);
+        brace.position.set(side * 3.45, 2.74, bz);
+        brace.rotation.z = side * 0.68;
+        brace.castShadow = true;
+        beamGrp.add(brace);
+      });
+    });
+    // 纵向屋脊托梁 + 墙角立柱
+    [-3.68, 3.68].forEach(function (px) {
+      const sideHeader = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, 6.4), matBeam);
+      sideHeader.position.set(px, 3.05, 0);
+      beamGrp.add(sideHeader);
+    });
+    loftGroup.add(beamGrp);
+    if (ceilingMeshes) ceilingMeshes.push(beamGrp);
+
+    // 2. 四壁深胡桃木踢脚线与墙角木柱（立刻消除毛坯白墙切地感！）
+    [
+      [0, 0.09, -2.96, 7.6, 0.18, 0.05],
+      [0, 0.09,  2.96, 7.6, 0.18, 0.05],
+      [-3.76, 0.09, 0, 0.05, 0.18, 6.0],
+      [ 3.76, 0.09, 0, 0.05, 0.18, 6.0]
+    ].forEach(function (s) {
+      const sk = new THREE.Mesh(new THREE.BoxGeometry(s[3], s[4], s[5]), matBeam);
+      sk.position.set(s[0], s[1], s[2]);
+      sk.receiveShadow = true;
+      loftGroup.add(sk);
+    });
+    [[-3.66, -2.86], [3.66, -2.86], [-3.66, 2.86], [3.66, 2.86]].forEach(function (c) {
+      const col = new THREE.Mesh(new THREE.BoxGeometry(0.18, 3.16, 0.18), matBeam);
+      col.position.set(c[0], 1.58, c[1]);
+      col.castShadow = true;
+      col.receiveShadow = true;
+      loftGroup.add(col);
+    });
+
+    // 3. 2 盏悬垂复古黄铜马灯（封面灵魂暖灯：精细铜罩 + 透玻璃灯笼 + 发光钨丝芯 + 柔和暖金光晕！）
+    function makeHangingLantern(x, z, dropLen) {
+      const g = new THREE.Group();
+      const topY = 3.00;
+      const lampY = topY - dropLen;
+      const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, dropLen, 8), matDarkBrass);
+      chain.position.set(x, lampY + dropLen * 0.5, z);
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.08, 16), matDarkBrass);
+      cap.position.set(x, lampY + 0.09, z);
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.095, 0.04, 16), matDarkBrass);
+      base.position.set(x, lampY - 0.12, z);
+      const glass = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.075, 0.068, 0.18, 16),
+        new THREE.MeshStandardMaterial({ color: '#ffe5a8', emissive: '#ffaa38', emissiveIntensity: 0.75, transparent: true, opacity: 0.55, roughness: 0.15 })
+      );
+      glass.position.set(x, lampY - 0.015, z);
+      const core = new THREE.Mesh(
+        new THREE.SphereGeometry(0.028, 12, 10),
+        new THREE.MeshBasicMaterial({ color: '#fff7d4' })
+      );
+      core.position.set(x, lampY - 0.01, z);
+      const halo = new THREE.Mesh(
+        new THREE.SphereGeometry(0.15, 16, 12),
+        new THREE.MeshBasicMaterial({ color: '#ffbe55', transparent: true, opacity: 0.13, depthWrite: false, blending: THREE.AdditiveBlending })
+      );
+      halo.position.set(x, lampY - 0.01, z);
+      g.add(chain, cap, base, glass, core, halo);
+      return g;
+    }
+    const lantern1 = makeHangingLantern(-0.20, -0.35, 0.56);
+    const lantern2 = makeHangingLantern( 2.35,  0.45, 0.52);
+    beamGrp.add(lantern1, lantern2);
+
+    // 4. 柔和西窗午后丁达尔斜阳光幕（God Rays，柔和过渡纹理，复刻封面窗边金色空气感！）
+    const rayCan = document.createElement('canvas'); rayCan.width = 128; rayCan.height = 256;
+    const rg = rayCan.getContext('2d');
+    const rGrad = rg.createLinearGradient(0, 0, 0, 256);
+    rGrad.addColorStop(0.0, 'rgba(255, 232, 170, 0.0)');
+    rGrad.addColorStop(0.18, 'rgba(255, 224, 150, 0.34)');
+    rGrad.addColorStop(0.65, 'rgba(255, 214, 130, 0.14)');
+    rGrad.addColorStop(1.0, 'rgba(255, 200, 110, 0.0)');
+    rg.fillStyle = rGrad;
+    rg.fillRect(0, 0, 128, 256);
+    // 两侧水平羽化消除硬边
+    rg.globalCompositeOperation = 'destination-in';
+    const hGrad = rg.createLinearGradient(0, 0, 128, 0);
+    hGrad.addColorStop(0.0, 'rgba(255,255,255,0)');
+    hGrad.addColorStop(0.3, 'rgba(255,255,255,1)');
+    hGrad.addColorStop(0.7, 'rgba(255,255,255,1)');
+    hGrad.addColorStop(1.0, 'rgba(255,255,255,0)');
+    rg.fillStyle = hGrad;
+    rg.fillRect(0, 0, 128, 256);
+    const rayTex = new THREE.CanvasTexture(rayCan);
+    rayTex.colorSpace = THREE.SRGBColorSpace;
+    const rayMat = new THREE.MeshBasicMaterial({
+      map: rayTex, transparent: true, opacity: 0.24, depthWrite: false,
+      blending: THREE.AdditiveBlending, side: THREE.DoubleSide
+    });
+    [
+      [-2.15, 1.72, -0.35, 1.35, 3.6, -0.62],
+      [-1.95, 1.65,  0.55, 1.45, 3.8, -0.64],
+      [-2.30, 1.78,  1.25, 1.15, 3.3, -0.60]
+    ].forEach(function (r) {
+      const sheet = new THREE.Mesh(new THREE.PlaneGeometry(r[3], r[4]), rayMat);
+      sheet.position.set(r[0], r[1], r[2]);
+      sheet.rotation.set(0.12, 0.35, r[5]);
+      sheet.renderOrder = 2;
+      loftGroup.add(sheet);
+    });
+
+    scene.add(loftGroup);
+    return loftGroup;
   }
 
   function makeSoftAOTexture() {
@@ -599,7 +781,7 @@
       hammered:   makeHammeredCopperBump(),
       linen:      makeFabricMaps([232, 226, 215], 0.08, 44, 3.2),
       curtain:    makeFabricMaps([245, 240, 230], 0.06, 52, 2.5),
-      woolRug:    makeFabricMaps([221, 211, 194], 0.12, 36, 4.5),
+      woolRug:    makePersianRugMaps(),
       pebble:     makeRiverPebbleMaps(),
       paver:      makeCourtyardPaverMaps(),
       plaster:    makePlasterBump(3.5),
@@ -695,30 +877,33 @@
         m.roughnessMap = P.brushed; m.bumpMap = P.brushed; m.bumpScale = 0.004;
         m.metalness = 0.93; m.roughness = 0.22; m.envMapIntensity = 1.75;
       } else if (n.indexOf('M_Marshmallow') >= 0 || obj.name.indexOf('Mallow_Puff') >= 0) {
-        m.bumpMap = P.plaster; m.bumpScale = 0.005; m.roughness = 0.92; m.envMapIntensity = 0.28;
+        m.bumpMap = P.plaster; m.bumpScale = 0.006; m.roughness = 0.94; m.envMapIntensity = 0.24; m.color.set('#efe3ce');
       } else if (n.indexOf('M_Pebble') >= 0 || obj.name.indexOf('Aq_Pebble') >= 0) {
         m.map = P.pebble.map; m.bumpMap = P.pebble.bumpMap; m.bumpScale = 0.010;
         m.roughness = 0.62; m.envMapIntensity = 0.68;
       } else if (n.indexOf('OakWood') >= 0 || n.indexOf('M_WoodMid') >= 0 || n.indexOf('M_Bamboo') >= 0) {
-        m.map = P.oakWood.map; m.bumpMap = P.oakWood.bumpMap; m.bumpScale = 0.008;
-        m.roughness = 0.42; m.envMapIntensity = 0.65; m.color.set('#ffffff');
+        m.map = P.oakWood.map; m.bumpMap = P.oakWood.bumpMap; m.bumpScale = 0.010;
+        m.roughness = 0.44; m.envMapIntensity = 0.68; m.color.set('#d9b68e');
       } else if (n.indexOf('WalnutWood') >= 0 || n.indexOf('M_WoodDark') >= 0) {
         if (PH.walnut) {
-          m.map = PH.walnut.map; m.normalMap = PH.walnut.normalMap; m.normalScale = new THREE.Vector2(0.45, 0.45);
-          m.roughnessMap = PH.walnut.roughnessMap; m.roughness = 0.56; m.envMapIntensity = 0.75; m.color.set('#d2b08a');
+          m.map = PH.walnut.map; m.normalMap = PH.walnut.normalMap; m.normalScale = new THREE.Vector2(0.55, 0.55);
+          m.roughnessMap = PH.walnut.roughnessMap; m.roughness = 0.52; m.envMapIntensity = 0.78; m.color.set('#b8926a');
         } else {
-          m.map = P.walnut.map; m.bumpMap = P.walnut.bumpMap; m.bumpScale = 0.008;
-          m.roughness = 0.36; m.envMapIntensity = 0.68; m.color.set('#ffffff');
+          m.map = P.walnut.map; m.bumpMap = P.walnut.bumpMap; m.bumpScale = 0.010;
+          m.roughness = 0.38; m.envMapIntensity = 0.72; m.color.set('#d8c0a4');
         }
       } else if (n.indexOf('BirchWood') >= 0 || n.indexOf('M_WoodLight') >= 0) {
-        m.map = P.birch.map; m.bumpMap = P.birch.bumpMap; m.bumpScale = 0.006;
-        m.roughness = 0.44; m.envMapIntensity = 0.58; m.color.set('#ffffff');
-      } else if (n.indexOf('Plaster') >= 0 || n.indexOf('Wall_') >= 0 || n.indexOf('M_WallCream') >= 0) {
+        m.map = P.oakWood.map; m.bumpMap = P.oakWood.bumpMap; m.bumpScale = 0.009;
+        m.roughness = 0.46; m.envMapIntensity = 0.62; m.color.set('#cca47a');
+      } else if (n.indexOf('Plaster') >= 0 || n.indexOf('Wall_') >= 0 || n.indexOf('M_WallCream') >= 0 || obj.name === 'Room_Ceiling') {
         if (PH.plaster) {
-          m.normalMap = PH.plaster.normalMap; m.normalScale = new THREE.Vector2(0.35, 0.35);
-          m.roughnessMap = PH.plaster.roughnessMap; m.roughness = 0.90; m.envMapIntensity = 0.38;
+          m.map = PH.plaster.map;
+          m.normalMap = PH.plaster.normalMap; m.normalScale = new THREE.Vector2(0.45, 0.45);
+          m.roughnessMap = PH.plaster.roughnessMap; m.roughness = 0.92; m.envMapIntensity = 0.34;
+          m.color.set(obj.name === 'Room_Ceiling' ? '#9e7e5c' : '#d8c7ad');
         } else {
-          m.bumpMap = P.plaster; m.bumpScale = 0.007; m.roughness = 0.90; m.envMapIntensity = 0.38;
+          m.bumpMap = P.plaster; m.bumpScale = 0.010; m.roughness = 0.92; m.envMapIntensity = 0.34;
+          m.color.set(obj.name === 'Room_Ceiling' ? '#9e7e5c' : '#d8c7ad');
         }
       } else if (n.indexOf('M_PaveLight') >= 0 || obj.name === 'Corner_Ground') {
         m.map = P.paver.map; m.bumpMap = P.paver.bumpMap; m.bumpScale = 0.012;
@@ -727,16 +912,18 @@
         m.bumpMap = P.pebble.bumpMap; m.bumpScale = 0.010; m.roughness = 0.86; m.color.set('#7b8794');
       } else if (n.indexOf('SofaLinen') >= 0 || n.indexOf('Pillow') >= 0 || n.indexOf('ThrowBlanket') >= 0) {
         if (PH.linen) {
-          m.normalMap = PH.linen.normalMap; m.normalScale = new THREE.Vector2(0.45, 0.45);
-          m.roughnessMap = PH.linen.roughnessMap; m.roughness = 0.88; m.envMapIntensity = 0.35;
+          m.normalMap = PH.linen.normalMap; m.normalScale = new THREE.Vector2(0.55, 0.55);
+          m.roughnessMap = PH.linen.roughnessMap; m.roughness = 0.90; m.envMapIntensity = 0.32;
         } else {
-          m.bumpMap = P.linen.bumpMap; m.bumpScale = 0.014; m.roughness = 0.88; m.envMapIntensity = 0.35;
+          m.bumpMap = P.linen.bumpMap; m.bumpScale = 0.015; m.roughness = 0.90; m.envMapIntensity = 0.32;
         }
+        if (n.indexOf('SofaLinen') >= 0) m.color.set('#dfd1bb');
       } else if (n.indexOf('LinenCurtain') >= 0 || n.indexOf('Curtain_') >= 0) {
         m.map = P.curtain.map; m.bumpMap = P.curtain.bumpMap; m.bumpScale = 0.010;
-        m.roughness = 0.86; m.envMapIntensity = 0.38;
+        m.roughness = 0.88; m.envMapIntensity = 0.34; m.color.set('#e5d5bc');
       } else if (n.indexOf('WoolRug') >= 0 || n.indexOf('RugBorder') >= 0) {
-        m.bumpMap = P.woolRug.bumpMap; m.bumpScale = 0.016; m.roughness = 0.94; m.envMapIntensity = 0.28;
+        m.map = P.woolRug.map; m.bumpMap = P.woolRug.bumpMap; m.bumpScale = 0.018;
+        m.roughness = 0.94; m.envMapIntensity = 0.25; m.color.set('#ffffff');
       } else if (n.indexOf('MirrorGlass') >= 0 || n.indexOf('Mirror_Glass') >= 0) {
         m.metalness = 0.98; m.roughness = 0.03; m.envMapIntensity = 1.85;
       } else {
@@ -751,6 +938,7 @@
     applyRealisticPBR: applyRealisticPBR,
     createContactShadows: createContactShadows,
     createSunDustMotes: createSunDustMotes,
+    buildLoftWorkshopAtmosphere: buildLoftWorkshopAtmosphere,
     makeSoftShadowDisc: makeSoftShadowDisc,
     getWorkshopMaps: function () { return getPack(); },
     getWaterRippleBump: function () { return getPack().waterBump; }

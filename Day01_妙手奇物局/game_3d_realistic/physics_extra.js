@@ -165,24 +165,45 @@
       });
     });
 
-    // 南墙建筑木格栅背景板 + 黄铜壁挂横条（制造前/中/后三层纵深立体感，告别单调白墙！）
-    const backPanel = new THREE.Mesh(new THREE.BoxGeometry(2.54, 1.08, 0.022), matAcousticCloth);
-    backPanel.position.set(0, 1.32, -0.355);
-    backPanel.receiveShadow = true;
-    benchRoot.add(backPanel);
-    for (let s = -6; s <= 6; s++) {
-      const slat = new THREE.Mesh(new THREE.BoxGeometry(0.055, 1.06, 0.026), matOakAccent);
-      slat.position.set(s * 0.195, 1.32, -0.338);
-      slat.castShadow = true;
-      slat.receiveShadow = true;
-      benchRoot.add(slat);
-    }
-    const wallShelf = new THREE.Mesh(new THREE.BoxGeometry(2.58, 0.032, 0.14), matWalnut);
-    wallShelf.position.set(0, 1.86, -0.29);
+    // 南墙复古工坊护墙板：深胡桃木雕花边框 + 暗墨绿工坊呢绒背板 + 黄铜双线压条（彻底告别刺眼斑马条纹，对齐封面复古格调！）
+    const matWorkshopFelt = new THREE.MeshStandardMaterial({
+      color: '#20332b',
+      bumpMap: maps ? maps.linen.bumpMap : null,
+      bumpScale: 0.014,
+      roughness: 0.92, metalness: 0.02, envMapIntensity: 0.25
+    });
+    const backOuterFrame = new THREE.Mesh(new THREE.BoxGeometry(2.58, 1.12, 0.030), matWalnut);
+    backOuterFrame.position.set(0, 1.32, -0.362);
+    backOuterFrame.receiveShadow = true;
+    benchRoot.add(backOuterFrame);
+
+    const backFelt = new THREE.Mesh(new THREE.BoxGeometry(2.44, 0.98, 0.020), matWorkshopFelt);
+    backFelt.position.set(0, 1.32, -0.348);
+    backFelt.receiveShadow = true;
+    benchRoot.add(backFelt);
+
+    // 精致黄铜内嵌双线饰框 + 中央深胡桃木竖隔柱（将第 7 电磁区与第 8 声学区优雅分屏！）
+    [
+      [0, 1.80, -0.336, 2.42, 0.010, 0.010],
+      [0, 0.84, -0.336, 2.42, 0.010, 0.010],
+      [-1.205, 1.32, -0.336, 0.010, 0.96, 0.010],
+      [ 1.205, 1.32, -0.336, 0.010, 0.96, 0.010]
+    ].forEach(function (f) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(f[3], f[4], f[5]), matBrass);
+      m.position.set(f[0], f[1], f[2]);
+      benchRoot.add(m);
+    });
+    const centerPillar = new THREE.Mesh(new THREE.BoxGeometry(0.065, 1.02, 0.032), matWalnut);
+    centerPillar.position.set(0, 1.32, -0.340);
+    centerPillar.castShadow = true;
+    benchRoot.add(centerPillar);
+
+    const wallShelf = new THREE.Mesh(new THREE.BoxGeometry(2.62, 0.038, 0.16), matWalnut);
+    wallShelf.position.set(0, 1.88, -0.29);
     wallShelf.castShadow = true;
     wallShelf.receiveShadow = true;
-    const shelfTrim = new THREE.Mesh(new THREE.BoxGeometry(2.58, 0.010, 0.146), matBrass);
-    shelfTrim.position.set(0, 1.842, -0.29);
+    const shelfTrim = new THREE.Mesh(new THREE.BoxGeometry(2.62, 0.012, 0.166), matBrass);
+    shelfTrim.position.set(0, 1.86, -0.29);
     benchRoot.add(wallShelf, shelfTrim);
 
     // 去掉多余的点光源（改由全局主阳光 + PMREM 环境反射照亮，大幅削减 Windows WebGL 着色器编译卡顿！）
@@ -426,46 +447,68 @@
       new THREE.Mesh(new THREE.TubeGeometry(wireCurve3, 18, 0.0038, 8, false), wireMatDark)
     );
 
-    const s7MeterBox = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.16, 0.08), matDarkSteel);
+    const s7MeterBox = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.17, 0.085), matWalnut);
     s7MeterBox.position.set(s7GenX - 0.10, 0.37, -0.14);
     s7MeterBox.castShadow = true;
-    const s7MeterTrim = new THREE.Mesh(new THREE.BoxGeometry(0.252, 0.172, 0.012), matBrass);
-    s7MeterTrim.position.set(s7GenX - 0.10, 0.37, -0.102);
-    const s7MeterPost = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.016, 0.28, 12), matDarkSteel);
+    const s7MeterTrim = new THREE.Mesh(new THREE.BoxGeometry(0.260, 0.180, 0.014), matBrass);
+    s7MeterTrim.position.set(s7GenX - 0.10, 0.37, -0.100);
+    const s7MeterPost = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.018, 0.28, 14), matBrass);
     s7MeterPost.position.set(s7GenX - 0.10, 0.16, -0.14);
     s7Group.add(s7MeterBox, s7MeterTrim, s7MeterPost);
-    const s7MeterFace = new THREE.Mesh(new THREE.PlaneGeometry(0.21, 0.135), new THREE.MeshBasicMaterial({ map: s7MeterTex }));
-    s7MeterFace.position.set(s7GenX - 0.10, 0.37, -0.094);
+    const s7MeterFace = new THREE.Mesh(new THREE.PlaneGeometry(0.215, 0.138), new THREE.MeshBasicMaterial({ map: s7MeterTex }));
+    s7MeterFace.position.set(s7GenX - 0.10, 0.37, -0.091);
     s7Group.add(s7MeterFace);
 
-    // 灯泡底座立柱
-    const s7BulbPost = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.015, 0.27, 12), matDarkSteel);
-    s7BulbPost.position.set(s7GenX + 0.18, 0.155, -0.12);
-    s7Group.add(s7BulbPost);
+    // 封面左下同款：复古阶梯黄铜底座 + 高挑梨形琥珀爱迪生钨丝灯！
+    const s7BulbPost = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.038, 0.26, 20), matBrass);
+    s7BulbPost.position.set(s7GenX + 0.18, 0.15, -0.12);
+    s7BulbPost.castShadow = true;
+    const s7BulbPlinth = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.064, 0.024, 24), matWalnut);
+    s7BulbPlinth.position.set(s7GenX + 0.18, 0.032, -0.12);
+    s7Group.add(s7BulbPost, s7BulbPlinth);
 
-    // 3D 复古玻璃钨丝灯泡（点亮时钨丝金白高亮 + 真实 PointLight！）
-    const s7BulbBase = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.044, 0.045, 20), matBrass);
-    s7BulbBase.position.set(s7GenX + 0.18, 0.31, -0.12);
+    const s7BulbBase = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.038, 0.048, 22), matBrass);
+    s7BulbBase.position.set(s7GenX + 0.18, 0.305, -0.12);
     s7Group.add(s7BulbBase);
+
+    // 螺旋发光暖金钨丝 + 支架（即使未点亮也能一眼看出复古爱迪生灯丝结构！）
     const s7BulbFilMat = new THREE.MeshStandardMaterial({
-      color: '#fde047', emissive: '#ffaa00', emissiveIntensity: 0.05, roughness: 0.2
+      color: '#ffd978', emissive: '#ff9500', emissiveIntensity: 0.25, roughness: 0.2
     });
-    const s7BulbFil = new THREE.Mesh(new THREE.TorusGeometry(0.016, 0.0035, 8, 20), s7BulbFilMat);
-    s7BulbFil.position.set(s7GenX + 0.18, 0.375, -0.12);
+    const s7BulbFil = new THREE.Group();
+    s7BulbFil.position.set(s7GenX + 0.18, 0.388, -0.12);
+    [-0.011, 0, 0.011].forEach(function (fx) {
+      const fRod = new THREE.Mesh(new THREE.CylinderGeometry(0.0022, 0.0022, 0.072, 8), s7BulbFilMat);
+      fRod.position.set(fx, 0, 0);
+      s7BulbFil.add(fRod);
+    });
+    const fArc = new THREE.Mesh(new THREE.TorusGeometry(0.014, 0.0024, 8, 18, Math.PI), s7BulbFilMat);
+    fArc.position.y = 0.032;
+    s7BulbFil.add(fArc);
     s7Group.add(s7BulbFil);
+
+    // 真实梨形复古爱迪生琥珀玻璃泡（LatheGeometry！）
+    const edisonPts = [
+      new THREE.Vector2(0.026, 0.000),
+      new THREE.Vector2(0.028, 0.020),
+      new THREE.Vector2(0.044, 0.052),
+      new THREE.Vector2(0.056, 0.095),
+      new THREE.Vector2(0.052, 0.132),
+      new THREE.Vector2(0.032, 0.156),
+      new THREE.Vector2(0.001, 0.165)
+    ];
     const s7BulbGlassMat = new THREE.MeshStandardMaterial({
-      color: '#fffbeb', transparent: true, opacity: 0.36, roughness: 0.06,
-      metalness: 0.12, emissive: '#ffd54f', emissiveIntensity: 0.0, envMapIntensity: 1.6, depthWrite: false
+      color: '#ffe6b8', transparent: true, opacity: 0.34, roughness: 0.05,
+      metalness: 0.14, emissive: '#ffb732', emissiveIntensity: 0.08, envMapIntensity: 1.9, depthWrite: false
     });
-    const s7BulbGlass = new THREE.Mesh(new THREE.SphereGeometry(0.052, 20, 16), s7BulbGlassMat);
-    s7BulbGlass.position.set(s7GenX + 0.18, 0.382, -0.12);
+    const s7BulbGlass = new THREE.Mesh(new THREE.LatheGeometry(edisonPts, 28), s7BulbGlassMat);
+    s7BulbGlass.position.set(s7GenX + 0.18, 0.324, -0.12);
     s7Group.add(s7BulbGlass);
-    // 用轻量化柔光晕球代替额外 PointLight，零着色器编译开销且发光更温暖！
     const s7BulbHaloMat = new THREE.MeshBasicMaterial({
-      color: '#ffe078', transparent: true, opacity: 0.0, depthWrite: false, blending: THREE.AdditiveBlending
+      color: '#ffcf66', transparent: true, opacity: 0.06, depthWrite: false, blending: THREE.AdditiveBlending
     });
-    const s7BulbHalo = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 12), s7BulbHaloMat);
-    s7BulbHalo.position.set(s7GenX + 0.18, 0.382, -0.12);
+    const s7BulbHalo = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 12), s7BulbHaloMat);
+    s7BulbHalo.position.set(s7GenX + 0.18, 0.405, -0.12);
     s7Group.add(s7BulbHalo);
 
     // 导线连接 + 电流光珠

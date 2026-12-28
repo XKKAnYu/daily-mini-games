@@ -183,7 +183,7 @@
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   wrap.appendChild(renderer.domElement);
 
-  // 挂载写实 PMREM 室内物理环境光反射 + 家具接触阴影 AO + 午后微尘粒子！
+  // 挂载写实 PMREM 室内物理环境光反射 + 家具接触阴影 AO + 午后微尘粒子 + 阁楼胡桃木梁/黄铜马灯/丁达尔光幕！
   const PBR = window.RealisticPBR;
   if (PBR) {
     scene.environment = PBR.createSunlitPMREM(renderer);
@@ -192,28 +192,29 @@
   if (contactShadowGroup) scene.add(contactShadowGroup);
   const dustMotes = PBR ? PBR.createSunDustMotes() : null;
   if (dustMotes) scene.add(dustMotes);
+  let loftAtmosphereGroup = null;
 
-  // 2. 电影级午后暖阳光影（全 8 关统一暖调质感：暖金主光 + 蜂蜜橡木地面反射 + 柔和补光）
-  scene.add(new THREE.HemisphereLight('#fff2df', '#6b4d32', 0.68));
+  // 2. 电影级午后暖阳老阁楼光影（压暗背光阴影面 + 拉升西窗暖金主阳对比 + 2048 静态烘焙软阴影！）
+  scene.add(new THREE.HemisphereLight('#ffebd2', '#4c331e', 0.48));
 
-  const windowSun = new THREE.DirectionalLight('#ffdfb4', 3.15);
-  windowSun.position.set(-6.8, 5.2, 2.8);
+  const windowSun = new THREE.DirectionalLight('#ffd392', 3.35);
+  windowSun.position.set(-6.8, 5.1, 2.6);
   windowSun.target.position.set(0.4, 0.8, -0.6);
   windowSun.castShadow = true;
-  windowSun.shadow.mapSize.set(1024, 1024);
-  windowSun.shadow.radius = 2.6;
+  windowSun.shadow.mapSize.set(2048, 2048);
+  windowSun.shadow.radius = 2.8;
   windowSun.shadow.camera.near = 0.5;
   windowSun.shadow.camera.far = 22;
   windowSun.shadow.camera.left = -6.5;
   windowSun.shadow.camera.right = 6.5;
   windowSun.shadow.camera.top = 6.5;
   windowSun.shadow.camera.bottom = -6.5;
-  windowSun.shadow.bias = -0.0005;
-  windowSun.shadow.normalBias = 0.022;
+  windowSun.shadow.bias = -0.0004;
+  windowSun.shadow.normalBias = 0.020;
   scene.add(windowSun, windowSun.target);
 
-  const roomSoft = new THREE.PointLight('#ffeed6', 1.35, 14.0, 1.35);
-  roomSoft.position.set(0.6, 2.90, 0.2);
+  const roomSoft = new THREE.PointLight('#ffcf86', 1.15, 13.5, 1.45);
+  roomSoft.position.set(0.5, 2.55, 0.1);
   scene.add(roomSoft);
 
   const bounceLight = new THREE.PointLight('#ffd86b', 0, 4.2, 1.4);
@@ -236,10 +237,28 @@
   }
   const softSpotTex = makeSoftSpotTexture();
 
+  // 柔和丁达尔空气光束纹理（两头渐隐+边缘柔散，彻底告别刺眼死白大粗棍！）
+  function makeSoftBeamTexture() {
+    const c = document.createElement('canvas'); c.width = 64; c.height = 128;
+    const g = c.getContext('2d');
+    const gr = g.createLinearGradient(0, 0, 0, 128);
+    gr.addColorStop(0.0, 'rgba(255, 240, 185, 0.15)');
+    gr.addColorStop(0.12, 'rgba(255, 244, 200, 0.92)');
+    gr.addColorStop(0.88, 'rgba(255, 236, 175, 0.88)');
+    gr.addColorStop(1.0, 'rgba(255, 224, 140, 0.12)');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 64, 128);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+  const softBeamTex = makeSoftBeamTexture();
+
   function makeBeam(radius, colorHex, opacity, additive) {
-    const geo = new THREE.CylinderGeometry(radius * 1.08, radius, 1, 16, 1, true);
+    const geo = new THREE.CylinderGeometry(radius * 1.06, radius, 1, 16, 1, true);
     const mat = new THREE.MeshBasicMaterial({
       color: colorHex,
+      map: additive === false ? null : softBeamTex,
       transparent: true,
       opacity: opacity,
       depthWrite: false,
@@ -450,18 +469,18 @@
     mesh.geometry.attributes.position.needsUpdate = true;
   }
 
-  // 4. 全 6 关共享的动态光束 / 瞄准环 / 粒子池
+  // 4. 全 6 关共享的动态光束（细腻空气散射光柱，暖金通透绝不遮挡黄铜器物！）
   const stage1Beams = {
-    inO: makeBeam(0.085, '#ffe169', 0.20), inC: makeBeam(0.032, '#fff9db', 0.52),
-    outO: makeBeam(0.090, '#ffe169', 0.24), outC: makeBeam(0.036, '#fff9db', 0.58),
+    inO: makeBeam(0.068, '#ffcf6b', 0.12), inC: makeBeam(0.022, '#fff0b8', 0.32),
+    outO: makeBeam(0.072, '#ffcf6b', 0.15), outC: makeBeam(0.024, '#fff2c2', 0.36),
     spot: makeSpotMesh(0.36)
   };
   scene.add(stage1Beams.inO, stage1Beams.inC, stage1Beams.outO, stage1Beams.outC, stage1Beams.spot);
 
   const stage2Beams = [0, 1, 2].map(function () {
     const b = {
-      inO: makeBeam(0.062, '#ffe169', 0.18), inC: makeBeam(0.024, '#fff9db', 0.48),
-      outO: makeBeam(0.068, '#ffe169', 0.22), outC: makeBeam(0.028, '#fff9db', 0.56),
+      inO: makeBeam(0.048, '#ffcf6b', 0.11), inC: makeBeam(0.018, '#fff0b8', 0.28),
+      outO: makeBeam(0.052, '#ffcf6b', 0.14), outC: makeBeam(0.020, '#fff2c2', 0.34),
       spot: makeSpotMesh(0.26)
     };
     scene.add(b.inO, b.inC, b.outO, b.outC, b.spot);
@@ -776,10 +795,10 @@
     1: {
       sub: '第 1 关 · 叫醒瞌睡橘猫（单面镜暖阳：最高约 39°C）',
       goalTemp: 38,
-      status: '👆 拖镜子或拉滑杆照暖橘猫！WASD/方向键/滚轮可在屋内自由走动，空白处拖拽可 360° 环顾！',
-      winTitle: '😻☀️ 过关！小橘猫晒到暖洋洋的 38°C 阳光啦！',
-      why: '<b>🔬 为什么只有 38°C 左右：</b>普通平面镜只给阳光拐弯、<b>不聚光</b>，还损耗约 10% 反射能量，所以照在身上就跟直接晒太阳一样暖和（35–42°C），绝不会烫伤小猫！',
-      use: '<b>🌍 现实里怎么用：</b>家里北向房间借光、调汽车后视镜都靠平面镜“入射角 = 反射角”；想把温度升更高，去下一关试试多面镜子叠光吧！',
+      status: '拖镜子或拉滑杆照暖橘猫 · WASD/滚轮可自由漫步，空白处拖拽可 360° 环顾',
+      winTitle: '暖阳入怀！小橘猫晒到暖洋洋的 38°C 阳光',
+      why: '<b>为什么只有 38°C 左右：</b>普通平面镜只给阳光拐弯、<b>不聚光</b>，还损耗约 10% 反射能量，所以照在身上就跟直接晒太阳一样暖和（35–42°C），绝不会烫伤小猫！',
+      use: '<b>现实里怎么用：</b>家里北向房间借光、调汽车后视镜都靠平面镜“入射角 = 反射角”；想把温度升更高，去下一关试试多面镜子叠光吧！',
       fpEye: new THREE.Vector3(-2.05, 1.66, 2.52),
       fpYaw: -0.78, fpPitch: -0.22,
       stageEye: new THREE.Vector3(0.45, 4.45, 1.35),
@@ -792,10 +811,10 @@
     2: {
       sub: '第 2 关 · 三镜叠光烧开茶壶（1镜44°C → 2镜76°C → 3镜100°C沸腾！）',
       goalTemp: 100,
-      status: '🫖 1 面镜子烧不开水！点击 1/2/3 号镜分别转动，把 3 道阳光叠到中间铜茶壶上冲破 100°C！',
-      winTitle: '🫖💨 咕噜咕噜烧开啦！3 倍阳光叠光冲破 100°C 沸腾！',
-      why: '<b>🔬 为什么 1 镜停在 44°C、3 镜就能冲上 100°C：</b>每增加 1 面平面镜对准同一点，单位面积接受到的太阳辐射功率就叠加 1 倍！散热追不上吸热，水温便一路冲破沸点！',
-      use: '<b>🌍 现实里的超级工程：</b>我国<b>甘肃敦煌超级镜子发电站</b>就是用 1.2 万面普通平面镜同时对准中央高塔叠光，把塔顶熔盐加热到 <b>565°C</b> 来日夜发电！',
+      status: '1 面镜子烧不开水！点击 1/2/3 号镜分别转动，把 3 道阳光叠到红铜茶壶上冲破 100°C',
+      winTitle: '茶沸生烟！3 倍阳光叠光冲破 100°C 沸腾',
+      why: '<b>为什么 1 镜停在 44°C、3 镜就能冲上 100°C：</b>每增加 1 面平面镜对准同一点，单位面积接受到的太阳辐射功率就叠加 1 倍！散热追不上吸热，水温便一路冲破沸点！',
+      use: '<b>现实里的超级工程：</b>我国<b>甘肃敦煌超级镜子发电站</b>就是用 1.2 万面普通平面镜同时对准中央高塔叠光，把塔顶熔盐加热到 <b>565°C</b> 来日夜发电！',
       fpEye: new THREE.Vector3(-0.22, 1.64, 1.52),
       fpYaw: -0.05, fpPitch: -0.24,
       stageEye: new THREE.Vector3(-0.35, 4.25, -0.75),
@@ -808,10 +827,10 @@
     3: {
       sub: '第 3 关 · 放大镜聚光烤棉花糖（离焦仅 45°C → 焦距点瞬间飙破 240°C！）',
       goalTemp: 240,
-      status: '🍡 按住窗边手工桌上的放大镜（或拉滑杆）左右移动！把 5 道光聚成一点落到棉花糖上飙破 240°C！',
-      winTitle: '🍡🔥 香喷喷金黄焦糖！放大镜焦点瞬间突破 240°C！',
-      why: '<b>🔬 为什么同样是阳光，聚成一点就能飙到 260°C+：</b>双凸透镜把一整片阳光的能量压缩进极小焦斑，单位面积能量密度暴增数百上千倍；稍微离焦光斑散开，温度立刻跌回 45°C！',
-      use: '<b>🌍 现实里的保命避坑：</b>夏天烈日下，<b>千万别把透明矿泉水瓶、老花镜、水晶球留在汽车中控台或窗台</b>——一旦焦距正好落在座椅上，几分钟就会飙破 250°C 引燃！',
+      status: '按住窗边手工桌上的放大镜（或拉滑杆）左右移动，把 5 道光聚成一点飙破 240°C',
+      winTitle: '金黄焦糖！放大镜焦点瞬间突破 240°C',
+      why: '<b>为什么同样是阳光，聚成一点就能飙到 260°C+：</b>双凸透镜把一整片阳光的能量压缩进极小焦斑，单位面积能量密度暴增数百上千倍；稍微离焦光斑散开，温度立刻跌回 45°C！',
+      use: '<b>现实里的保命避坑：</b>夏天烈日下，<b>千万别把透明矿泉水瓶、老花镜、水晶球留在汽车中控台或窗台</b>——一旦焦距正好落在座椅上，几分钟就会飙破 250°C 引燃！',
       fpEye: new THREE.Vector3(-2.30, 1.42, 2.66),
       fpYaw: 0.14, fpPitch: -0.32,
       stageEye: new THREE.Vector3(-2.42, 1.14, 2.72),
@@ -823,10 +842,10 @@
     },
     4: {
       sub: '第 4 关 · 玻璃鱼缸捞金鱼（光的折射 · 水折射率 n = 1.333）',
-      status: '🐠 拖动滑杆调好红色瞄准圈的下网深度，再点【🪝 下网一捞！】把鱼缸里的小金鱼稳稳捞上来！',
-      winTitle: '🐠💦 稳稳捞到啦！你识破了水面折射的“变浅错觉”！',
-      why: '<b>🔬 为什么鱼看起来比实际更浅：</b>水里的光斜着穿出水面进入空气时，会偏离法线发生<b>折射（斯涅尔定律 n₁sinθ₁ = n₂sinθ₂，水 n ≈ 1.333）</b>。大脑习惯按直线往回推，所以看到的是抬高约 1/3 的“虚像”，真鱼其实藏在更深处！',
-      use: '<b>🌍 现实里的防溺水常识：</b>清澈见底的溪水、泳池、海滩，<b>实际水深永远比你肉眼看起来深约 1/3</b>！所以野游下水千万别凭眼看觉得浅就贸然踩下去！',
+      status: '拖动滑杆调好红色瞄准圈的下网深度，再点【下网一捞！】把鱼缸里的小金鱼稳稳捞起',
+      winTitle: '稳稳入网！你识破了水面折射的“变浅错觉”',
+      why: '<b>为什么鱼看起来比实际更浅：</b>水里的光斜着穿出水面进入空气时，会偏离法线发生<b>折射（斯涅尔定律 n₁sinθ₁ = n₂sinθ₂，水 n ≈ 1.333）</b>。大脑习惯按直线往回推，所以看到的是抬高约 1/3 的“虚像”，真鱼其实藏在更深处！',
+      use: '<b>现实里的防溺水常识：</b>清澈见底的溪水、泳池、海滩，<b>实际水深永远比你肉眼看起来深约 1/3</b>！所以野游下水千万别凭眼看觉得浅就贸然踩下去！',
       fpEye: new THREE.Vector3(-2.55, 1.50, -0.88),
       fpYaw: 0.04, fpPitch: -0.30,
       stageEye: new THREE.Vector3(-2.55, 1.08, -1.02),
@@ -837,11 +856,11 @@
       fov: 52, topFov: 78
     },
     5: {
-      sub: '第 5 关 · 找回高清世界（仅镜片内变清晰，镜外保持模糊；点【📐 本关全局】看 2D 眼球光路！）',
-      status: '👓 第 1 位【小明 · 近视眼】：透过手中镜片看远处视力墙——只有镜片里面会变清，镜外保持模糊！',
-      winTitle: '👓✨ 两副眼镜都配得清清楚楚！近视凹 )(、老花凸 () 一眼记牢！',
-      why: '<b>🔬 为什么只有镜片里面变清晰、镜外依然模糊：</b>手持单片镜只改变穿过镜片的那束光线！近视眼戴“中间薄、边缘厚”的<b>凹透镜 )(</b>把焦点推回视网膜；老花眼戴“中间鼓、边缘薄”的<b>凸透镜 ()</b>把焦点拉回视网膜！（点顶栏【📐 本关全局】可平视看清桌上 3D 眼球完整光路！）',
-      use: '<b>🌍 现实里一摸就懂：</b>以后拿起身边的眼镜，手指轻捏镜片：<b>边缘比中间厚、看字略微缩小的是近视镜（凹透镜）；中间鼓出、看字明显放大的是老花镜（凸透镜）</b>！',
+      sub: '第 5 关 · 找回高清世界（仅镜片内变清晰，镜外保持模糊；点【本关全局】看 3D 眼球光路！）',
+      status: '第 1 位【小明 · 近视眼】：透过手中镜片看远处视力墙——只有镜片里面会变清，镜外保持模糊',
+      winTitle: '明眸如新！近视凹 )(、老花凸 () 一眼记牢',
+      why: '<b>为什么只有镜片里面变清晰、镜外依然模糊：</b>手持单片镜只改变穿过镜片的那束光线！近视眼戴“中间薄、边缘厚”的<b>凹透镜 )(</b>把焦点推回视网膜；老花眼戴“中间鼓、边缘薄”的<b>凸透镜 ()</b>把焦点拉回视网膜！（点顶栏【本关全局】可平视看清桌上 3D 眼球完整光路！）',
+      use: '<b>现实里一摸就懂：</b>以后拿起身边的眼镜，手指轻捏镜片：<b>边缘比中间厚、看字略微缩小的是近视镜（凹透镜）；中间鼓出、看字明显放大的是老花镜（凸透镜）</b>！',
       fpEye: new THREE.Vector3(2.35, 1.50, -0.58),
       fpYaw: 0.0, fpPitch: -0.05,
       stageEye: new THREE.Vector3(2.08, 1.03, -1.26),
@@ -853,10 +872,10 @@
     },
     6: {
       sub: '第 6 关 · 拐角盲区大救援（户外阳光小区 · 普通平面镜 vs 橙色凸面镜）',
-      status: '🛵 前方转角墙挡住了右侧小巷！先转普通平面镜试试能看到几个盲区目标，再换【🟠 橙色凸面镜】对比！',
-      winTitle: '🟠🎉 3/3 盲区目标一眼看全！这就是马路转角橙色大镜子的秘密！',
-      why: '<b>🔬 为什么普通平面镜最多只能看 2 个，凸面镜却能 3 个全看见：</b>平面镜表面平直、各处法线平行，视野张角很窄（约 21°）；而<b>凸面镜向外鼓起</b>，不同位置的法线像扇子一样朝四面张开，把宽达 76°+ 的盲区景象一次性缩进镜子里！',
-      use: '<b>🌍 现实里的保命设计：</b>地库坡道、小区窄巷的橙色圆镜、以及汽车右侧后视镜全都是<b>凸面镜</b>！记住它的副作用：画面会略微缩小，所以<b>镜子里看着还挺远的车，其实比你感觉的更近</b>！',
+      status: '前方转角墙挡住了右侧小巷！先转普通平面镜试试能看到几个目标，再换【橙色凸面镜】对比',
+      winTitle: '视野全开！3/3 盲区目标一眼尽收眼底',
+      why: '<b>为什么普通平面镜最多只能看 2 个，凸面镜却能 3 个全看见：</b>平面镜表面平直、各处法线平行，视野张角很窄（约 21°）；而<b>凸面镜向外鼓起</b>，不同位置的法线像扇子一样朝四面张开，把宽达 76°+ 的盲区景象一次性缩进镜子里！',
+      use: '<b>现实里的保命设计：</b>地库坡道、小区窄巷的橙色圆镜、以及汽车右侧后视镜全都是<b>凸面镜</b>！记住它的副作用：画面会略微缩小，所以<b>镜子里看着还挺远的车，其实比你感觉的更近</b>！',
       fpEye: new THREE.Vector3(-1.20, 1.52, 2.95),
       fpYaw: 0.20, fpPitch: 0.02,
       stageEye: new THREE.Vector3(0.25, 8.80, 0.30),
@@ -868,10 +887,10 @@
     },
     7: {
       sub: '第 7 关 · 隔空来电（电磁学 · 铜管涡流缓降 + 法拉第电磁感应 |ε|=N|dΦ/dt|）',
-      status: '🧲 先点【放磁铁看慢落】看强磁铁在不吸磁的红铜管里诡异缓降！再调高线圈匝数、来回拉动磁铁让交流电压飙破 6.0V 点亮灯泡！',
-      winTitle: '⚡💡 隔空点亮钨丝灯泡！你亲手造出了一台法拉第交流发电机！',
-      why: '<b>🔬 为什么磁铁停在线圈里电压=0、一动就发交流电：</b>根据<b>法拉第电磁感应定律 |ε| = N·|dΦ/dt|</b>，只有当穿过线圈的磁通量<b>发生变化</b>时才会产生感应电动势！匝数 N 越多（300匝）、推拉切割越快，电压越高；来回推拉方向反转，指针正负摆动就是<b>交流电（AC）</b>！左侧红铜管虽不吸磁，但磁铁下落激起环形<b>涡流</b>产生向上阻力（楞次定律），让它像慢动作一样悬降！',
-      use: '<b>🌍 现实里的超级科技：</b>三峡水电站与风力发电机就是靠转动磁铁切割巨型线圈发电；高铁与过山车的<b>无接触涡流刹车</b>（没刹车片磨损）靠的就是红铜管同款楞次定律；手机无线充电与电磁炉也全靠电磁感应！',
+      status: '可切【① 铜管慢落】看强磁铁缓降，或选 300 匝线圈来回推拉强磁铁让电压飙破 6.0V 点亮爱迪生灯',
+      winTitle: '钨丝流金！你亲手点亮了法拉第交流发电机',
+      why: '<b>为什么磁铁停在线圈里电压=0、一动就发交流电：</b>根据<b>法拉第电磁感应定律 |ε| = N·|dΦ/dt|</b>，只有当穿过线圈的磁通量<b>发生变化</b>时才会产生感应电动势！匝数 N 越多（300匝）、推拉切割越快，电压越高；来回推拉方向反转，指针正负摆动就是<b>交流电（AC）</b>！左侧红铜管虽不吸磁，但磁铁下落激起环形<b>涡流</b>产生向上阻力（楞次定律），让它像慢动作一样悬降！',
+      use: '<b>现实里的超级科技：</b>三峡水电站与风力发电机就是靠转动磁铁切割巨型线圈发电；高铁与过山车的<b>无接触涡流刹车</b>（没刹车片磨损）靠的就是红铜管同款楞次定律；手机无线充电与电磁炉也全靠电磁感应！',
       fpEye: new THREE.Vector3(-0.13, 1.36, 0.96),
       fpYaw: Math.PI, fpPitch: -0.22,
       stageEye: new THREE.Vector3(-0.13, 1.06, 1.12),
@@ -883,10 +902,10 @@
     },
     8: {
       sub: '第 8 关 · 震碎高脚杯（声学共振 · 克拉尼驻波沙画 + 受迫共振峰）',
-      status: '🍷 慢慢滑动下方【🎵 调节声频】扫频，观察右侧沙盘花纹与高脚杯口抖动，找准共振频率把杯子震碎！',
-      winTitle: '🍷✨ 哗啦——声波精准共振震碎水晶高脚杯！',
-      why: '<b>🔬 为什么大声乱叫震不碎，对准单一频率却能震碎：</b>每个物体都有自己的<b>固有频率 f₀</b>（空杯 587Hz，加半杯水增大质量 m 后 f₀ = (1/2π)√(k/m) 降到 440Hz）。当外界声波频率恰好等于 f₀ 时发生<b>共振</b>，每一次振动都顺着节拍叠加能量，振幅瞬间飙升数十倍突破玻璃极限！右侧沙盘的几何图案就是金属板上的<b>克拉尼驻波节线</b>。',
-      use: '<b>🌍 现实里的生死与前沿应用：</b>军队过桥要“便步走”防共振垮桥（1940年塔科马大桥就是被风振垮的）；台北 101 大楼顶层挂着 660 吨大钢球就是为了抵消台风共振；医院<b>核磁共振（MRI）</b>和微波炉加热水分子用的都是精准共振原理！',
+      status: '慢慢滑动下方【调节声频】扫频，观察右侧沙盘花纹与高脚杯口抖动，命中固有频率震碎水晶杯',
+      winTitle: '声震玉碎！精准共振震碎水晶高脚杯',
+      why: '<b>为什么大声乱叫震不碎，对准单一频率却能震碎：</b>每个物体都有自己的<b>固有频率 f₀</b>（空杯 587Hz，加半杯水增大质量 m 后 f₀ = (1/2π)√(k/m) 降到 440Hz）。当外界声波频率恰好等于 f₀ 时发生<b>共振</b>，每一次振动都顺着节拍叠加能量，振幅瞬间飙升数十倍突破玻璃极限！右侧沙盘的几何图案就是金属板上的<b>克拉尼驻波节线</b>。',
+      use: '<b>现实里的生死与前沿应用：</b>军队过桥要“便步走”防共振垮桥（1940年塔科马大桥就是被风振垮的）；台北 101 大楼顶层挂着 660 吨大钢球就是为了抵消台风共振；医院<b>核磁共振（MRI）</b>和微波炉加热水分子用的都是精准共振原理！',
       fpEye: new THREE.Vector3(1.03, 1.34, 1.00),
       fpYaw: Math.PI, fpPitch: -0.22,
       stageEye: new THREE.Vector3(1.03, 1.04, 1.14),
@@ -1150,6 +1169,9 @@
     roomRoot = gltf.scene;
     if (PBR) PBR.applyRealisticPBR(roomRoot);
     scene.add(roomRoot);
+    if (PBR && PBR.buildLoftWorkshopAtmosphere && !loftAtmosphereGroup) {
+      loftAtmosphereGroup = PBR.buildLoftWorkshopAtmosphere(scene, ceilingMeshes);
+    }
     roomRoot.traverse(function (obj) {
       if (obj.isMesh) {
         obj.castShadow = obj.name !== 'Outside_SkyBackdrop';
@@ -1473,6 +1495,7 @@
     // 室内 8 大关卡（1–5 光学 + 7–9 电磁/声学/风洞）永久共存于同一扩建阳光大客厅！仅第 6 关户外才隐藏室内
     const isIndoor = (st !== 6);
     if (roomRoot) roomRoot.visible = isIndoor;
+    if (loftAtmosphereGroup) loftAtmosphereGroup.visible = isIndoor;
     if (contactShadowGroup) contactShadowGroup.visible = isIndoor;
     if (dustMotes) dustMotes.visible = isIndoor;
     if (southBench) southBench.root.visible = isIndoor;
@@ -1528,7 +1551,7 @@
       s1Angle = -38;
       s1SmoothAngle = -38;
       slider.min = S1_MIN_DEG; slider.max = S1_MAX_DEG; slider.step = 0.1; slider.value = s1Angle;
-      sliderLbl.textContent = '🪞 转动圆镜';
+      sliderLbl.textContent = '转动圆镜';
       btnLeft.textContent = '−'; btnRight.textContent = '+';
       if (roomMirrorMain) deskProtractorGroup.position.set(roomMirrorMain.position.x, roomMirrorMain.position.y + 0.006, roomMirrorMain.position.z);
       updateStage1Optics();
@@ -1543,7 +1566,7 @@
     } else if (st === 3) {
       s3LensX = -2.92;
       slider.min = S3_LENS_MIN_X; slider.max = S3_LENS_MAX_X; slider.step = 0.003; slider.value = s3LensX;
-      sliderLbl.textContent = '🔍 移动放大镜';
+      sliderLbl.textContent = '移动放大镜';
       btnLeft.textContent = '−'; btnRight.textContent = '+';
       updateStage3Optics();
     } else if (st === 4) {
@@ -1555,7 +1578,7 @@
       s4SplashTimer = 0;
       if (s4NetRoot) s4NetRoot.position.copy(S4_NET_REST);
       slider.min = 0.10; slider.max = 0.35; slider.step = 0.004; slider.value = s4AimDepth;
-      sliderLbl.textContent = '🪝 下网深度';
+      sliderLbl.textContent = '下网深度';
       btnLeft.textContent = '−'; btnRight.textContent = '+';
       updateStage4Optics();
     } else if (st === 5) {
@@ -1564,7 +1587,7 @@
       s5LensType = 'flat';
       s5Power = 200;
       slider.min = 100; slider.max = 400; slider.step = 25; slider.value = s5Power;
-      sliderLbl.textContent = '👓 镜片度数';
+      sliderLbl.textContent = '镜片度数';
       btnLeft.textContent = '−'; btnRight.textContent = '+';
       refreshStage5SelectorUI();
       updateStage5Optics();
@@ -1573,20 +1596,20 @@
       s6Angle = 24;
       s6SmoothAngle = 24;
       slider.min = S6_MIN_DEG; slider.max = S6_MAX_DEG; slider.step = 0.1; slider.value = s6Angle;
-      sliderLbl.textContent = '🪞 转动路镜';
+      sliderLbl.textContent = '转动路镜';
       btnLeft.textContent = '−'; btnRight.textContent = '+';
       refreshStage6SelectorUI();
       updateStage6Optics();
     } else if (st === 7 && southBench) {
       southBench.resetStage(7);
       slider.min = -0.22; slider.max = 0.22; slider.step = 0.004; slider.value = southBench.state.s7MagX;
-      sliderLbl.textContent = '🧲 推拉强磁铁';
+      sliderLbl.textContent = '推拉强磁铁';
       btnLeft.textContent = '−'; btnRight.textContent = '+';
       refreshExtraSelectorsUI();
     } else if (st === 8 && southBench) {
       southBench.resetStage(8);
       slider.min = 260; slider.max = 760; slider.step = 1; slider.value = southBench.state.s8Freq;
-      sliderLbl.textContent = '🎵 调节声频 (Hz)';
+      sliderLbl.textContent = '调节声频 (Hz)';
       btnLeft.textContent = '−'; btnRight.textContent = '+';
       refreshExtraSelectorsUI();
     }
@@ -1622,7 +1645,7 @@
       b.classList.toggle('lit', s2HitFlags[idx]);
       b.textContent = (idx + 1) + '号镜' + (s2HitFlags[idx] ? '✓' : '');
     });
-    sliderLbl.textContent = '🪞 ' + (s2ActiveIdx + 1) + '号镜角度';
+    sliderLbl.textContent = (s2ActiveIdx + 1) + '号镜角度';
     slider.value = s2Angles[s2ActiveIdx];
   }
 
@@ -1964,13 +1987,13 @@
 
     if (s6MirrorType === 'flat' && !won) {
       statusChip.textContent = count >= 2
-        ? '🪞 普通平面镜视野太窄，最多只能看到 2/3 个目标！快切换【🟠 橙色凸面镜】试试！'
-        : '🪞 拖动滑杆转普通平面镜，观察镜子里能同时看到几个盲区目标？';
+        ? '普通平面镜视野太窄，最多只能看到 2/3 个目标！快切换【橙色凸面镜】试试'
+        : '拖动滑杆转普通平面镜，观察镜子里能同时看到几个盲区目标';
     } else if (s6MirrorType === 'convex' && !won) {
       if (count === 3) {
         triggerWin();
       } else {
-        statusChip.textContent = '🟠 凸面镜视野超宽！微调角度让 3 个盲区目标同时出现在镜子里！';
+        statusChip.textContent = '凸面镜视野超宽！微调角度让 3 个盲区目标同时出现在镜子里';
       }
     }
     bounceLight.intensity = 0;
@@ -1984,9 +2007,9 @@
 
     if (currentStage <= 3) {
       const meta = STAGE_META[currentStage];
-      ico = '🌡️';
+      ico = '';
       val = curTemp.toFixed(1) + '°C';
-      goal = '/ 目标 ' + meta.goalTemp + '°C';
+      goal = '/ ' + meta.goalTemp + '°C';
       hTgt = '目标 ' + meta.goalTemp + '°C';
       if (curTemp >= 140) pillCls = 'blazing';
       else if (curTemp >= 68) pillCls = 'hot';
@@ -1997,22 +2020,22 @@
 
       if (currentStage === 1) {
         hLbl = s1Hit
-          ? '😻 橘猫正在晒暖阳：' + curTemp.toFixed(1) + '°C（1面镜最高约 39.5°C）'
-          : '😴 阴影沙发室温：' + curTemp.toFixed(1) + '°C';
+          ? '橘猫正在晒暖阳：' + curTemp.toFixed(1) + '°C（1面镜最高约 39.5°C）'
+          : '阴影沙发室温：' + curTemp.toFixed(1) + '°C';
       } else if (currentStage === 2) {
         const cnt = s2HitFlags.filter(Boolean).length;
         const cap = cnt === 0 ? 22 : (cnt === 1 ? 44 : (cnt === 2 ? 76 : 108));
-        hLbl = '🫖 已叠照 ' + cnt + '/3 面镜 · 水温 ' + curTemp.toFixed(1) + '°C' +
+        hLbl = '已叠照 ' + cnt + '/3 面镜 · 水温 ' + curTemp.toFixed(1) + '°C' +
           (cnt < 3 ? '（当前上限仅 ' + cap + '°C）' : '（3倍太阳冲向沸腾！）');
       } else {
         hLbl = s3IsFocused
-          ? '🔥 焦斑正中棉花糖！温度狂飙 ' + curTemp.toFixed(1) + '°C'
-          : '🍡 离焦散光：' + curTemp.toFixed(1) + '°C（滑到焦点才飙破 240°C）';
+          ? '焦斑正中棉花糖！温度狂飙 ' + curTemp.toFixed(1) + '°C'
+          : '离焦散光：' + curTemp.toFixed(1) + '°C（滑到焦点才飙破 240°C）';
       }
       const key = currentStage + '|' + pillCls + '|' + val + '|' + hLbl + '|' + fillW;
       if (key === lastUiKey) return;
       lastUiKey = key;
-      tempPill.className = 'temp-pill' + (pillCls ? ' ' + pillCls : '');
+      tempPill.className = 'tele-metric temp-pill' + (pillCls ? ' ' + pillCls : '');
       tempIco.textContent = ico;
       tempVal.textContent = val;
       tempGoal.textContent = goal;
@@ -2027,72 +2050,72 @@
     if (currentStage === 4) {
       const cm = Math.round(s4AimDepth * 100);
       const appCm = Math.round(S4_SNELL.appDepth * 100);
-      tempIco.textContent = '💧';
-      tempVal.textContent = '下网 ' + cm + ' cm';
-      tempGoal.textContent = '· 水折射率 n=1.33';
+      tempIco.textContent = '';
+      tempVal.textContent = cm + ' cm';
+      tempGoal.textContent = '· n=1.33';
       tempPill.classList.add(s4Caught ? 'good' : 'cool');
       heatLabel.textContent = s4HasMissed
-        ? '🐠 虚像看着像 ' + appCm + 'cm 浅，真鱼藏在更深处！当前瞄准 ' + cm + 'cm'
-        : '🐠 视觉鱼影位置约 ' + appCm + 'cm 深 · 当前红圈瞄准 ' + cm + 'cm';
+        ? '虚像看着像 ' + appCm + 'cm 浅，真鱼藏在更深处！当前瞄准 ' + cm + 'cm'
+        : '视觉鱼影位置约 ' + appCm + 'cm 深 · 当前红圈瞄准 ' + cm + 'cm';
       heatTargetTxt.textContent = s4Caught ? '已捞中 ✓' : '点下网一捞';
       heatFill.style.width = THREE.MathUtils.clamp(((s4AimDepth - 0.10) / 0.25) * 100, 0, 100).toFixed(1) + '%';
     } else if (currentStage === 5) {
-      tempIco.textContent = '👓';
-      tempVal.textContent = '清晰度 ' + s5Clarity + '%';
+      tempIco.textContent = '';
+      tempVal.textContent = s5Clarity + '%';
       tempGoal.textContent = s5Patient === 0 ? '· 小明(近视)' : '· 爷爷(老花)';
       tempPill.classList.add(s5Clarity === 100 ? 'good' : 'cool');
       const lensName = s5LensType === 'concave' ? '凹透镜(-' + s5Power + '°)' : (s5LensType === 'convex' ? '凸透镜(+' + s5Power + '°)' : '平光镜(0°)');
-      heatLabel.textContent = (s5Patient === 0 ? '👦 小明看远墙' : '👴 爷爷看近书') + ' · 当前佩戴：' + lensName;
+      heatLabel.textContent = (s5Patient === 0 ? '小明看远墙' : '爷爷看近书') + ' · 当前佩戴：' + lensName;
       heatTargetTxt.textContent = '清晰度 ' + s5Clarity + '%';
       heatFill.style.width = s5Clarity + '%';
     } else if (currentStage === 6) {
       const cnt = s6Spotted.filter(Boolean).length;
-      const list = S6_TARGET_NAMES.map(function (n, idx) { return (s6Spotted[idx] ? '✅' : '⬜') + n; }).join(' ');
-      tempIco.textContent = '👀';
-      tempVal.textContent = '发现 ' + cnt + ' / 3';
-      tempGoal.textContent = s6MirrorType === 'flat' ? '· 平面镜(视野21°)' : '· 凸面镜(视野76°)';
+      const list = S6_TARGET_NAMES.map(function (n, idx) { return (s6Spotted[idx] ? '✓' : '○') + n; }).join(' ');
+      tempIco.textContent = '';
+      tempVal.textContent = cnt + ' / 3';
+      tempGoal.textContent = s6MirrorType === 'flat' ? '· 平面镜 21°' : '· 凸面镜 76°';
       tempPill.classList.add(cnt === 3 ? 'good' : 'warm');
       heatLabel.textContent = list;
       heatTargetTxt.textContent = cnt + '/3 目标';
       heatFill.style.width = ((cnt / 3) * 100).toFixed(1) + '%';
     } else if (currentStage === 7 && extSt) {
       const absV = Math.abs(extSt.s7DisplayVolt);
-      tempIco.textContent = '⚡';
-      tempVal.textContent = (extSt.s7DisplayVolt >= 0 ? '+' : '') + extSt.s7DisplayVolt.toFixed(1) + ' V';
-      tempGoal.textContent = '/ 目标 ≥ 6.0V (AC)';
+      tempIco.textContent = '';
+      tempVal.textContent = (extSt.s7DisplayVolt >= 0 ? '+' : '') + extSt.s7DisplayVolt.toFixed(1) + 'V';
+      tempGoal.textContent = '/ 6.0V';
       tempPill.classList.add(absV >= 6.0 ? 'good' : (absV >= 2.0 ? 'warm' : 'cool'));
       const tubeInfo = extSt.s7Dropping
         ? ('落管下落中 ' + extSt.s7DropTime.toFixed(2) + 's')
-        : (extSt.s7LastDropDur > 0 ? ('上次落管用时 ' + extSt.s7LastDropDur.toFixed(2) + 's') : '可点放磁铁试铜管慢落');
-      heatLabel.textContent = '🧲 线圈 ' + extSt.s7Turns + '匝 · 峰值 ' + extSt.s7PeakVolt.toFixed(1) + 'V · ' + tubeInfo;
+        : (extSt.s7LastDropDur > 0 ? ('上次落管用时 ' + extSt.s7LastDropDur.toFixed(2) + 's') : '可切铜管慢落试涡流');
+      heatLabel.textContent = '线圈 ' + extSt.s7Turns + '匝 · 峰值 ' + extSt.s7PeakVolt.toFixed(1) + 'V · ' + tubeInfo;
       heatTargetTxt.textContent = '灯泡点亮 ' + Math.round(extSt.s7Charge) + '%';
       heatFill.style.width = extSt.s7Charge.toFixed(1) + '%';
       if (!won) {
         if (extSt.s7Turns < 300) {
-          statusChip.textContent = '⚡ 第 1 步：先点下方【300匝(双层)】增加线圈匝数（当前 ' + extSt.s7Turns + ' 匝电压冲不破 6V）！';
+          statusChip.textContent = '第 1 步：点下方【300匝·双层】增加线圈匝数（当前 ' + extSt.s7Turns + ' 匝冲不破 6V）';
         } else if (extSt.s7Charge > 0) {
-          statusChip.textContent = '💡 亮起来啦（点亮 ' + Math.round(extSt.s7Charge) + '%）！继续左右来回拖【🧲 推拉强磁铁】1~2 下就过关！';
+          statusChip.textContent = '亮起来啦（点亮 ' + Math.round(extSt.s7Charge) + '%）！继续左右来回拖【推拉强磁铁】';
         } else {
-          statusChip.textContent = '🧲 第 2 步：快速左右来回拖下方【🧲 推拉强磁铁】滑杆（让磁铁来回穿过铜线圈）冲破 6.0V 点亮灯泡！';
+          statusChip.textContent = '第 2 步：左右快速来回推拉【强磁铁】穿过铜线圈，冲破 6.0V 点亮爱迪生灯';
         }
       }
     } else if (currentStage === 8 && extSt) {
       const pct = Math.round(extSt.s8Amp * 100);
-      tempIco.textContent = '🎵';
+      tempIco.textContent = '';
       tempVal.textContent = extSt.s8Freq + ' Hz';
       tempGoal.textContent = '· 共振 ' + pct + '%';
       tempPill.classList.add(extSt.s8Shattered || pct >= 90 ? 'good' : (pct >= 45 ? 'warm' : 'cool'));
-      heatLabel.textContent = (extSt.s8Water === 'empty' ? '🍷 空水晶杯' : '💧 半杯水(降频)') +
-        ' · 振幅 ' + pct + '% · 共振蓄能 ' + Math.round(extSt.s8Stress) + '%';
+      heatLabel.textContent = (extSt.s8Water === 'empty' ? '空水晶杯' : '半杯水(降频)') +
+        ' · 振幅 ' + pct + '% · 蓄能 ' + Math.round(extSt.s8Stress) + '%';
       heatTargetTxt.textContent = extSt.s8Shattered ? '已震碎 ✓' : ('破杯进度 ' + Math.round(extSt.s8Stress) + '%');
       heatFill.style.width = Math.max(pct * 0.25, extSt.s8Stress).toFixed(1) + '%';
       if (!won && !extSt.s8Shattered) {
         if (pct >= 94) {
-          statusChip.textContent = '🔥 命中固有频率！保持不动，高脚杯正在剧烈共振即将震碎！';
+          statusChip.textContent = '命中固有频率！保持不动，高脚杯正在剧烈共振即将震碎';
         } else if (pct >= 45) {
-          statusChip.textContent = '🎵 越来越接近共振峰啦（振幅 ' + pct + '%）！一点点微调频率看杯口抖动变大！';
+          statusChip.textContent = '接近共振峰（振幅 ' + pct + '%）！一点点微调频率看杯口抖动变大';
         } else {
-          statusChip.textContent = '🍷 偏离固有频率，高脚杯几乎纹丝不动！左右扫频寻找振幅飙升的最强震动点！';
+          statusChip.textContent = '偏离固有频率，高脚杯纹丝不动！左右扫频寻找最强共振点';
         }
       }
     }

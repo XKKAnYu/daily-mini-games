@@ -59,9 +59,19 @@ html, body {
   width: 100vw;
   height: 100dvh;
   overflow: hidden;
-  background: #cbe4f5;
+  background: #241910;
   touch-action: none;
   z-index: 1;
+}
+
+/* 电影级暖深褐柔光暗角（聚焦中心 3D 器物与黄铜光影，绝不遮挡点击） */
+.viewport-wrap::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background: radial-gradient(ellipse at 50% 48%, rgba(255, 224, 160, 0) 56%, rgba(28, 17, 9, 0.34) 100%);
 }
 
 .viewport-wrap canvas {
