@@ -1084,15 +1084,15 @@
           });
           s7Group.add(lampObj);
           // 透明琥珀梨形玻璃泡精准套在真实 3D 钨丝架外围！
-          s7BulbGlass.position.set(s7GenX + 0.18, 0.215, -0.12);
-          s7BulbGlass.scale.set(1.18, 1.32, 1.18);
-          s7BulbHalo.position.set(s7GenX + 0.18, 0.33, -0.12);
+          s7BulbGlass.position.set(s7GenX + 0.18, 0.228, -0.12);
+          s7BulbGlass.scale.set(1.06, 1.24, 1.06);
+          s7BulbHalo.position.set(s7GenX + 0.18, 0.335, -0.12);
         }
         if (hy.coil) {
           const coilObj = hy.coil;
           coilObj.name = 'Hunyuan_Stage7_CoilTower';
-          coilObj.position.set(s7GenX - 0.28, 0.024, -0.14);
-          coilObj.scale.setScalar(1.15);
+          coilObj.position.set(s7GenX - 0.25, 0.024, -0.175);
+          coilObj.scale.setScalar(0.92);
           coilObj.traverse(function (c) {
             if (c.isMesh) {
               c.castShadow = true;
@@ -1117,12 +1117,13 @@
             }
           });
           s8Group.add(spkObj);
-          // 将实时频率屏移到音箱前侧小胡桃木铭牌座上，既清晰读数又绝不遮挡黄铜号角！
-          const ledStand = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.088, 0.016), matWalnut);
-          ledStand.position.set(-0.34, 0.068, 0.148);
+          // 将实时频率屏移到音箱与高脚杯之间的斜立胡桃木铭牌座上，绝不遮挡音箱边角与铜脚！
+          const ledStand = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.076, 0.014), matWalnut);
+          ledStand.position.set(-0.20, 0.056, 0.165);
           ledStand.rotation.x = -0.34;
           s8Group.add(ledStand);
-          s8LedMesh.position.set(-0.34, 0.070, 0.158);
+          s8LedMesh.position.set(-0.20, 0.058, 0.174);
+          s8LedMesh.scale.setScalar(0.86);
           s8LedMesh.rotation.x = -0.34;
           s8WaveRings.forEach(function (r) { r.position.y = 0.242; });
         }

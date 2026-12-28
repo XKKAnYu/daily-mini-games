@@ -528,16 +528,25 @@
 
   const stage3Beams = [0, 1, 2, 3, 4].map(function () {
     const b = {
-      inC: makeBeam(0.015, '#ffe478', 0.60),
-      outC: makeBeam(0.014, '#ffce54', 0.68)
+      inC: makeBeam(0.010, '#ffe680', 0.56),
+      outC: makeBeam(0.0095, '#ffd056', 0.66)
     };
     scene.add(b.inC, b.outC);
     return b;
   });
-  const stage3FocusDot = new THREE.Mesh(
-    new THREE.SphereGeometry(0.024, 16, 12),
-    new THREE.MeshBasicMaterial({ color: '#ff5722', transparent: true, opacity: 0.9 })
+  const stage3FocusDot = new THREE.Group();
+  const s3Core = new THREE.Mesh(
+    new THREE.SphereGeometry(0.016, 16, 12),
+    new THREE.MeshBasicMaterial({ color: '#fff8d6', transparent: true, opacity: 0.96 })
   );
+  const s3Flare = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: softSpotTex, color: '#ffb84d', transparent: true, opacity: 0.92,
+      depthWrite: false, blending: THREE.AdditiveBlending
+    })
+  );
+  s3Flare.scale.set(0.14, 0.14, 1);
+  stage3FocusDot.add(s3Core, s3Flare);
   scene.add(stage3FocusDot);
 
   // 第 4 关：折射光线 + 瞄准光环 + 水面折射点标记
@@ -992,7 +1001,7 @@
   const S3_FOCAL = 0.44;
   const S3_LENS_MIN_X = -3.02;
   const S3_LENS_MAX_X = -2.08;
-  const S3_RAY_OFFSETS = [[0, 0], [0, 0.11], [0, -0.11], [0.11, 0], [-0.11, 0]];
+  const S3_RAY_OFFSETS = [[0, 0], [0, 0.058], [0, -0.058], [0.058, 0], [-0.058, 0]];
 
   // 第 4 关西北鱼缸区斯涅尔折射精确坐标 (n_water = 1.333)
   const S4_AQ_POS = new THREE.Vector3(-2.65, 0.76, -2.35);
@@ -1207,12 +1216,13 @@
       cat.traverse(function (c) { if (c.isMesh) occluders.push(c); });
     }
 
-    // 3. 第 1 & 第 2 关古董旋压做旧黄铜圆镜（零裂纹高反光镜面 + 做旧黄铜背板，第 2 关 3 面镜自动克隆继承！）
+    // 3. 第 1 & 第 2 关古董旋压做旧黄铜圆镜（缩放 0.94 使镜心精准对齐 1.18m，第 2 关 3 面镜自动克隆继承！）
     if (hunyuanScenes.mirror && roomMirrorMain) {
       roomMirrorMain.children.forEach(function (ch) { ch.visible = false; });
       const mir = hunyuanScenes.mirror;
       mir.name = 'Hunyuan_BrassMirror';
       prepHunyuanMesh(mir, 1.42);
+      mir.scale.setScalar(0.94);
       roomMirrorMain.add(mir);
       mirrorClickMeshes = mirrorClickMeshes.filter(function (item) { return item.stage !== 1; });
       mir.traverse(function (c) {
@@ -1580,7 +1590,17 @@
       if (obj.name === 'Prop_LensFlat_Root') { s5Lenses.flat = obj; obj.visible = false; }
       if (obj.name === 'Prop_LensConvex_Root') { s5Lenses.convex = obj; obj.visible = false; }
 
-      if (obj.name === 'Prop_CornerStreet_Root') { s6CornerRoot = obj; obj.visible = false; }
+      if (obj.name === 'Prop_CornerStreet_Root') {
+        s6CornerRoot = obj;
+        // 将拐角立柱略微退至路镜背面 10cm，彻底杜绝立柱穿模遮挡镜面！
+        s6CornerRoot.traverse(function (c) {
+          if (c.name === 'Corner_PostPole' || c.name === 'Corner_PostBase') {
+            c.position.x -= 0.09;
+            c.position.z -= 0.09;
+          }
+        });
+        obj.visible = false;
+      }
       if (obj.name === 'Prop_TargetDuck_Root') {
         s6Targets[0] = obj; obj.position.copy(S6_TARGETS_POS[0]); obj.rotation.y = 0.2; obj.visible = false;
       }
@@ -1701,10 +1721,10 @@
     fpYaw = meta.fpYaw;
     fpPitch = meta.fpPitch;
     freeFpPos.copy(meta.fpEye);
-    // 手机竖屏开局微退半步并略微右转，让第 1 关圆镜与右侧沙发橘猫同时稳稳入画！
+    // 手机竖屏开局保持在南墙内侧 (z <= 2.68) 并微拓视场，让黄铜圆镜与沙发橘猫同时稳稳入画且绝不穿墙！
     if (st === 1 && wrap.clientWidth < wrap.clientHeight) {
-      freeFpPos.set(-2.55, 1.76, 2.78);
-      fpYaw = -1.04;
+      freeFpPos.set(-2.22, 1.72, 2.66);
+      fpYaw = -0.88;
       fpPitch = -0.22;
     }
     // 同在扩建大客厅 1~5 / 7~9 关切换时镜头丝滑漫步滑过去；仅进出户外第 6 关才瞬间切换！
@@ -2025,7 +2045,9 @@
       const srcPt = new THREE.Vector3(-3.75, S3_AXIS_Y + dy, S3_AXIS_Z + dz);
       const lensPt = new THREE.Vector3(s3LensX, S3_AXIS_Y + dy, S3_AXIS_Z + dz);
       const outDir = new THREE.Vector3().subVectors(focusPt, lensPt).normalize();
-      const tToMallow = Math.max(0.05, (S3_MALLOW_X - lensPt.x) / Math.max(0.1, outDir.x));
+      // 光线精准止于棉花糖前端受热表面（约半径 4.8cm），绝不穿模透射到糖块背后！
+      const stopX = S3_MALLOW_X - 0.048;
+      const tToMallow = Math.max(0.05, (stopX - lensPt.x) / Math.max(0.1, outDir.x));
       const endPt = lensPt.clone().addScaledVector(outDir, tToMallow);
       placeBeam(stage3Beams[i].inC, srcPt, lensPt);
       placeBeam(stage3Beams[i].outC, lensPt, endPt);
@@ -2033,7 +2055,7 @@
 
     stage3FocusDot.visible = true;
     stage3FocusDot.position.copy(focusPt);
-    stage3FocusDot.scale.setScalar(s3IsFocused ? 1.35 : 0.75);
+    stage3FocusDot.scale.setScalar(s3IsFocused ? 1.45 : 0.85);
     bounceLight.position.set(S3_MALLOW_X - 0.08, S3_AXIS_Y, S3_AXIS_Z + 0.12);
     bounceLight.intensity = 1.0 + s3FocusQuality * 3.8;
 
@@ -2145,27 +2167,27 @@
           s5Patient0Done = true;
           if (Audio) Audio.playFocusDing();
         }
-        statusChip.textContent = '🎉 清晰度 100%！凹透镜把小明近视焦点精准推回视网膜！点下方按钮去帮爷爷吧！';
+        statusChip.textContent = '清晰度 100%！凹透镜已将小明近视焦点精准推回视网膜，点下方按钮继续帮爷爷配镜。';
         btnNextPatient.classList.remove('hidden');
       } else if (s5LensType === 'convex') {
-        statusChip.textContent = '😵 凸透镜让近视眼焦点更靠前、画面更糊啦！快换【🟣 凹透镜】试试！';
+        statusChip.textContent = '凸透镜让近视眼焦点更靠前、画面更模糊了，换【凹透镜】试试。';
         btnNextPatient.classList.add('hidden');
       } else if (s5LensType === 'concave' && residual <= 50) {
-        statusChip.textContent = '🔍 很接近啦（清晰度 ' + s5Clarity + '%）！再微调滑杆度数到 100% 完全清晰！';
+        statusChip.textContent = '非常接近（清晰度 ' + s5Clarity + '%），微调滑杆度数到 100% 完全清晰。';
         btnNextPatient.classList.add('hidden');
       } else {
-        statusChip.textContent = '👓 第 1 位【小明 · 近视眼】：选对镜片并调好度数，让清晰度达到 100%！';
+        statusChip.textContent = '第 1 位【小明 · 近视眼】：选对镜片并调好度数，让清晰度达到 100%。';
         btnNextPatient.classList.add('hidden');
       }
     } else {
       if (isSharp) {
         if (!won) triggerWin();
       } else if (s5LensType === 'concave') {
-        statusChip.textContent = '😵 凹透镜让老花眼焦点更靠后、报纸更糊啦！快换【🔵 凸透镜】试试！';
+        statusChip.textContent = '凹透镜让老花眼焦点更靠后、书页更模糊了，换【凸透镜】试试。';
       } else if (s5LensType === 'convex' && residual <= 50) {
-        statusChip.textContent = '🔍 很接近啦（清晰度 ' + s5Clarity + '%）！再微调滑杆度数到 100% 完全清晰！';
+        statusChip.textContent = '非常接近（清晰度 ' + s5Clarity + '%），微调滑杆度数到 100% 完全清晰。';
       } else {
-        statusChip.textContent = '👴 第 2 位【爷爷 · 老花眼】：看近处书本模糊，选对镜片调到 100% 清晰！';
+        statusChip.textContent = '第 2 位【爷爷 · 老花眼】：看近处书本模糊，选对镜片调到 100% 清晰。';
       }
     }
   }
