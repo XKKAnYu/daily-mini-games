@@ -573,120 +573,234 @@
   );
   scene.add(s4RayWater, s4RayAir, s4RayGhost, s4SurfNormal, s4AimRing, s4AimLine, s4RealRing);
 
-  // 第 5 关：东北书房桌面 3D 透明剖面眼球 + 真·侧视 )( 凹透镜 / () 凸透镜 + 5 道实时黄金成像光路！（永久摆在书桌上！）
+  // 第 5 关：维多利亚胡桃木×旋压黄铜精工光学验光台（双导轨 + 铜准直灯 + 铜卡座剖面透镜 + 铜环剖面眼球 + 体积黄金光路！）
   const S5_BENCH_Z = -2.26;
-  const S5_AXIS_Y = 0.99;
+  const S5_AXIS_Y = 0.965;
   const S5_SRC_X = 1.54;
   const S5_TRIAL_X = 1.90;
   const S5_CORNEA_X = 2.22;
-  const S5_RETINA_X = 2.60;
-  const S5_RAY_DYS = [-0.078, -0.039, 0, 0.039, 0.078];
+  const S5_RETINA_X = 2.58;
+  const S5_RAY_DYS = [-0.068, -0.034, 0, 0.034, 0.068];
 
   const s5BenchGroup = new THREE.Group();
   s5BenchGroup.visible = false;
   scene.add(s5BenchGroup);
 
-  // 光学实验底座轨道（坐于东北角大书桌面 Y=0.76）
-  const s5BaseRail = new THREE.Mesh(
-    new THREE.BoxGeometry(1.18, 0.028, 0.24),
-    new THREE.MeshStandardMaterial({ color: '#8d5b36', roughness: 0.55 })
-  );
-  s5BaseRail.position.set(2.08, 0.774, S5_BENCH_Z);
+  const s5Maps = (PBR && PBR.getWorkshopMaps) ? PBR.getWorkshopMaps() : null;
+  const s5MatWalnut = new THREE.MeshStandardMaterial({
+    color: s5Maps ? '#ffffff' : '#5e3c22',
+    map: s5Maps ? s5Maps.walnut.map : null,
+    bumpMap: s5Maps ? s5Maps.walnut.bumpMap : null,
+    bumpScale: 0.008, roughness: 0.42, metalness: 0.04, envMapIntensity: 0.78
+  });
+  const s5MatBrass = new THREE.MeshStandardMaterial({
+    color: '#d8a648',
+    roughnessMap: s5Maps ? s5Maps.brushed : null,
+    bumpMap: s5Maps ? s5Maps.brushed : null,
+    bumpScale: 0.004, metalness: 0.92, roughness: 0.24, envMapIntensity: 1.65
+  });
+  const s5MatDarkBrass = new THREE.MeshStandardMaterial({
+    color: '#6e5028',
+    roughnessMap: s5Maps ? s5Maps.brushed : null,
+    metalness: 0.86, roughness: 0.36, envMapIntensity: 1.25
+  });
+  const s5MatVelvet = new THREE.MeshStandardMaterial({
+    color: '#231a14', roughness: 0.90, metalness: 0.05, side: THREE.BackSide
+  });
+
+  // 1. 胡桃木倒角底座 + 4 枚黄铜圆脚 + 双精工黄铜滑轨 + 正面蚀刻毫米黄铜刻度铭牌
+  const s5BaseRail = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.026, 0.25), s5MatWalnut);
+  s5BaseRail.position.set(2.08, 0.778, S5_BENCH_Z);
   s5BaseRail.castShadow = true;
   s5BaseRail.receiveShadow = true;
   s5BenchGroup.add(s5BaseRail);
 
-  // 3D 试戴镜片侧剖面模型（一眼就能看清 )( 中间薄凹透镜 vs () 中间厚凸透镜！）
-  function makeProfileLensMesh(kind, colorHex) {
+  const s5BaseLip = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.008, 0.27), s5MatDarkBrass);
+  s5BaseLip.position.set(2.08, 0.764, S5_BENCH_Z);
+  s5BenchGroup.add(s5BaseLip);
+
+  [-0.56, 0.56].forEach(function (fx) {
+    [-0.10, 0.10].forEach(function (fz) {
+      const foot = new THREE.Mesh(new THREE.SphereGeometry(0.011, 12, 10), s5MatBrass);
+      foot.position.set(2.08 + fx, 0.762, S5_BENCH_Z + fz);
+      s5BenchGroup.add(foot);
+    });
+  });
+
+  // 双精工黄铜光学导轨 + 左右固定铜端座
+  [-0.044, 0.044].forEach(function (rz) {
+    const railBar = new THREE.Mesh(new THREE.CylinderGeometry(0.0065, 0.0065, 1.12, 14), s5MatBrass);
+    railBar.rotation.z = Math.PI / 2;
+    railBar.position.set(2.08, 0.806, S5_BENCH_Z + rz);
+    railBar.castShadow = true;
+    s5BenchGroup.add(railBar);
+  });
+  [-0.56, 0.56].forEach(function (ex) {
+    const endBlk = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.032, 0.13), s5MatDarkBrass);
+    endBlk.position.set(2.08 + ex, 0.806, S5_BENCH_Z);
+    s5BenchGroup.add(endBlk);
+  });
+
+  // 正面复古蚀刻黄铜标尺条
+  const scaleCan = document.createElement('canvas'); scaleCan.width = 512; scaleCan.height = 48;
+  const sg = scaleCan.getContext('2d');
+  sg.fillStyle = '#241910'; sg.fillRect(0, 0, 512, 48);
+  sg.strokeStyle = '#d8a648'; sg.lineWidth = 3; sg.strokeRect(2, 2, 508, 44);
+  sg.fillStyle = '#f2cc78'; sg.font = 'bold 14px Consolas, monospace'; sg.textAlign = 'center';
+  for (let t = 0; t <= 40; t++) {
+    const tx = 20 + t * 11.8;
+    const major = (t % 5 === 0);
+    sg.fillRect(tx, 6, major ? 2 : 1, major ? 16 : 9);
+    if (major && t % 10 === 0) sg.fillText((t * 5) + 'mm', tx, 38);
+  }
+  const s5ScaleTex = new THREE.CanvasTexture(scaleCan); s5ScaleTex.colorSpace = THREE.SRGBColorSpace;
+  const s5ScalePlaque = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.10, 0.022),
+    new THREE.MeshBasicMaterial({ map: s5ScaleTex })
+  );
+  s5ScalePlaque.position.set(2.08, 0.779, S5_BENCH_Z + 0.126);
+  s5BenchGroup.add(s5ScalePlaque);
+
+  // 2. 左侧微型复古黄铜准直光源灯筒（5 道平行光束由此射出，告别凭空浮光！）
+  const s5LampGrp = new THREE.Group();
+  s5LampGrp.position.set(S5_SRC_X - 0.06, 0.792, S5_BENCH_Z);
+  const lampFoot = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.044, 0.024, 22), s5MatBrass);
+  lampFoot.position.y = 0.012;
+  const lampStem = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.016, 0.15, 16), s5MatDarkBrass);
+  lampStem.position.y = 0.095;
+  const lampBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.052, 0.12, 24), s5MatDarkBrass);
+  lampBarrel.rotation.z = Math.PI / 2;
+  lampBarrel.position.set(0.0, S5_AXIS_Y - 0.792, 0);
+  const lampRing = new THREE.Mesh(new THREE.TorusGeometry(0.056, 0.007, 12, 28), s5MatBrass);
+  lampRing.rotation.y = Math.PI / 2;
+  lampRing.position.set(0.06, S5_AXIS_Y - 0.792, 0);
+  const lampGlow = new THREE.Mesh(
+    new THREE.CircleGeometry(0.052, 24),
+    new THREE.MeshBasicMaterial({ color: '#ffebb3' })
+  );
+  lampGlow.rotation.y = Math.PI / 2;
+  lampGlow.position.set(0.061, S5_AXIS_Y - 0.792, 0);
+  const lampKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.018, 16), s5MatBrass);
+  lampKnob.rotation.x = Math.PI / 2;
+  lampKnob.position.set(0, S5_AXIS_Y - 0.792, 0.062);
+  s5LampGrp.add(lampFoot, lampStem, lampBarrel, lampRing, lampGlow, lampKnob);
+  s5BenchGroup.add(s5LampGrp);
+
+  // 3. 精工黄铜卡座 3D 试戴镜片侧剖面（高透光学水晶玻璃 + 车床旋压铜座 + 滚花锁紧旋钮 + 上下黄铜弧形镜爪！）
+  function makeProfileLensMesh(kind, tintHex) {
     const sh = new THREE.Shape();
-    const H = 0.115;
+    const H = 0.098;
     if (kind === 'concave') {
-      // 中间薄、上下厚 )(
-      sh.moveTo(-0.026, -H);
-      sh.lineTo(0.026, -H);
-      sh.quadraticCurveTo(0.005, 0, 0.026, H);
-      sh.lineTo(-0.026, H);
-      sh.quadraticCurveTo(-0.005, 0, -0.026, -H);
+      sh.moveTo(-0.022, -H);
+      sh.lineTo(0.022, -H);
+      sh.quadraticCurveTo(0.004, 0, 0.022, H);
+      sh.lineTo(-0.022, H);
+      sh.quadraticCurveTo(-0.004, 0, -0.022, -H);
     } else if (kind === 'convex') {
-      // 中间鼓、上下薄 ()
       sh.moveTo(0, -H);
-      sh.quadraticCurveTo(0.042, 0, 0, H);
-      sh.quadraticCurveTo(-0.042, 0, 0, -H);
+      sh.quadraticCurveTo(0.036, 0, 0, H);
+      sh.quadraticCurveTo(-0.036, 0, 0, -H);
     } else {
-      // 均匀平光玻璃 ||
-      sh.moveTo(-0.011, -H);
-      sh.lineTo(0.011, -H);
-      sh.lineTo(0.011, H);
-      sh.lineTo(-0.011, H);
+      sh.moveTo(-0.009, -H);
+      sh.lineTo(0.009, -H);
+      sh.lineTo(0.009, H);
+      sh.lineTo(-0.009, H);
       sh.closePath();
     }
     const geo = new THREE.ExtrudeGeometry(sh, {
-      depth: 0.09, bevelEnabled: true, bevelThickness: 0.005, bevelSize: 0.004, bevelSegments: 2
+      depth: 0.078, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.003, bevelSegments: 3
     });
-    geo.translate(0, 0, -0.045);
-    const mat = new THREE.MeshPhysicalMaterial({
-      color: colorHex, transparent: true, opacity: 0.62, roughness: 0.12, metalness: 0.05
+    geo.translate(0, 0, -0.039);
+    const mat = new THREE.MeshStandardMaterial({
+      color: tintHex, transparent: true, opacity: 0.56, roughness: 0.06, metalness: 0.14, envMapIntensity: 1.95
     });
     const m = new THREE.Mesh(geo, mat);
     m.position.set(S5_TRIAL_X, S5_AXIS_Y, S5_BENCH_Z);
-    // 镜片小黄铜底座卡槽
-    const holder = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.022, 0.030, 0.10, 16),
-      new THREE.MeshStandardMaterial({ color: '#d99a38', metalness: 0.85, roughness: 0.25 })
-    );
-    holder.position.set(0, -H - 0.045, 0);
-    m.add(holder);
+    // 上下精致黄铜镜片夹爪 + 车床阶梯底座 + 滑轨鞍座 + 滚花锁紧螺母
+    const jawBot = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.014, 0.088), s5MatBrass);
+    jawBot.position.set(0, -H - 0.005, 0);
+    const jawTop = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.010, 0.086), s5MatBrass);
+    jawTop.position.set(0, H + 0.004, 0);
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.010, 0.014, 0.056, 16), s5MatBrass);
+    stem.position.set(0, -H - 0.038, 0);
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.024, 0.014, 18), s5MatDarkBrass);
+    collar.position.set(0, -H - 0.062, 0);
+    const saddle = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.020, 0.112), s5MatDarkBrass);
+    saddle.position.set(0, -H - 0.072, 0);
+    const thumbScrew = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.018, 14), s5MatBrass);
+    thumbScrew.rotation.x = Math.PI / 2;
+    thumbScrew.position.set(0, -H - 0.070, 0.064);
+    m.add(jawBot, jawTop, stem, collar, saddle, thumbScrew);
     return m;
   }
 
   const s5ProfileLenses = {
-    concave: makeProfileLensMesh('concave', '#a78bfa'),
-    flat: makeProfileLensMesh('flat', '#cbd5e1'),
-    convex: makeProfileLensMesh('convex', '#38bdf8')
+    concave: makeProfileLensMesh('concave', '#cce6ff'),
+    flat:    makeProfileLensMesh('flat',    '#edf6ff'),
+    convex:  makeProfileLensMesh('convex',  '#fff2cf')
   };
   s5BenchGroup.add(s5ProfileLenses.concave, s5ProfileLenses.flat, s5ProfileLenses.convex);
 
-  // 3D 眼球晶状体（透明微蓝双凸瓣）
-  const s5CorneaMesh = makeProfileLensMesh('convex', '#7dd3fc');
+  // 4. 眼球晶状体（带精细黄铜虹膜环）
+  const s5CorneaMesh = makeProfileLensMesh('convex', '#d8f1ff');
   s5CorneaMesh.position.set(S5_CORNEA_X, S5_AXIS_Y, S5_BENCH_Z);
-  s5CorneaMesh.scale.set(0.85, 0.86, 0.9);
+  s5CorneaMesh.scale.set(0.82, 0.84, 0.85);
   s5BenchGroup.add(s5CorneaMesh);
 
-  // 3D 半透明剖面眼球外壳（开口朝向玩家，内部光路 100% 通透可见！）
+  // 5. 博物馆级黄铜子午环剖面眼球仪（外层象牙釉 + 内层暗绒反衬光路 + 精工黄铜赤道剖面框 + 阶梯铜底座！）
+  const s5EyeChamber = new THREE.Group();
+  s5EyeChamber.position.set(2.40, S5_AXIS_Y, S5_BENCH_Z);
   const s5EyeballShell = new THREE.Mesh(
-    new THREE.SphereGeometry(0.20, 28, 18, Math.PI, Math.PI),
+    new THREE.SphereGeometry(0.185, 32, 22, Math.PI, Math.PI),
     new THREE.MeshStandardMaterial({
-      color: '#f8fafc', transparent: true, opacity: 0.42, roughness: 0.35, side: THREE.DoubleSide
+      color: '#ebe0cc', roughness: 0.34, metalness: 0.08, envMapIntensity: 0.95, side: THREE.FrontSide
     })
   );
-  s5EyeballShell.position.set(2.41, S5_AXIS_Y, S5_BENCH_Z);
-  s5BenchGroup.add(s5EyeballShell);
+  const s5EyeballInner = new THREE.Mesh(
+    new THREE.SphereGeometry(0.181, 32, 22, Math.PI, Math.PI),
+    s5MatVelvet
+  );
+  // 剖面开口处一圈精致拉丝黄铜子午环 + 底座支架
+  const s5MeridianRing = new THREE.Mesh(new THREE.TorusGeometry(0.184, 0.0085, 14, 42), s5MatBrass);
+  const s5EyeCradle = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.042, 0.030, 20), s5MatBrass);
+  s5EyeCradle.position.set(0, -0.175, 0);
+  const s5EyeSaddle = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.020, 0.12), s5MatDarkBrass);
+  s5EyeSaddle.position.set(0, -0.182, 0);
+  s5EyeChamber.add(s5EyeballShell, s5EyeballInner, s5MeridianRing, s5EyeCradle, s5EyeSaddle);
+  s5BenchGroup.add(s5EyeChamber);
 
-  // 发光黄色视网膜屏（焦距刚好落上来时变翠绿高亮！）
+  // 弯曲弧形发光视网膜屏（贴合眼球后壁弧度 + 上下黄铜铆钉扣，对焦 100% 时化作翠绿金芒！）
   const s5RetinaMat = new THREE.MeshStandardMaterial({
-    color: '#fbbf24', emissive: '#f59e0b', emissiveIntensity: 0.45, roughness: 0.3
+    color: '#fbbf24', emissive: '#f59e0b', emissiveIntensity: 0.55, roughness: 0.28, metalness: 0.18, side: THREE.DoubleSide
   });
   const s5RetinaMesh = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.014, 0.014, 0.22, 16),
+    new THREE.CylinderGeometry(0.172, 0.172, 0.072, 24, 1, true, Math.PI * 0.22, Math.PI * 0.56),
     s5RetinaMat
   );
-  s5RetinaMesh.position.set(S5_RETINA_X, S5_AXIS_Y, S5_BENCH_Z);
+  s5RetinaMesh.rotation.x = Math.PI / 2;
+  s5RetinaMesh.position.set(2.405, S5_AXIS_Y, S5_BENCH_Z);
   s5BenchGroup.add(s5RetinaMesh);
 
-  // 5 道实时 3D 眼球成像光路（段1: 入射平行光 -> 试戴镜；段2: 试戴镜 -> 晶状体；段3: 晶状体 -> 焦点并穿行过视网膜）
+  // 5 道柔光体积黄金成像光路（菲涅耳体积着色器，彻底告别死板塑料黄橙色粗棍！）
   const s5Rays = S5_RAY_DYS.map(function () {
     const r = {
-      seg1: makeBeam(0.007, '#fde047', 0.85, false),
-      seg2: makeBeam(0.007, '#fbbf24', 0.85, false),
-      seg3: makeBeam(0.007, '#f97316', 0.88, false)
+      seg1: makeBeam(0.006, '#ffe994', 0.72),
+      seg2: makeBeam(0.006, '#ffd260', 0.76),
+      seg3: makeBeam(0.006, '#ff9d3b', 0.82)
     };
     s5BenchGroup.add(r.seg1, r.seg2, r.seg3);
     return r;
   });
-  const s5FocusDot = new THREE.Mesh(
-    new THREE.SphereGeometry(0.022, 16, 12),
-    new THREE.MeshBasicMaterial({ color: '#ef4444' })
-  );
+  const s5FocusDot = new THREE.Group();
+  const s5FocusCoreMat = new THREE.MeshBasicMaterial({ color: '#ff5233' });
+  const s5FocusCore = new THREE.Mesh(new THREE.SphereGeometry(0.013, 16, 12), s5FocusCoreMat);
+  const s5FocusHaloMat = new THREE.SpriteMaterial({
+    map: softSpotTex, color: '#ff6b4a', transparent: true, opacity: 0.92,
+    depthWrite: false, blending: THREE.AdditiveBlending
+  });
+  const s5FocusHalo = new THREE.Sprite(s5FocusHaloMat);
+  s5FocusHalo.scale.set(0.095, 0.095, 1);
+  s5FocusDot.add(s5FocusCore, s5FocusHalo);
   s5BenchGroup.add(s5FocusDot);
 
   // 第 6 关：5 道拐角盲区视线光束 + 3 个盲区目标发现光环 + 实时反射 RenderTarget
@@ -2124,8 +2238,8 @@
   }
 
   function updateStage5Optics() {
-    // 3D 眼球原理实验台：仅在【本关全局】剖面视角或【全屋全景】展示；第 5 关第一人称配镜时隐藏，避免挡在视力表下方！
-    s5BenchGroup.visible = (currentStage !== 6) && !(currentStage === 5 && viewMode === 'fp');
+    // 维多利亚精工验光台全视角常驻展示（与黄铜镜/放大镜/古董书同级质感，实时同步光路！）
+    s5BenchGroup.visible = (currentStage !== 6);
     Object.keys(s5ProfileLenses).forEach(function (k) {
       s5ProfileLenses[k].visible = (k === s5LensType);
     });
@@ -2168,8 +2282,9 @@
 
     s5FocusDot.visible = true;
     s5FocusDot.position.set(focusX, S5_AXIS_Y, S5_BENCH_Z);
-    s5FocusDot.material.color.set(isSharp ? '#22c55e' : '#ef4444');
-    s5FocusDot.scale.setScalar(isSharp ? 1.3 : 1.0);
+    s5FocusCoreMat.color.set(isSharp ? '#4ade80' : '#ff5533');
+    s5FocusHaloMat.color.set(isSharp ? '#22c55e' : '#ff7b47');
+    s5FocusDot.scale.setScalar(isSharp ? 1.45 : 1.0);
     s5RetinaMat.color.set(isSharp ? '#22c55e' : '#fbbf24');
     s5RetinaMat.emissive.set(isSharp ? '#16a34a' : '#f59e0b');
 
