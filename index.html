@@ -195,7 +195,7 @@
     <header class="hero">
       <div>
         <h1 class="hero-title">☀️ 每天一个小游</h1>
-        <p class="hero-desc">动手玩懂身边真实的科学规律 · 12–60 岁零门槛 · 纯网页免安装，手机电脑随开随玩</p>
+        <p class="hero-desc">每天五分钟，玩点新鲜的 · 纯网页免安装，手机电脑随开随玩</p>
       </div>
       <div class="hero-stats">
         <span id="stat-count" class="stat-pill">已上线 1 款</span>
@@ -232,7 +232,7 @@
           '<h2 class="card-title"><span>' + g.emoji + '</span><span>' + g.title + '</span></h2>' +
           '<p class="card-desc">' + g.tagline + '</p>' +
           '<div class="tags">' +
-            '<span class="tag amber">' + g.subjectTag + '</span>' +
+            '<span class="tag amber">' + (g.genreTag || g.subjectTag || '') + '</span>' +
             '<span class="tag blue">' + g.platformTag + '</span>' +
           '</div>' +
           (hiHtml ? '<ul class="hi-list">' + hiHtml + '</ul>' : '') +
@@ -245,9 +245,9 @@
       const nextCard = document.createElement('article');
       nextCard.className = 'card card-next';
       nextCard.innerHTML =
-        '<div class="ico">🧪</div>' +
+        '<div class="ico">🎁</div>' +
         '<h3>Day 0' + (list.length + 1) + ' 正在打造中…</h3>' +
-        '<p>后续将陆续上线化学、地理、生物、数学、历史等更多好玩又实用的每日小游。</p>';
+        '<p>更多随开随玩的宝藏小游正在打磨中，每天都有新花样！</p>';
       grid.appendChild(nextCard);
     })();
   </script>
