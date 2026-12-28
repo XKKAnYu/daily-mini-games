@@ -9,8 +9,15 @@ desktop.ini
 *.blend1
 **/3d_assets/blend/
 **/3d_assets/exports/
+**/3d_assets/hunyuan_downloads/
+**/3d_assets/hunyuan_inputs/
+**/3d_assets/hunyuan_optimized/
 **/game_3d_realistic/assets/*.glb
 **/vendor/OrbitControls.global.js
+
+# 本地原型与调研大表（仅本地留档，不推送公网）
+Day01_妙手奇物局/studio_preview/
+/游戏调研与设计参考/
 
 # 本地历史归档与旧版卡通存档（完整保留在本机，不污染线上公网目录）
 **/archive_v1_stylized/

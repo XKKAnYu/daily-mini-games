@@ -460,6 +460,8 @@
     s7Group.add(s7MeterFace);
 
     // 封面左下同款：复古阶梯黄铜底座 + 高挑梨形琥珀爱迪生钨丝灯！
+    const s7LegacyLampMeshes = [];
+    const s7HunyuanLampMats = [];
     const s7BulbPost = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.038, 0.26, 20), matBrass);
     s7BulbPost.position.set(s7GenX + 0.18, 0.15, -0.12);
     s7BulbPost.castShadow = true;
@@ -486,6 +488,7 @@
     fArc.position.y = 0.032;
     s7BulbFil.add(fArc);
     s7Group.add(s7BulbFil);
+    s7LegacyLampMeshes.push(s7BulbPost, s7BulbPlinth, s7BulbBase, s7BulbFil);
 
     // 真实梨形复古爱迪生琥珀玻璃泡（LatheGeometry！）
     const edisonPts = [
@@ -540,45 +543,47 @@
     addAoPad(s8Group, 0.02, 0.025, -0.02, 0.09, 0.09, 0.72);
     addAoPad(s8Group, 0.35, 0.025, 0.02, 0.10, 0.10, 0.74);
 
-    // 8A 左侧：精修复古胡桃木 Hi-Fi 信号发生器音箱（实木纹箱体 + 编织网布面板 + 黄铜旋钮 + 4枚避震铜脚！）
+    // 8A 左侧：精修复古胡桃木 Hi-Fi 信号发生器音箱（支持替换为混元 3.6 复古胡桃木黄铜号角音箱！）
+    const s8LegacySpkGroup = new THREE.Group();
+    s8Group.add(s8LegacySpkGroup);
     const s8SpkBox = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.28, 0.22), matWalnut);
     s8SpkBox.position.set(-0.35, 0.175, -0.02);
     s8SpkBox.castShadow = true;
     s8SpkBox.receiveShadow = true;
-    s8Group.add(s8SpkBox);
+    s8LegacySpkGroup.add(s8SpkBox);
 
     const s8SpkFrontPanel = new THREE.Mesh(new THREE.BoxGeometry(0.215, 0.255, 0.012), matAcousticCloth);
     s8SpkFrontPanel.position.set(-0.35, 0.175, 0.088);
     const s8SpkBezel = new THREE.Mesh(new THREE.BoxGeometry(0.228, 0.268, 0.008), matBrass);
     s8SpkBezel.position.set(-0.35, 0.175, 0.084);
-    s8Group.add(s8SpkBezel, s8SpkFrontPanel);
+    s8LegacySpkGroup.add(s8SpkBezel, s8SpkFrontPanel);
 
     // 4 枚机加工黄铜避震音箱脚垫 + 正面 2 枚滚花黄铜调频旋钮
     [-0.09, 0.09].forEach(function (fx) {
       [-0.08, 0.08].forEach(function (fz) {
         const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.015, 0.016, 14), matBrass);
         foot.position.set(-0.35 + fx, 0.032, -0.02 + fz);
-        s8Group.add(foot);
+        s8LegacySpkGroup.add(foot);
       });
       const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.020, 0.018, 18), matBrass);
       knob.rotation.x = Math.PI / 2;
       knob.position.set(-0.35 + fx * 0.58, 0.115, 0.102);
-      s8Group.add(knob);
+      s8LegacySpkGroup.add(knob);
     });
 
     const s8SpkRim = new THREE.Mesh(new THREE.TorusGeometry(0.074, 0.010, 14, 36), matBrass);
     s8SpkRim.rotation.y = Math.PI / 2;
     s8SpkRim.position.set(-0.228, 0.195, -0.02);
-    s8Group.add(s8SpkRim);
+    s8LegacySpkGroup.add(s8SpkRim);
 
     const s8SpkCone = new THREE.Mesh(new THREE.ConeGeometry(0.068, 0.038, 28), matDarkSteel);
     s8SpkCone.rotation.z = Math.PI / 2;
     s8SpkCone.position.set(-0.236, 0.195, -0.02);
-    s8Group.add(s8SpkCone);
+    s8LegacySpkGroup.add(s8SpkCone);
     const s8DustCap = new THREE.Mesh(new THREE.SphereGeometry(0.020, 16, 12), matBrass);
     s8DustCap.scale.set(0.55, 1, 1);
     s8DustCap.position.set(-0.226, 0.195, -0.02);
-    s8Group.add(s8DustCap);
+    s8LegacySpkGroup.add(s8DustCap);
 
     // 频率数字 LED 显示屏
     const s8LedCanvas = document.createElement('canvas');
@@ -883,6 +888,9 @@
       const glowNorm = Math.min(1, Math.max(absV / 7.5, st.s7Charge / 125));
       s7BulbFilMat.emissiveIntensity = 0.05 + glowNorm * 4.8;
       s7BulbGlassMat.emissiveIntensity = glowNorm * 1.7;
+      s7HunyuanLampMats.forEach(function (lm) {
+        lm.emissiveIntensity = 0.04 + glowNorm * 1.65;
+      });
       s7BulbHaloMat.opacity = glowNorm * 0.45;
       s7BulbHalo.scale.setScalar(0.85 + glowNorm * 0.65);
 
@@ -1051,6 +1059,72 @@
           const f0 = PhysicsMath.resonanceNaturalFreq(st.s8Water);
           const amp = PhysicsMath.resonanceAmplitude(st.s8Freq, f0);
           Audio.setResonanceTone(st.s8Freq, 0.03 + amp * 0.065);
+        }
+      },
+      applyHunyuanProps: function (hy) {
+        if (!hy) return;
+        if (hy.lamp) {
+          s7LegacyLampMeshes.forEach(function (m) { m.visible = false; });
+          const lampObj = hy.lamp;
+          lampObj.name = 'Hunyuan_Stage7_EdisonLamp';
+          lampObj.position.set(s7GenX + 0.18, 0.024, -0.12);
+          lampObj.scale.setScalar(1.36);
+          lampObj.traverse(function (c) {
+            if (c.isMesh) {
+              c.castShadow = true;
+              c.receiveShadow = true;
+              if (c.material) {
+                c.material = c.material.clone();
+                c.material.envMapIntensity = 1.35;
+                c.material.emissive = new THREE.Color('#ff9d28');
+                c.material.emissiveIntensity = 0.05;
+                s7HunyuanLampMats.push(c.material);
+              }
+            }
+          });
+          s7Group.add(lampObj);
+          // 透明琥珀梨形玻璃泡精准套在真实 3D 钨丝架外围！
+          s7BulbGlass.position.set(s7GenX + 0.18, 0.215, -0.12);
+          s7BulbGlass.scale.set(1.18, 1.32, 1.18);
+          s7BulbHalo.position.set(s7GenX + 0.18, 0.33, -0.12);
+        }
+        if (hy.coil) {
+          const coilObj = hy.coil;
+          coilObj.name = 'Hunyuan_Stage7_CoilTower';
+          coilObj.position.set(s7GenX - 0.28, 0.024, -0.14);
+          coilObj.scale.setScalar(1.15);
+          coilObj.traverse(function (c) {
+            if (c.isMesh) {
+              c.castShadow = true;
+              c.receiveShadow = true;
+              if (c.material) c.material.envMapIntensity = 1.35;
+            }
+          });
+          s7Group.add(coilObj);
+        }
+        if (hy.speaker) {
+          s8LegacySpkGroup.visible = false;
+          const spkObj = hy.speaker;
+          spkObj.name = 'Hunyuan_Stage8_HornSpeaker';
+          spkObj.position.set(-0.36, 0.024, -0.02);
+          spkObj.rotation.y = Math.PI / 2; // 旋压黄铜号角正对右侧 +X 水晶高脚杯！
+          spkObj.scale.setScalar(1.02);
+          spkObj.traverse(function (c) {
+            if (c.isMesh) {
+              c.castShadow = true;
+              c.receiveShadow = true;
+              if (c.material) c.material.envMapIntensity = 1.25;
+            }
+          });
+          s8Group.add(spkObj);
+          // 将实时频率屏移到音箱前侧小胡桃木铭牌座上，既清晰读数又绝不遮挡黄铜号角！
+          const ledStand = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.088, 0.016), matWalnut);
+          ledStand.position.set(-0.34, 0.068, 0.148);
+          ledStand.rotation.x = -0.34;
+          s8Group.add(ledStand);
+          s8LedMesh.position.set(-0.34, 0.070, 0.158);
+          s8LedMesh.rotation.x = -0.34;
+          s8WaveRings.forEach(function (r) { r.position.y = 0.242; });
         }
       },
       tick: tick

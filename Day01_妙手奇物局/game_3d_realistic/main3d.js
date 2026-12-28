@@ -255,16 +255,55 @@
   const softBeamTex = makeSoftBeamTexture();
 
   function makeBeam(radius, colorHex, opacity, additive) {
-    const geo = new THREE.CylinderGeometry(radius * 1.06, radius, 1, 16, 1, true);
-    const mat = new THREE.MeshBasicMaterial({
-      color: colorHex,
-      map: additive === false ? null : softBeamTex,
-      transparent: true,
-      opacity: opacity,
-      depthWrite: false,
-      blending: additive === false ? THREE.NormalBlending : THREE.AdditiveBlending,
-      side: THREE.DoubleSide
-    });
+    const geo = new THREE.CylinderGeometry(radius * 1.12, radius * 0.96, 1, 20, 1, true);
+    let mat;
+    if (additive === false) {
+      mat = new THREE.MeshBasicMaterial({
+        color: colorHex,
+        transparent: true,
+        opacity: opacity,
+        depthWrite: false,
+        blending: THREE.NormalBlending,
+        side: THREE.DoubleSide
+      });
+    } else {
+      // 柔和丁达尔体积光束着色器：圆柱边缘菲涅耳羽化 + 两端柔隐，彻底告别方块/硬边粗棍！
+      mat = new THREE.ShaderMaterial({
+        uniforms: {
+          uColor: { value: new THREE.Color(colorHex) },
+          uOpacity: { value: opacity }
+        },
+        vertexShader: [
+          'varying vec2 vUv;',
+          'varying vec3 vNormalV;',
+          'varying vec3 vViewDir;',
+          'void main() {',
+          '  vUv = uv;',
+          '  vec4 mvPos = modelViewMatrix * vec4(position, 1.0);',
+          '  vNormalV = normalize(normalMatrix * normal);',
+          '  vViewDir = normalize(-mvPos.xyz);',
+          '  gl_Position = projectionMatrix * mvPos;',
+          '}'
+        ].join('\n'),
+        fragmentShader: [
+          'uniform vec3 uColor;',
+          'uniform float uOpacity;',
+          'varying vec2 vUv;',
+          'varying vec3 vNormalV;',
+          'varying vec3 vViewDir;',
+          'void main() {',
+          '  float edge = pow(abs(dot(normalize(vNormalV), normalize(vViewDir))), 1.75);',
+          '  float endFade = smoothstep(0.0, 0.10, vUv.y) * smoothstep(1.0, 0.88, vUv.y);',
+          '  float a = uOpacity * edge * (0.28 + 0.72 * endFade);',
+          '  gl_FragColor = vec4(uColor, a);',
+          '}'
+        ].join('\n'),
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide
+      });
+    }
     const m = new THREE.Mesh(geo, mat);
     m.renderOrder = 2;
     return m;
@@ -999,7 +1038,7 @@
     new THREE.Vector3(2.20, 0.0, -1.05), // 1: 小红滑板车 (75.8°)
     new THREE.Vector3(1.45, 0.0, -0.05)  // 2: 橙白路锥 (59.7°)
   ];
-  const S6_TARGET_NAMES = ['🐤小黄鸭', '🛵滑板车', '🚧安全锥'];
+  const S6_TARGET_NAMES = ['小黄鸭', '滑板车', '安全锥'];
   const S6_EYE_POS = new THREE.Vector3(-1.20, 1.52, 2.95);
 
   // 6. 运行时对象与状态
@@ -1035,6 +1074,7 @@
 
   let s5BoardRoot = null;
   let s5BookRoot = null;
+  let s5BookPageOverlay = null;
   let s5Lenses = { concave: null, flat: null, convex: null };
   let s5Patient = 0;         // 0=小明(近视), 1=爷爷(老花)
   let s5Patient0Done = false;
@@ -1055,9 +1095,9 @@
   let ceilingMeshes = [];
   let mirrorClickMeshes = [];
 
-  // 各关镜面 100% 有效反光角度范围（零死角、绝不转到一半光束消失！）
-  const S1_MIN_DEG = -115, S1_MAX_DEG = 28;
-  const S2_MIN_DEG = -115, S2_MAX_DEG = 22;
+  // 镜面支持全 360° 无死角连续旋转（背面自动物理遮光绝不穿帮！）
+  const S1_MIN_DEG = -180, S1_MAX_DEG = 180;
+  const S2_MIN_DEG = -180, S2_MAX_DEG = 180;
   const S6_MIN_DEG = -10,  S6_MAX_DEG = 95;
 
   let showTheory = true;
@@ -1095,9 +1135,12 @@
     });
   }
 
-  // 7. 加载三套离线 GLB（封闭室内 + 第2/3关道具 + 第4/5/6关道具与拐角小院）
+  // 7. 加载三套离线 GLB + 12 件混元 3D 3.6 封面级高精度 PBR 道具
   const loader = new GLTFLoader();
   let loadedCount = 0;
+  const hunyuanScenes = {};
+  const hasHunyuanPack = !!(window.HUNYUAN_PROPS_B64 && Object.keys(window.HUNYUAN_PROPS_B64).length > 0);
+  const expectedLoads = hasHunyuanPack ? 4 : 3;
 
   function decodeB64(b64) {
     const bin = atob(b64);
@@ -1106,9 +1149,192 @@
     return bytes.buffer;
   }
 
+  function prepHunyuanMesh(rootObj, envBoost) {
+    rootObj.traverse(function (c) {
+      if (c.isMesh) {
+        c.castShadow = true;
+        c.receiveShadow = true;
+        if (c.material) {
+          c.material.envMapIntensity = envBoost || 1.15;
+          if (c.name.indexOf('Mirror_Glass') >= 0) {
+            c.material.metalness = 0.96;
+            c.material.roughness = 0.04;
+            c.material.color = new THREE.Color('#eef8ff');
+            c.material.envMapIntensity = 1.9;
+          } else if (c.name.indexOf('Mag_ConvexGlass') >= 0) {
+            c.material.transparent = true;
+            c.material.opacity = 0.34;
+            c.material.roughness = 0.05;
+            c.material.metalness = 0.08;
+            c.material.color = new THREE.Color('#d8f1ff');
+            c.material.depthWrite = false;
+            c.castShadow = false;
+          }
+        }
+      }
+    });
+  }
+
+  function mountHunyuanHeroProps() {
+    if (!hasHunyuanPack) return;
+
+    // 1. 第 1 关暖杏色胡桃木布艺沙发（替换旧低模 Sofa_*，并纳入光束射线检测！）
+    if (hunyuanScenes.sofa && roomRoot) {
+      roomRoot.traverse(function (o) {
+        if (o.isMesh && o.name.indexOf('Sofa_') === 0) o.visible = false;
+      });
+      const sofa = hunyuanScenes.sofa;
+      sofa.name = 'Hunyuan_Loft_Sofa';
+      prepHunyuanMesh(sofa, 0.92);
+      sofa.position.set(3.02, 0.0, 1.15);
+      sofa.rotation.y = -Math.PI / 2;
+      sofa.scale.set(1.16, 1.0, 1.06);
+      roomRoot.add(sofa);
+      sofa.traverse(function (c) { if (c.isMesh) occluders.push(c); });
+    }
+
+    // 2. 第 1 关毛绒蜷睡橘猫（严丝合缝蜷卧在布艺沙发中央坐垫上！）
+    if (hunyuanScenes.cat && catRoot) {
+      catRoot.children.forEach(function (ch) { ch.visible = false; });
+      const cat = hunyuanScenes.cat;
+      cat.name = 'Hunyuan_GingerCat';
+      prepHunyuanMesh(cat, 0.88);
+      cat.rotation.y = -0.35;
+      cat.scale.setScalar(1.06);
+      catRoot.add(cat);
+      catRoot.position.set(2.86, 0.445, 1.15);
+      catBaseY = 0.445;
+      cat.traverse(function (c) { if (c.isMesh) occluders.push(c); });
+    }
+
+    // 3. 第 1 & 第 2 关古董旋压做旧黄铜圆镜（零裂纹高反光镜面 + 做旧黄铜背板，第 2 关 3 面镜自动克隆继承！）
+    if (hunyuanScenes.mirror && roomMirrorMain) {
+      roomMirrorMain.children.forEach(function (ch) { ch.visible = false; });
+      const mir = hunyuanScenes.mirror;
+      mir.name = 'Hunyuan_BrassMirror';
+      prepHunyuanMesh(mir, 1.42);
+      roomMirrorMain.add(mir);
+      mirrorClickMeshes = mirrorClickMeshes.filter(function (item) { return item.stage !== 1; });
+      mir.traverse(function (c) {
+        if (c.isMesh) mirrorClickMeshes.push({ mesh: c, stage: 1, idx: 0 });
+      });
+    }
+
+    // 4. 第 2 关手打锤纹红铜茶壶（保留下方胡桃木圆茶几，仅替换茶壶本体并更新遮挡检测！）
+    if (hunyuanScenes.kettle && kettleRoot) {
+      kettleRoot.children.forEach(function (ch) {
+        if (ch.name.indexOf('KettleTable') < 0) ch.visible = false;
+      });
+      const kt = hunyuanScenes.kettle;
+      kt.name = 'Hunyuan_CopperKettle';
+      prepHunyuanMesh(kt, 1.45);
+      kt.position.set(0, 0.418, 0);
+      kt.rotation.y = 0.28;
+      kt.scale.setScalar(1.12);
+      kettleRoot.add(kt);
+      kettleOccluders = [];
+      kettleRoot.traverse(function (c) {
+        if (c.isMesh && c.visible) kettleOccluders.push(c);
+      });
+    }
+
+    // 5. 第 3 关胡桃木手柄单环黄铜双凸放大镜（精准对齐 S3_AXIS_Y=1.12m 光轴中心！）
+    if (hunyuanScenes.magnifier && magnifierRoot) {
+      magnifierRoot.children.forEach(function (ch) { ch.visible = false; });
+      const mag = hunyuanScenes.magnifier;
+      mag.name = 'Hunyuan_Magnifier';
+      prepHunyuanMesh(mag, 1.25);
+      mag.rotation.y = Math.PI / 2;
+      mag.scale.setScalar(0.835);
+      magnifierRoot.add(mag);
+      mirrorClickMeshes = mirrorClickMeshes.filter(function (item) { return item.stage !== 3; });
+      mag.traverse(function (c) {
+        if (c.isMesh) mirrorClickMeshes.push({ mesh: c, stage: 3, idx: 0 });
+      });
+    }
+
+    // 6. 第 4 关写实金鱼（同步刷新真鱼与斯涅尔折射虚像金鱼！）
+    if (hunyuanScenes.goldfish && s4RealFish) {
+      s4RealFish.children.forEach(function (ch) { ch.visible = false; });
+      const gf = hunyuanScenes.goldfish;
+      gf.name = 'Hunyuan_Goldfish';
+      prepHunyuanMesh(gf, 1.25);
+      gf.position.set(0, -0.062, 0);
+      gf.scale.setScalar(1.06);
+      s4RealFish.add(gf);
+      s4RealFishMats = [];
+      gf.traverse(function (c) {
+        if (c.isMesh && c.material) {
+          c.material = c.material.clone();
+          c.material.transparent = true;
+          s4RealFishMats.push(c.material);
+        }
+      });
+      if (s4AppFish) {
+        scene.remove(s4AppFish);
+        s4AppFish = s4RealFish.clone(true);
+        s4AppFish.name = 'Stage4_ApparentFish';
+        s4AppFish.position.set(S4_SNELL.appX, S4_SNELL.appY, S4_REAL_FISH_Z);
+        s4AppFish.traverse(function (c) {
+          if (c.isMesh && c.material) {
+            c.material = c.material.clone();
+            c.material.transparent = true;
+            c.material.opacity = 0.90;
+          }
+        });
+        s4AppFish.visible = false;
+        scene.add(s4AppFish);
+      }
+    }
+
+    // 7. 第 5 关复古精装摊开故事书（保留动态可模糊文字页叠加在古董书页上方！）
+    if (hunyuanScenes.book && s5BookRoot) {
+      s5BookRoot.children.forEach(function (ch) {
+        if (ch !== s5BookPageOverlay) ch.visible = false;
+      });
+      const bk = hunyuanScenes.book;
+      bk.name = 'Hunyuan_StoryBook';
+      prepHunyuanMesh(bk, 0.95);
+      bk.scale.setScalar(1.04);
+      s5BookRoot.add(bk);
+      if (s5BookPageOverlay) {
+        s5BookPageOverlay.position.set(0, 0.068, 0.01);
+        s5BookPageOverlay.scale.set(0.92, 0.90, 1);
+      }
+    }
+
+    // 8. 第 6 关户外盲区写实手工小黄鸭 + 复古樱桃红滑板车
+    if (hunyuanScenes.duck && s6Targets[0]) {
+      s6Targets[0].children.forEach(function (ch) { ch.visible = false; });
+      const dk = hunyuanScenes.duck;
+      dk.name = 'Hunyuan_Duck';
+      prepHunyuanMesh(dk, 1.05);
+      dk.scale.setScalar(1.06);
+      s6Targets[0].add(dk);
+    }
+    if (hunyuanScenes.scooter && s6Targets[1]) {
+      s6Targets[1].children.forEach(function (ch) { ch.visible = false; });
+      const sc = hunyuanScenes.scooter;
+      sc.name = 'Hunyuan_Scooter';
+      prepHunyuanMesh(sc, 1.25);
+      s6Targets[1].add(sc);
+    }
+
+    // 9. 第 7 & 第 8 关南墙奇物长台：爱迪生钨丝灯 + 维多利亚铜线圈座 + 复古胡桃木黄铜号角音箱
+    if (southBench && southBench.applyHunyuanProps) {
+      southBench.applyHunyuanProps({
+        lamp: hunyuanScenes.lamp,
+        coil: hunyuanScenes.coil,
+        speaker: hunyuanScenes.speaker
+      });
+    }
+  }
+
   function finishAssetLoad() {
     loadedCount++;
-    if (loadedCount < 3) return;
+    if (loadedCount < expectedLoads) return;
+
+    mountHunyuanHeroProps();
 
     if (roomMirrorMain) {
       for (let i = 0; i < 3; i++) {
@@ -1151,6 +1377,13 @@
     } catch (e) {}
     camera.position.copy(STAGE_META[initStage].fpEye);
     loadStage(initStage);
+    camera.position.copy(freeFpPos);
+    smoothLook.set(
+      freeFpPos.x - Math.sin(fpYaw) * Math.cos(fpPitch) * 2.5,
+      freeFpPos.y + Math.sin(fpPitch) * 2.5,
+      freeFpPos.z - Math.cos(fpYaw) * Math.cos(fpPitch) * 2.5
+    );
+    camera.lookAt(smoothLook);
     if (openMapOnBoot && mapOverlay) {
       refreshMapUI(initStage);
       mapOverlay.classList.remove('hidden');
@@ -1340,6 +1573,7 @@
         pageOverlay.rotation.x = -Math.PI / 2;
         pageOverlay.position.set(0, 0.036, 0);
         s5BookRoot.add(pageOverlay);
+        s5BookPageOverlay = pageOverlay;
         s5BookRoot.visible = false;
       }
       if (obj.name === 'Prop_LensConcave_Root') { s5Lenses.concave = obj; obj.visible = false; }
@@ -1398,6 +1632,27 @@
     });
   }, 40);
 
+  if (hasHunyuanPack) {
+    setTimeout(function () {
+      const entries = Object.entries(window.HUNYUAN_PROPS_B64);
+      let rem = entries.length;
+      if (rem === 0) { finishAssetLoad(); return; }
+      entries.forEach(function (kv) {
+        const key = kv[0], b64 = kv[1];
+        try {
+          loader.parse(decodeB64(b64), '', function (gltf) {
+            hunyuanScenes[key] = gltf.scene;
+            if (--rem === 0) finishAssetLoad();
+          }, function () {
+            if (--rem === 0) finishAssetLoad();
+          });
+        } catch (e) {
+          if (--rem === 0) finishAssetLoad();
+        }
+      });
+    }, 55);
+  }
+
   // 8. 切换关卡（全 8 关统一调度）
   function setAllBeamsHidden() {
     [stage1Beams.inO, stage1Beams.inC, stage1Beams.outO, stage1Beams.outC, stage1Beams.spot].forEach(function (m) { m.visible = false; });
@@ -1448,8 +1703,8 @@
     freeFpPos.copy(meta.fpEye);
     // 手机竖屏开局微退半步并略微右转，让第 1 关圆镜与右侧沙发橘猫同时稳稳入画！
     if (st === 1 && wrap.clientWidth < wrap.clientHeight) {
-      freeFpPos.set(-2.35, 1.72, 2.65);
-      fpYaw = -0.92;
+      freeFpPos.set(-2.55, 1.76, 2.78);
+      fpYaw = -1.04;
       fpPitch = -0.22;
     }
     // 同在扩建大客厅 1~5 / 7~9 关切换时镜头丝滑漫步滑过去；仅进出户外第 6 关才瞬间切换！
