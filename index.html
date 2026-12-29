@@ -3,251 +3,175 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#17120d" />
+  <meta name="theme-color" content="#090c12" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link rel="icon" type="image/x-icon" href="./favicon.ico" />
   <link rel="apple-touch-icon" sizes="180x180" href="./assets/icon-180.png" />
   <title>每天一个小游戏</title>
   <style>
     :root {
-      --bg-top: #261d14;
-      --bg-mid: #16110c;
-      --bg-bot: #0e0b08;
-      --ink: #f7ebd6;
-      --ink-soft: #cbb89a;
-      --ink-dim: #97846c;
-      --gold: #e6b85c;
-      --gold-bright: #fde4a6;
-      --gold-deep: #b87018;
-      --crimson: #c93b2b;
-      --crimson-deep: #8f1d14;
-      --serif: "Songti SC", "SimSun", "STSong", Georgia, serif;
-      --sans: "PingFang SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+      --bg: #090c12;
+      --surface: #111622;
+      --ink: #f7f8fc;
+      --ink-dim: #9aa5ba;
+      --gold: #f5c451;
+      --sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+      --serif: "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
+      --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 
     html, body {
       min-height: 100dvh;
-      background: radial-gradient(ellipse at 20% 0%, var(--bg-top) 0%, var(--bg-mid) 52%, var(--bg-bot) 100%);
+      background:
+        radial-gradient(ellipse 75% 42% at 50% -10%, rgba(245, 196, 81, 0.11), transparent 65%),
+        radial-gradient(ellipse 50% 38% at 15% 15%, rgba(20, 184, 166, 0.09), transparent 60%),
+        var(--bg);
       color: var(--ink);
       font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
       overflow-x: hidden;
     }
 
-    .page {
-      max-width: 1220px;
+    .shell {
+      width: 100%;
+      max-width: 1240px;
       margin: 0 auto;
-      padding: max(16px, env(safe-area-inset-top)) 20px max(34px, env(safe-area-inset-bottom));
+      padding: max(16px, env(safe-area-inset-top)) 22px max(40px, env(safe-area-inset-bottom));
       display: flex;
       flex-direction: column;
-      gap: 18px;
+      gap: 22px;
+      overflow-x: clip;
     }
 
-    /* 顶栏展馆头 */
-    .topbar {
+    /* 顶栏 */
+    .nav {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
+      gap: 14px;
     }
 
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 11px;
-      min-width: 0;
-    }
-
-    .crest {
-      width: 40px;
-      height: 40px;
-      border-radius: 12px;
-      background: linear-gradient(135deg, #ecc066, #a46418);
-      border: 1.5px solid #fce4ac;
-      display: grid;
-      place-items: center;
-      color: #211408;
-      box-shadow: 0 6px 18px rgba(217, 154, 48, 0.32);
+    .brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
+    .logo {
+      width: 38px; height: 38px; border-radius: 11px;
+      background: linear-gradient(145deg, #27324a, #101521);
+      border: 1px solid rgba(245, 196, 81, 0.5);
+      box-shadow: 0 0 22px rgba(245, 196, 81, 0.22);
+      display: grid; place-items: center;
+      font-family: var(--serif); font-size: 18px; font-weight: 900; color: var(--gold);
       flex-shrink: 0;
     }
+    .brand h1 { font-family: var(--serif); font-size: 20px; font-weight: 900; letter-spacing: 1.8px; color: #fff; line-height: 1.15; }
+    .brand span { display: block; font-size: 11.5px; color: var(--ink-dim); letter-spacing: 0.4px; margin-top: 2px; }
 
-    .brand h1 {
-      font-family: var(--serif);
-      font-size: 22px;
-      font-weight: 900;
-      letter-spacing: 2px;
-      color: #fff6e4;
-      line-height: 1.15;
+    .deck-btn {
+      appearance: none; white-space: nowrap; flex-shrink: 0;
+      border: 1px solid rgba(245, 196, 81, 0.46);
+      background: linear-gradient(135deg, rgba(245, 196, 81, 0.16), rgba(16, 21, 33, 0.92));
+      color: #fde68a; border-radius: 999px; padding: 8px 15px;
+      display: inline-flex; align-items: center; gap: 9px;
+      font-size: 12.5px; font-weight: 800; cursor: pointer;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.42);
+      transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+    .deck-btn:hover { transform: translateY(-1px); border-color: var(--gold); box-shadow: 0 6px 24px rgba(245, 196, 81, 0.22); }
+    .deck-count {
+      font-family: var(--mono); font-size: 11px; font-weight: 900;
+      background: linear-gradient(135deg, #fde047, #f59e0b); color: #161108;
+      padding: 2px 8px; border-radius: 99px;
     }
 
-    .brand p {
-      font-size: 11.5px;
-      color: var(--ink-dim);
-      letter-spacing: 0.4px;
-      margin-top: 2px;
-    }
-
-    .ledger-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      background: rgba(42, 31, 21, 0.88);
-      border: 1px solid rgba(226, 184, 108, 0.45);
-      border-radius: 999px;
-      padding: 8px 15px;
-      font-size: 12px;
-      color: #ebd3a6;
-      box-shadow: inset 0 1px 0 rgba(255, 238, 196, 0.14);
-      max-width: 100%;
-    }
-
-    .ledger-pill svg { color: var(--gold); flex-shrink: 0; }
-    .ledger-pill strong { color: var(--gold-bright); font-variant-numeric: tabular-nums; }
-
-    .ledger-bar {
-      width: 78px;
-      height: 6px;
-      background: rgba(255, 240, 210, 0.12);
-      border-radius: 99px;
-      overflow: hidden;
-      flex-shrink: 0;
-    }
-
-    .ledger-bar i {
-      display: block;
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, #f5b942, #d94826);
-      transition: width 0.35s ease;
-    }
-
-    /* 顶部可滑动 + 自动翻页电影级主推轮播（手机手滑 / 电脑拖拽与箭头完全一致） */
-    .hero-carousel {
+    /* 全宽影院级立绘 Hero */
+    .hero {
       position: relative;
-      border-radius: 22px;
+      height: 418px;
+      border-radius: 24px;
       overflow: hidden;
-      border: 1.5px solid rgba(226, 184, 108, 0.52);
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.62);
-      background: #1b140e;
+      background: #0d121c;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 28px 72px rgba(0, 0, 0, 0.64);
       user-select: none;
       touch-action: pan-y;
     }
 
-    .hero-viewport {
-      width: 100%;
-      overflow: hidden;
-      position: relative;
-    }
-
-    .hero-track {
-      display: flex;
-      width: 100%;
-      will-change: transform;
-      transition: transform 0.45s cubic-bezier(0.22, 0.88, 0.32, 1);
-    }
-
-    .hero-track.dragging {
-      transition: none;
-    }
-
-    .hero-slide {
-      flex: 0 0 100%;
-      width: 100%;
-      position: relative;
-      min-height: 360px;
-      overflow: hidden;
-    }
-
-    .hero-bg {
+    .hero-img {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
       object-fit: cover;
-      object-position: 50% 48%;
-      pointer-events: none;
-      transition: transform 0.6s ease;
+      object-position: 50% 42%;
+      transition: opacity 0.28s ease, transform 0.6s ease;
     }
-
-    .hero-carousel:hover .hero-bg { transform: scale(1.015); }
+    .hero:hover .hero-img { transform: scale(1.018); }
 
     .hero-vignette {
       position: absolute;
       inset: 0;
+      z-index: 2;
       pointer-events: none;
       background:
-        linear-gradient(90deg, rgba(16, 11, 7, 0.93) 0%, rgba(16, 11, 7, 0.72) 44%, rgba(16, 11, 7, 0.16) 78%, rgba(16, 11, 7, 0.42) 100%),
-        linear-gradient(180deg, rgba(16, 11, 7, 0.14) 0%, rgba(16, 11, 7, 0) 45%, rgba(16, 11, 7, 0.88) 100%);
+        linear-gradient(90deg, rgba(8, 11, 17, 0.88) 0%, rgba(8, 11, 17, 0.46) 36%, rgba(8, 11, 17, 0.0) 62%),
+        linear-gradient(0deg, rgba(8, 11, 17, 0.90) 0%, rgba(8, 11, 17, 0.20) 40%, rgba(8, 11, 17, 0.0) 70%);
     }
 
-    .hero-inner {
-      position: relative;
-      z-index: 2;
-      min-height: 360px;
-      padding: 26px 64px 48px 64px;
-      display: flex;
-      align-items: flex-end;
-      justify-content: space-between;
-      gap: 20px;
-    }
-
-    .hero-left {
-      max-width: 740px;
-      width: 100%;
+    .hero-overlay {
+      position: absolute;
+      left: 34px;
+      bottom: 28px;
+      z-index: 4;
+      max-width: 560px;
       display: flex;
       flex-direction: column;
       gap: 10px;
-      min-width: 0;
     }
 
-    .hero-kicker {
+    .hero-pill {
+      align-self: flex-start;
       display: inline-flex;
       align-items: center;
-      gap: 7px;
-      align-self: flex-start;
-      background: rgba(218, 165, 68, 0.22);
-      border: 1px solid rgba(242, 202, 126, 0.55);
-      border-radius: 999px;
+      gap: 6px;
       padding: 4px 12px;
+      border-radius: 99px;
+      background: rgba(10, 14, 22, 0.76);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(245, 196, 81, 0.52);
+      color: #fde68a;
       font-size: 11.5px;
       font-weight: 800;
-      color: #fbd88e;
-      letter-spacing: 0.9px;
+      letter-spacing: 0.5px;
     }
 
     .hero-title {
       font-family: var(--serif);
-      font-size: 38px;
+      font-size: 46px;
       font-weight: 900;
-      letter-spacing: 3.5px;
-      color: #fff7e6;
-      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.65);
-      line-height: 1.15;
+      letter-spacing: 3px;
+      line-height: 1.08;
+      color: #ffffff;
+      text-shadow: 0 6px 26px rgba(0, 0, 0, 0.68);
     }
 
-    .hero-desc {
-      font-size: 13.5px;
-      line-height: 1.6;
-      color: #e6d6bd;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
+    .hero-hook {
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1.48;
+      color: rgba(247, 248, 252, 0.93);
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.72);
     }
 
-    /* 关卡直达快选条：在轮播页内直接横滑点选任意一关秒进！ */
-    .stage-quick-strip {
+    .stage-strip {
       display: flex;
       align-items: center;
       gap: 6px;
       overflow-x: auto;
       scrollbar-width: none;
-      padding: 2px 0;
-      -webkit-overflow-scrolling: touch;
+      max-width: 540px;
+      padding: 1px 0;
     }
-    .stage-quick-strip::-webkit-scrollbar { display: none; }
+    .stage-strip::-webkit-scrollbar { display: none; }
 
     .sq-chip {
       text-decoration: none;
@@ -255,380 +179,170 @@
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      padding: 5px 10px;
+      padding: 4px 10px;
       border-radius: 999px;
-      background: rgba(26, 18, 12, 0.78);
-      border: 1px solid rgba(226, 184, 108, 0.36);
-      color: #e8d4b2;
-      font-size: 11.5px;
+      background: rgba(10, 14, 22, 0.74);
+      border: 1px solid rgba(255, 255, 255, 0.20);
+      color: #cbd5e1;
+      font-size: 11px;
       font-weight: 700;
       backdrop-filter: blur(6px);
-      transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+      transition: all 0.15s ease;
     }
-    .sq-chip:hover {
-      background: rgba(62, 43, 25, 0.92);
-      border-color: var(--gold-bright);
-      color: #fff8e8;
-      transform: translateY(-1px);
-    }
-    .sq-chip .sq-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: rgba(255, 240, 210, 0.28);
-      flex-shrink: 0;
-    }
-    .sq-chip.done {
-      border-color: rgba(245, 190, 92, 0.68);
-      color: #fde8b4;
-    }
-    .sq-chip.done .sq-dot {
-      background: linear-gradient(135deg, #f8c85c, #d94826);
-      box-shadow: 0 0 6px rgba(245, 178, 56, 0.75);
-    }
+    .sq-chip:hover { border-color: var(--gold); color: #fff; background: rgba(30, 41, 59, 0.88); }
+    .sq-chip i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, 0.28); }
+    .sq-chip.done { border-color: rgba(245, 196, 81, 0.65); color: #fde68a; }
+    .sq-chip.done i { background: #f5c451; box-shadow: 0 0 6px rgba(245, 196, 81, 0.8); }
 
-    .hero-actions {
+    .hero-actions { display: flex; align-items: center; gap: 10px; margin-top: 2px; flex-wrap: wrap; }
+
+    .btn-play {
+      text-decoration: none;
+      border: none; border-radius: 14px; padding: 12px 26px;
+      font-size: 14.5px; font-weight: 900; letter-spacing: 0.6px; color: #141008;
+      background: linear-gradient(135deg, #fde047, #f59e0b);
+      box-shadow: 0 10px 30px rgba(245, 158, 11, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+      cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+    .btn-play:hover { transform: translateY(-2px); filter: brightness(1.06); }
+
+    .btn-ghost {
+      text-decoration: none;
+      border-radius: 13px; padding: 11px 16px;
+      font-size: 13px; font-weight: 800; color: #f1f5f9;
+      background: rgba(12, 16, 26, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      backdrop-filter: blur(8px);
+      display: inline-flex; align-items: center; gap: 6px;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn-ghost:hover { background: rgba(30, 41, 59, 0.90); border-color: rgba(245, 196, 81, 0.65); }
+
+    .hero-thumbs {
+      position: absolute;
+      right: 22px;
+      bottom: 22px;
+      z-index: 5;
       display: flex;
       align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-top: 2px;
-    }
-
-    .cta-gold {
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
       gap: 8px;
-      padding: 11px 22px;
-      border-radius: 13px;
-      background: linear-gradient(135deg, #ecb64b, #c4741a);
-      border: 1.5px solid #fce4ac;
-      color: #1f1307;
-      font-size: 14px;
-      font-weight: 900;
-      box-shadow: 0 8px 24px rgba(208, 128, 28, 0.42);
-      transition: transform 0.15s ease, filter 0.15s ease;
     }
 
-    .cta-gold:hover { filter: brightness(1.07); transform: translateY(-1px); }
-    .cta-gold:active { transform: translateY(0); }
-
-    .cta-ghost {
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 7px;
-      padding: 11px 16px;
-      border-radius: 13px;
-      background: rgba(28, 20, 13, 0.78);
+    .h-thumb {
+      appearance: none;
+      border: 1.5px solid rgba(255, 255, 255, 0.24);
+      background: rgba(9, 12, 18, 0.74);
       backdrop-filter: blur(8px);
-      border: 1px solid rgba(226, 184, 108, 0.5);
-      color: #f5e2be;
-      font-size: 13px;
+      color: #cbd5e1;
+      border-radius: 11px;
+      padding: 7px 12px;
+      font-size: 12px;
       font-weight: 800;
-      transition: background 0.15s ease;
-    }
-
-    .cta-ghost:hover { background: rgba(54, 38, 23, 0.9); }
-
-    /* 轮播左右黄铜翻页箭头（桌面悬浮 / 手机小巧贴边） */
-    .car-arrow {
-      position: absolute;
-      top: 50%;
-      transform: translateY(-50%);
-      z-index: 6;
-      width: 36px;
-      height: 36px;
-      border-radius: 50%;
-      background: rgba(22, 15, 10, 0.72);
-      border: 1px solid rgba(226, 184, 108, 0.5);
-      color: #fde4a6;
-      font-size: 20px;
-      line-height: 1;
-      display: grid;
-      place-items: center;
       cursor: pointer;
-      backdrop-filter: blur(6px);
-      transition: background 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
-    }
-    .car-arrow:hover {
-      background: rgba(58, 40, 22, 0.92);
-      border-color: var(--gold-bright);
-      transform: translateY(-50%) scale(1.06);
-    }
-    .car-arrow.prev { left: 12px; }
-    .car-arrow.next { right: 12px; }
-
-    /* 底部自动翻页指示条与页码胶囊 */
-    .car-dots {
-      position: absolute;
-      left: 50%;
-      bottom: 12px;
-      transform: translateX(-50%);
-      z-index: 6;
       display: inline-flex;
       align-items: center;
-      gap: 7px;
-      padding: 5px 10px;
-      border-radius: 999px;
-      background: rgba(18, 12, 8, 0.72);
-      border: 1px solid rgba(226, 184, 108, 0.34);
-      backdrop-filter: blur(8px);
+      gap: 6px;
+      transition: all 0.16s ease;
+    }
+    .h-thumb i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+    .h-thumb.active {
+      border-color: #ffffff;
+      background: rgba(255, 255, 255, 0.18);
+      color: #ffffff;
     }
 
-    .car-dot {
-      position: relative;
-      width: 11px;
-      height: 7px;
-      border-radius: 99px;
-      border: 1px solid rgba(255, 240, 210, 0.22);
-      background: rgba(255, 240, 210, 0.24);
-      cursor: pointer;
-      overflow: hidden;
-      transition: width 0.25s ease, background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
-      padding: 0;
-    }
-
-    .car-dot.active {
-      width: 44px;
-      background: rgba(245, 185, 66, 0.42);
-      border-color: #fde4a6;
-      box-shadow: 0 0 10px rgba(245, 185, 66, 0.72);
-    }
-
-    .car-dot i {
-      display: block;
-      height: 100%;
-      width: 0%;
-      border-radius: 99px;
-      background: linear-gradient(90deg, #ff6b3d, #ffd464);
-    }
-
-    .car-dot.active.animating i {
-      animation: carProg var(--car-dur, 4800ms) linear forwards;
-    }
-
-    .car-dot.active.paused i {
-      animation-play-state: paused;
-    }
-
-    @keyframes carProg {
-      from { width: 0%; }
-      to { width: 100%; }
-    }
-
-    .car-hint {
-      font-size: 10.5px;
-      color: #cdb68f;
-      padding-left: 4px;
-      white-space: nowrap;
-      letter-spacing: 0.3px;
-    }
-
-    .wax-badge {
-      background: linear-gradient(135deg, var(--crimson), var(--crimson-deep));
-      color: #fff6e6;
-      padding: 3px 10px;
-      border-radius: 99px;
-      font-size: 10.5px;
-      font-weight: 900;
-      border: 1px solid #f5be8e;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-
-    .wax-badge.done {
-      background: linear-gradient(135deg, #279458, #166534);
-      border-color: #86efac;
-    }
-
-    .wax-badge.teal {
-      background: linear-gradient(135deg, #0d9488, #115e59);
-      border-color: #99f6e4;
-    }
-
-    .wax-badge.muted {
-      background: rgba(74, 58, 42, 0.85);
-      border-color: rgba(226, 184, 108, 0.35);
-      color: #d6c3a4;
-    }
-
-    /* 藏品展馆分节标题 */
-    .shelf-head {
+    /* 精选奇物厅 */
+    .row-head {
       display: flex;
       align-items: baseline;
       justify-content: space-between;
       gap: 10px;
       flex-wrap: wrap;
-      padding: 2px 2px 0;
     }
+    .row-head h2 { font-family: var(--serif); font-size: 19px; font-weight: 900; letter-spacing: 1.4px; color: #f8fafc; }
+    .row-head span { font-size: 12px; color: var(--ink-dim); }
 
-    .shelf-head h2 {
-      font-family: var(--serif);
-      font-size: 18px;
-      font-weight: 900;
-      letter-spacing: 1.6px;
-      color: #fcecd0;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .shelf-head span {
-      font-size: 12px;
-      color: var(--ink-dim);
-    }
-
-    /* 3D 藏品卡片网格 */
-    .shelf {
+    .cards {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 18px;
-      perspective: 1100px;
     }
 
-    .ex-card {
+    .g-poster {
       position: relative;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      min-height: 258px;
-      border-radius: 18px;
+      height: 312px;
+      border-radius: 20px;
       overflow: hidden;
       text-decoration: none;
       color: var(--ink);
-      border: 1.5px solid rgba(226, 184, 108, 0.34);
-      background: #1b140e;
-      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.48);
-      transform-style: preserve-3d;
+      background: var(--surface);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.52);
+      display: block;
       transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
     }
+    .g-poster:hover, .g-poster.active-card { transform: translateY(-4px); }
+    .g-poster.p-blue:hover, .g-poster.p-blue.active-card { border-color: rgba(56, 189, 248, 0.78); box-shadow: 0 22px 48px rgba(2, 132, 199, 0.28); }
+    .g-poster.p-gold:hover, .g-poster.p-gold.active-card { border-color: rgba(245, 196, 81, 0.80); box-shadow: 0 22px 48px rgba(217, 119, 6, 0.28); }
+    .g-poster.p-teal:hover, .g-poster.p-teal.active-card { border-color: rgba(45, 212, 191, 0.78); box-shadow: 0 22px 48px rgba(15, 118, 110, 0.30); }
 
-    .ex-card.playable:hover, .ex-card.active-card {
-      border-color: rgba(246, 206, 126, 0.85);
-      box-shadow: 0 22px 48px rgba(0, 0, 0, 0.65), 0 0 24px rgba(224, 166, 62, 0.16);
-    }
-
-    .ex-card.upcoming {
-      cursor: default;
-      opacity: 0.9;
-    }
-
-    .ex-card > img {
+    .p-art {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
       object-fit: cover;
-      pointer-events: none;
-      transition: transform 0.5s ease;
+      transition: transform 0.45s ease;
     }
+    .g-poster:hover .p-art { transform: scale(1.05); }
 
-    .ex-card.playable:hover > img { transform: scale(1.05); }
-
-    .ex-grad {
+    .p-grad {
       position: absolute;
       inset: 0;
+      z-index: 2;
       pointer-events: none;
-      background: linear-gradient(180deg, rgba(16, 11, 7, 0.45) 0%, rgba(16, 11, 7, 0.14) 38%, rgba(16, 11, 7, 0.94) 100%);
+      background: linear-gradient(180deg, rgba(8, 11, 17, 0.24) 0%, rgba(8, 11, 17, 0.0) 34%, rgba(8, 11, 17, 0.56) 65%, rgba(8, 11, 17, 0.94) 100%);
     }
 
-    .ex-top {
-      position: relative;
-      z-index: 2;
-      padding: 13px 14px 0;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
+    .p-top {
+      position: absolute;
+      top: 13px; left: 13px; right: 13px;
+      z-index: 4;
+      display: flex; align-items: center; justify-content: space-between;
     }
 
-    .ex-day {
-      font-size: 11px;
-      font-weight: 800;
-      letter-spacing: 0.8px;
-      color: #fde4a6;
-      background: rgba(20, 14, 9, 0.72);
+    .p-badge {
+      font-size: 11px; font-weight: 800; letter-spacing: 0.4px;
+      padding: 4px 10px; border-radius: 99px;
+      backdrop-filter: blur(8px); background: rgba(8, 11, 17, 0.68);
+      border: 1px solid rgba(255, 255, 255, 0.22); color: #f8fafc;
+    }
+
+    .p-spark {
+      font-size: 11px; font-weight: 900; padding: 4px 9px; border-radius: 8px;
       backdrop-filter: blur(6px);
-      border: 1px solid rgba(226, 184, 108, 0.42);
-      border-radius: 99px;
-      padding: 3px 10px;
-      white-space: nowrap;
+    }
+    .spark-blue { background: rgba(2, 132, 199, 0.9); color: #fff; }
+    .spark-gold { background: rgba(217, 119, 6, 0.92); color: #fff; }
+    .spark-teal { background: rgba(15, 118, 110, 0.92); color: #fff; }
+
+    .p-bottom {
+      position: absolute;
+      left: 16px; right: 16px; bottom: 15px;
+      z-index: 4;
+      display: flex; flex-direction: column; gap: 6px;
     }
 
-    .ex-body {
-      position: relative;
-      z-index: 2;
-      padding: 14px 16px 15px;
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
+    .p-title-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .p-bottom h3 {
+      font-family: var(--serif); font-size: 23px; font-weight: 900; letter-spacing: 1.5px;
+      color: #fff; text-shadow: 0 3px 14px rgba(0, 0, 0, 0.75);
     }
-
-    .ex-body h3 {
-      font-family: var(--serif);
-      font-size: 22px;
-      font-weight: 900;
-      letter-spacing: 1.5px;
-      color: #fff8ea;
-      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
-    }
-
-    .ex-meta {
-      font-size: 12px;
-      line-height: 1.5;
-      color: #d7c5a8;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-    }
-
-    .ex-foot {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-top: 3px;
-      padding-top: 8px;
-      border-top: 1px solid rgba(226, 184, 108, 0.22);
-    }
-
-    .mini-dots {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      flex-wrap: wrap;
-    }
-
-    .md {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: rgba(255, 240, 210, 0.22);
-    }
-
-    .md.on {
-      background: #f5b942;
-      box-shadow: 0 0 6px rgba(245, 185, 66, 0.8);
-    }
-
-    .ex-go {
-      font-size: 12px;
-      font-weight: 900;
-      color: var(--gold-bright);
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-
-    .ex-go.teal { color: #99f6e4; }
-    .ex-go.muted { color: #9b8970; font-weight: 700; }
+    .p-play-dot { font-size: 12px; font-weight: 900; color: var(--gold); white-space: nowrap; }
+    .p-hook { font-size: 12.5px; line-height: 1.45; color: rgba(241, 245, 249, 0.9); }
+    .p-foil-row { margin-top: 3px; display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--ink-dim); }
+    .foil-chip { color: #fde68a; font-weight: 800; }
 
     .footer {
       text-align: center;
@@ -638,500 +352,244 @@
       letter-spacing: 0.4px;
     }
 
-    @media (max-width: 900px) {
-      .shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    @media (max-width: 920px) {
+      .hero { height: 420px; }
+      .hero-title { font-size: 34px; }
+      .cards { grid-template-columns: 1fr; }
+      .g-poster { height: 255px; }
     }
 
-    @media (max-width: 640px) {
-      .page { padding: max(12px, env(safe-area-inset-top)) 12px max(26px, env(safe-area-inset-bottom)); gap: 13px; }
-      .crest { width: 34px; height: 34px; border-radius: 10px; }
-      .brand h1 { font-size: 18px; letter-spacing: 1px; }
-      .brand p { font-size: 10.5px; }
-      .ledger-pill { width: 100%; justify-content: space-between; padding: 7px 12px; font-size: 11.5px; gap: 8px; }
-      .ledger-bar { width: 64px; }
-
-      .hero-carousel { border-radius: 18px; }
-      .hero-slide, .hero-inner { min-height: 292px; }
-      .hero-inner { padding: 18px 14px 42px; }
-      .hero-kicker { font-size: 10.5px; padding: 3px 10px; }
-      .hero-title { font-size: 27px; letter-spacing: 2px; }
-      .hero-desc { font-size: 12px; line-height: 1.5; }
-      .sq-chip { padding: 4px 8px; font-size: 11px; }
-      .hero-actions { gap: 8px; }
-      .cta-gold, .cta-ghost { flex: 1 1 auto; padding: 10px 12px; font-size: 13px; border-radius: 11px; }
-      .car-arrow { display: none; }
-      .car-dots { bottom: 10px; padding: 4px 8px; gap: 6px; }
-      .car-dot { width: 10px; height: 6px; }
-      .car-dot.active { width: 34px; }
-      .car-hint { font-size: 10px; }
-
-      .shelf-head { flex-direction: column; gap: 3px; }
-      .shelf-head h2 { font-size: 16px; }
-      .shelf-head span { font-size: 11px; }
-      .shelf { grid-template-columns: 1fr; gap: 12px; }
-      .ex-card { min-height: 214px; border-radius: 16px; }
-      .ex-body { padding: 12px 14px 13px; }
-      .ex-body h3 { font-size: 20px; }
-      .ex-meta { font-size: 11.5px; }
+    @media (max-width: 560px) {
+      .shell { padding: max(12px, env(safe-area-inset-top)) 12px max(30px, env(safe-area-inset-bottom)); gap: 15px; }
+      .nav { gap: 8px; }
+      .logo { width: 32px; height: 32px; font-size: 15px; }
+      .brand h1 { font-size: 16px; letter-spacing: 1px; }
+      .brand span { font-size: 10px; }
+      .deck-btn { padding: 6px 10px; font-size: 11px; gap: 5px; }
+      .deck-count { padding: 2px 6px; font-size: 10px; }
+      .hero { height: 386px; border-radius: 18px; }
+      .hero-overlay { left: 16px; right: 16px; bottom: 56px; gap: 7px; max-width: none; }
+      .hero-title { font-size: 28px; letter-spacing: 2px; }
+      .hero-hook { font-size: 12.5px; }
+      .stage-strip { display: none; }
+      .btn-play { padding: 10px 18px; font-size: 13.5px; border-radius: 12px; }
+      .btn-ghost { padding: 9px 12px; font-size: 12px; border-radius: 11px; }
+      .hero-thumbs { left: 12px; right: 12px; bottom: 12px; justify-content: space-between; gap: 6px; }
+      .h-thumb { flex: 1; min-width: 0; justify-content: center; padding: 6px 4px; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .row-head { flex-direction: column; gap: 3px; }
+      .row-head span { font-size: 11px; }
+      .g-poster { height: 235px; border-radius: 16px; }
     }
   </style>
 </head>
 <body>
-  <div class="page">
-    <header class="topbar">
+  <div class="shell">
+    <header class="nav">
       <div class="brand">
-        <div class="crest" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
-            <circle cx="12" cy="12" r="9"></circle>
-            <polygon points="16.2 7.8 14.1 14.1 7.8 16.2 9.9 9.9 16.2 7.8" fill="currentColor" opacity="0.9"></polygon>
-          </svg>
-        </div>
+        <div class="logo">奇</div>
         <div>
           <h1>每天一个小游戏</h1>
-          <p>纯网页免安装 · 手机电脑随开随玩 · 持续连载</p>
+          <span>纯网页免安装 · 玩着玩着涨绝活</span>
         </div>
       </div>
-
-      <div class="ledger-pill">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="12" cy="12" r="9"></circle>
-          <path d="M9 12l2 2 4-4"></path>
-        </svg>
-        <span id="ledger-text">奇物总手账 · 已集齐 <strong>0 / 15</strong> 枚印章</span>
-        <div class="ledger-bar"><i id="ledger-fill"></i></div>
-      </div>
+      <button class="deck-btn" id="btn-open-deck" type="button">
+        <span>✦ 奇物箔金牌</span>
+        <span class="deck-count" id="deck-count">0 / 21</span>
+      </button>
     </header>
 
-    <!-- 顶部可滑动 + 自动翻页轮播展台（手机手滑 / 电脑拖拽与箭头通用，内嵌关卡直达条） -->
-    <section id="hero-carousel" class="hero-carousel" aria-label="精选小游戏轮播"></section>
+    <section class="hero" id="hero" aria-label="精选小游戏主视觉">
+      <img class="hero-img" id="hero-img" src="./assets/covers/day03_bridge.jpg?v=20261229v5" alt="主推小游戏封面" />
+      <div class="hero-vignette"></div>
 
-    <div class="shelf-head">
-      <h2>
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="color:#e6b85c;">
-          <path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"></path>
-        </svg>
-        藏品展馆 · 每日连载
-      </h2>
-      <span>点击任意卡片直接开玩 · 自动记录通关进度</span>
+      <div class="hero-overlay">
+        <span class="hero-pill" id="hero-pill">✦ DAY 03 · 宋画编木拱桥 · 6 关</span>
+        <h2 class="hero-title" id="hero-title">虹桥无钉</h2>
+        <p class="hero-hook" id="hero-hook">不用一颗铁钉——起拱挂索，护送 38 吨瓜车稳过碧江。</p>
+        <div class="stage-strip" id="hero-stages"></div>
+        <div class="hero-actions" id="hero-actions"></div>
+      </div>
+
+      <div class="hero-thumbs" id="hero-thumbs"></div>
+    </section>
+
+    <div class="row-head">
+      <h2>精选奇物厅</h2>
+      <span>点击海报即刻开玩 · 通关自动掉落 2:3 箔金绝活藏品牌</span>
     </div>
 
-    <main id="game-shelf" class="shelf"></main>
+    <main class="cards" id="game-shelf"></main>
 
     <footer class="footer">
-      《每天一个小游戏》全系列统一进度手账 · 零广告 · 零恐怖 · 全静态离线可玩
+      《每天一个小游戏》全系列统一进度与箔金牌库 · 零广告 · 全静态离线可玩
     </footer>
   </div>
 
-  <script src="./games_manifest.js?v=20261229a"></script>
+  <script src="./games_manifest.js?v=20261229v5"></script>
+  <script src="./assets/foil_tarot.js?v=20261229v5"></script>
   <script>
     (function () {
-      const STORAGE_KEY = 'DAILY_GAMES_PROGRESS_V1';
-      const AUTO_MS = 4800;
-      const ICO_PLAY = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
-      const ICO_MAP  = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>';
-      const ICO_SPARK = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg>';
+      'use strict';
 
-      function readProgress() {
-        let all = {};
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (raw) all = JSON.parse(raw) || {};
-        } catch (e) {}
-        // 兼容 Day 02 旧本地键同步
-        if (!all.day02) {
-          try {
-            const d2raw = localStorage.getItem('daily_day02_workshop_v2_done');
-            if (d2raw) {
-              const m = JSON.parse(d2raw) || {};
-              const arr = Object.keys(m).filter(function (k) { return m[k]; }).map(Number);
-              if (arr.length > 0) all.day02 = { cleared: arr, lastStage: Math.min(7, arr.length + 1) };
-            }
-          } catch (e) {}
-        }
-        return all;
-      }
-
-      const progress = readProgress();
-      const liveGames = window.DAILY_GAMES || [];
-      const upcomingGames = window.UPCOMING_GAMES || [];
+      const games = window.DAILY_GAMES || [];
+      const FT = window.FoilTarot;
+      const stats = FT ? FT.getStats() : { unlocked: 0, total: 21, byGame: {}, set: new Set() };
       const canHover = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
-      // 1. 计算全站总印章进度
-      let totalCleared = 0;
-      let totalStages = 0;
-      liveGames.forEach(function (g) {
-        const p = progress[g.id] || {};
-        const cleared = Array.isArray(p.cleared) ? p.cleared.length : 0;
-        totalCleared += Math.min(cleared, g.stagesCount);
-        totalStages += g.stagesCount;
-      });
-      const ledgerText = document.getElementById('ledger-text');
-      const ledgerFill = document.getElementById('ledger-fill');
-      if (ledgerText) ledgerText.innerHTML = '奇物总手账 · 已集齐 <strong>' + totalCleared + ' / ' + totalStages + '</strong> 枚印章';
-      if (ledgerFill) ledgerFill.style.width = (totalStages > 0 ? (totalCleared / totalStages) * 100 : 0).toFixed(1) + '%';
-
-      // 2. 构建顶部无缝单向循环自动轮播（严格按 DAY 01 -> DAY 02 -> ... 顺序排列，始终同向丝滑滚动不回弹！）
-      const carousel = document.getElementById('hero-carousel');
-      const slidesData = liveGames.slice();
-      let curIdx = 0;
-      let trackPos = slidesData.length > 1 ? 1 : 0;
-      let autoTimer = null;
-      let isPaused = false;
-      let suppressNextClick = false;
-      const shelfCardsById = {};
-
-      function buildHeroCarousel() {
-        if (!carousel || slidesData.length === 0) return;
-
-        function renderSlideHtml(game) {
-          const p = progress[game.id] || {};
-          const clearedArr = Array.isArray(p.cleared) ? p.cleared : [];
-          const clearedSet = new Set(clearedArr);
-          const clearedCnt = clearedSet.size;
-          const nextStage = Math.min(game.stagesCount, Math.max(1, p.lastStage || (clearedCnt < game.stagesCount ? clearedCnt + 1 : 1)));
-          const nextName = (game.stageNames && game.stageNames[nextStage - 1]) ? game.stageNames[nextStage - 1] : ('第 ' + nextStage + ' ' + game.stageUnit);
-
-          let ctaText = '立即进入 · 第 1 ' + game.stageUnit;
-          let playHref = encodeURI(game.playUrl);
-          if (clearedCnt >= game.stagesCount) {
-            ctaText = '全' + game.stageUnit + '收官 · 自由重温';
-          } else if (clearedCnt > 0) {
-            ctaText = '继续第 ' + nextStage + ' ' + game.stageUnit + ' · ' + nextName;
-            playHref += '#stage=' + nextStage;
-          }
-
-          // 关卡直达快选胶囊（手机横滑 / 电脑直点秒进对应关卡！）
-          let quickHtml = '';
-          for (let i = 1; i <= game.stagesCount; i++) {
-            const sName = (game.stageNames && game.stageNames[i - 1]) ? game.stageNames[i - 1] : ('第' + i + game.stageUnit);
-            const sHref = encodeURI(game.playUrl) + '#stage=' + i;
-            quickHtml += '<a class="sq-chip' + (clearedSet.has(i) ? ' done' : '') + '" href="' + sHref + '">' +
-              '<i class="sq-dot"></i>' + i + ' ' + sName +
-            '</a>';
-          }
-
-          const mapBtnHtml = game.mapPreviewUrl
-            ? '<a class="cta-ghost" href="' + encodeURI(game.playUrl) + '#map=1">' + ICO_MAP + ' 全屋选关图</a>'
-            : '';
-
-          return '<article class="hero-slide" data-game-id="' + game.id + '" data-play-href="' + playHref + '">' +
-            '<img class="hero-bg" src="' + encodeURI(game.coverUrl) + '" alt="' + game.title + '" draggable="false" />' +
-            '<div class="hero-vignette"></div>' +
-            '<div class="hero-inner">' +
-              '<div class="hero-left">' +
-                '<div class="hero-kicker">' + ICO_SPARK + ' ' + game.kicker + ' · ' + (clearedCnt > 0 ? ('已解 ' + clearedCnt + '/' + game.stagesCount) : ('全 ' + game.stagesCount + ' ' + game.stageUnit)) + '</div>' +
-                '<div class="hero-title">' + game.title + '</div>' +
-                '<p class="hero-desc">' + game.tagline + '</p>' +
-                '<div class="stage-quick-strip" aria-label="' + game.title + '关卡快选">' + quickHtml + '</div>' +
-                '<div class="hero-actions">' +
-                  '<a class="cta-gold" href="' + playHref + '">' + ICO_PLAY + ' ' + ctaText + '</a>' +
-                  mapBtnHtml +
-                '</div>' +
-              '</div>' +
-            '</div>' +
-          '</article>';
-        }
-
-        const n = slidesData.length;
-        const loopList = n > 1
-          ? [slidesData[n - 1]].concat(slidesData, [slidesData[0]])
-          : slidesData;
-        const slidesHtml = loopList.map(renderSlideHtml).join('');
-
-        const dotsHtml = n > 1
-          ? '<div class="car-dots" style="--car-dur:' + AUTO_MS + 'ms">' +
-              slidesData.map(function (g, idx) {
-                return '<button class="car-dot' + (idx === 0 ? ' active' : '') + '" data-idx="' + idx + '" aria-label="切换到 ' + g.title + '"><i></i></button>';
-              }).join('') +
-              '<span class="car-hint">左右滑动切换</span>' +
-            '</div>'
-          : '';
-
-        const arrowsHtml = n > 1
-          ? '<button class="car-arrow prev" id="car-prev" aria-label="上一款游戏">‹</button>' +
-            '<button class="car-arrow next" id="car-next" aria-label="下一款游戏">›</button>'
-          : '';
-
-        carousel.innerHTML =
-          '<div class="hero-viewport"><div class="hero-track" id="hero-track">' + slidesHtml + '</div></div>' +
-          arrowsHtml +
-          dotsHtml;
-
-        const track = document.getElementById('hero-track');
-        const dots = Array.from(carousel.querySelectorAll('.car-dot'));
-
-        function syncShelfActive(idx) {
-          const activeId = slidesData[idx] ? slidesData[idx].id : null;
-          Object.keys(shelfCardsById).forEach(function (gid) {
-            shelfCardsById[gid].classList.toggle('active-card', gid === activeId);
-          });
-        }
-
-        function snapTrack(pos) {
-          trackPos = pos;
-          track.classList.add('dragging');
-          track.style.transform = 'translate3d(' + (-trackPos * 100) + '%, 0, 0)';
-          void track.offsetWidth;
-          track.classList.remove('dragging');
-        }
-
-        function refreshDots() {
-          dots.forEach(function (d, i) {
-            d.classList.toggle('active', i === curIdx);
-            d.classList.remove('animating', 'paused');
-            if (i === curIdx && n > 1) {
-              void d.offsetWidth;
-              d.classList.add('animating');
-              if (isPaused) d.classList.add('paused');
-            }
-          });
-        }
-
-        function resetAutoPlay() {
-          if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
-          refreshDots();
-          if (n > 1 && !isPaused) {
-            autoTimer = setInterval(function () {
-              stepSlide(1, false);
-            }, AUTO_MS);
-          }
-        }
-
-        // 单向无缝步进（自动轮播 / 点右箭头 / 左滑始终统一向左流畅推进，绝不倒车回弹！）
-        function stepSlide(delta, restartTimer) {
-          if (n <= 1) return;
-          if (trackPos === 0) snapTrack(n);
-          else if (trackPos === n + 1) snapTrack(1);
-          trackPos += delta;
-          curIdx = ((trackPos - 1) % n + n) % n;
-          track.classList.remove('dragging');
-          track.style.transform = 'translate3d(' + (-trackPos * 100) + '%, 0, 0)';
-          syncShelfActive(curIdx);
-          if (restartTimer !== false) resetAutoPlay();
-          else refreshDots();
-        }
-
-        function jumpToIndex(targetIdx) {
-          if (n <= 1) return;
-          if (trackPos === 0) snapTrack(n);
-          else if (trackPos === n + 1) snapTrack(1);
-          curIdx = ((targetIdx % n) + n) % n;
-          trackPos = curIdx + 1;
-          track.classList.remove('dragging');
-          track.style.transform = 'translate3d(' + (-trackPos * 100) + '%, 0, 0)';
-          syncShelfActive(curIdx);
-          resetAutoPlay();
-        }
-
-        track.addEventListener('transitionend', function () {
-          if (n <= 1) return;
-          if (trackPos === n + 1) snapTrack(1);
-          else if (trackPos === 0) snapTrack(n);
+      // 1. 顶栏箔金牌库计数器与弹窗触发
+      const deckCountEl = document.getElementById('deck-count');
+      if (deckCountEl) deckCountEl.textContent = stats.unlocked + ' / ' + stats.total;
+      const btnOpenDeck = document.getElementById('btn-open-deck');
+      if (btnOpenDeck && FT) {
+        btnOpenDeck.addEventListener('click', function () {
+          FT.openDeckModal({ filter: 'all' });
         });
-
-        // 暴露给下方展馆桌面悬浮切换联动
-        carousel.__goToGameId = function (gid) {
-          const idx = slidesData.findIndex(function (g) { return g.id === gid; });
-          if (idx >= 0 && idx !== curIdx) jumpToIndex(idx);
-        };
-
-        // 左右箭头与页码胶囊点击
-        const btnPrev = document.getElementById('car-prev');
-        const btnNext = document.getElementById('car-next');
-        if (btnPrev) btnPrev.addEventListener('click', function () { stepSlide(-1, true); });
-        if (btnNext) btnNext.addEventListener('click', function () { stepSlide(1, true); });
-        dots.forEach(function (d) {
-          d.addEventListener('click', function () { jumpToIndex(Number(d.getAttribute('data-idx'))); });
-        });
-
-        // 桌面悬停暂停自动翻页，移开恢复
-        if (canHover && n > 1) {
-          carousel.addEventListener('mouseenter', function () {
-            isPaused = true;
-            if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
-            dots.forEach(function (d) { if (d.classList.contains('active')) d.classList.add('paused'); });
-          });
-          carousel.addEventListener('mouseleave', function () {
-            isPaused = false;
-            resetAutoPlay();
-          });
-        }
-
-        // 关卡横滑条内部手势不触发整卡翻页，保证横滑找关卡丝滑顺畅！
-        carousel.querySelectorAll('.stage-quick-strip').forEach(function (strip) {
-          strip.addEventListener('touchstart', function (ev) { ev.stopPropagation(); }, { passive: true });
-          strip.addEventListener('pointerdown', function (ev) { ev.stopPropagation(); });
-        });
-
-        // 手机触摸手滑 + 电脑鼠标拖拽切页（垂直滚动零干扰，短点零吞点击！）
-        let startX = 0, startY = 0, dx = 0, tracking = false, lockedHoriz = false;
-
-        function onDragStart(x, y, target) {
-          if (n <= 1) return;
-          if (target && target.closest && target.closest('a, button, .car-arrow, .car-dots, .stage-quick-strip')) return;
-          if (trackPos === 0) snapTrack(n);
-          else if (trackPos === n + 1) snapTrack(1);
-          startX = x; startY = y; dx = 0; tracking = true; lockedHoriz = false;
-          if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
-        }
-
-        function onDragMove(x, y, ev) {
-          if (!tracking) return;
-          const mx = x - startX;
-          const my = y - startY;
-          if (!lockedHoriz) {
-            if (Math.abs(my) > Math.abs(mx) && Math.abs(my) > 8) {
-              tracking = false;
-              resetAutoPlay();
-              return;
-            }
-            if (Math.abs(mx) > 10) {
-              lockedHoriz = true;
-              track.classList.add('dragging');
-            }
-          }
-          if (lockedHoriz) {
-            if (ev && ev.cancelable) ev.preventDefault();
-            dx = mx;
-            const pct = (dx / Math.max(240, carousel.clientWidth)) * 100;
-            track.style.transform = 'translate3d(' + (-trackPos * 100 + pct) + '%, 0, 0)';
-          }
-        }
-
-        function onDragEnd() {
-          if (!tracking) return;
-          tracking = false;
-          if (lockedHoriz) {
-            suppressNextClick = true;
-            setTimeout(function () { suppressNextClick = false; }, 160);
-            const thresh = Math.min(80, carousel.clientWidth * 0.18);
-            if (dx < -thresh) stepSlide(1, true);
-            else if (dx > thresh) stepSlide(-1, true);
-            else {
-              track.classList.remove('dragging');
-              track.style.transform = 'translate3d(' + (-trackPos * 100) + '%, 0, 0)';
-              resetAutoPlay();
-            }
-          } else {
-            resetAutoPlay();
-          }
-        }
-
-        carousel.addEventListener('touchstart', function (ev) {
-          if (ev.touches.length !== 1) return;
-          onDragStart(ev.touches[0].clientX, ev.touches[0].clientY, ev.target);
-        }, { passive: true });
-        carousel.addEventListener('touchmove', function (ev) {
-          if (!tracking || ev.touches.length !== 1) return;
-          onDragMove(ev.touches[0].clientX, ev.touches[0].clientY, ev);
-        }, { passive: false });
-        carousel.addEventListener('touchend', onDragEnd, { passive: true });
-        carousel.addEventListener('touchcancel', onDragEnd, { passive: true });
-
-        if (canHover) {
-          carousel.addEventListener('mousedown', function (ev) {
-            if (ev.button !== 0) return;
-            onDragStart(ev.clientX, ev.clientY, ev.target);
-          });
-          window.addEventListener('mousemove', function (ev) {
-            if (!tracking) return;
-            onDragMove(ev.clientX, ev.clientY, ev);
-          });
-          window.addEventListener('mouseup', onDragEnd);
-        }
-
-        // 点击轮播空白封面区直接进当前游戏（滑页后 160ms 内防误触）
-        carousel.addEventListener('click', function (ev) {
-          if (suppressNextClick) { ev.preventDefault(); return; }
-          if (ev.target && ev.target.closest && ev.target.closest('a, button')) return;
-          const slide = ev.target && ev.target.closest ? ev.target.closest('.hero-slide') : null;
-          if (slide) {
-            const href = slide.getAttribute('data-play-href');
-            if (href) window.location.href = href;
-          }
-        });
-
-        if (n > 1) snapTrack(1);
-        syncShelfActive(0);
-        resetAutoPlay();
       }
 
-      // 3. 渲染下方藏品卡片（彻底移除手机端 mouseenter 吞点击陷阱，轻点一次即直达游戏！）
-      const shelf = document.getElementById('game-shelf');
-      liveGames.forEach(function (g) {
-        const p = progress[g.id] || {};
-        const clearedSet = new Set(Array.isArray(p.cleared) ? p.cleared : []);
-        const clearedCnt = clearedSet.size;
-        const nextStage = Math.min(g.stagesCount, Math.max(1, p.lastStage || 1));
-        const href = encodeURI(g.playUrl) + (clearedCnt > 0 && clearedCnt < g.stagesCount ? ('#stage=' + nextStage) : '');
-        const badgeTxt = clearedCnt >= g.stagesCount
-          ? ('全' + g.stageUnit + '收官')
-          : (clearedCnt > 0 ? ('进行中 ' + clearedCnt + '/' + g.stagesCount) : '可立即畅玩');
-        const badgeCls = clearedCnt >= g.stagesCount ? 'wax-badge done' : 'wax-badge';
+      // 2. Hero 主视觉渲染与切换（默认首推最新上线的一作，支持自动轮播 + 手机左右滑）
+      let curIdx = Math.max(0, games.length - 1);
+      let autoTimer = null;
+      const posterNodes = [];
 
-        let dotsHtml = '';
+      const heroEl = document.getElementById('hero');
+      const heroImg = document.getElementById('hero-img');
+      const heroPill = document.getElementById('hero-pill');
+      const heroTitle = document.getElementById('hero-title');
+      const heroHook = document.getElementById('hero-hook');
+      const heroStages = document.getElementById('hero-stages');
+      const heroActions = document.getElementById('hero-actions');
+      const heroThumbs = document.getElementById('hero-thumbs');
+
+      function getNextStage(g) {
         for (let i = 1; i <= g.stagesCount; i++) {
-          dotsHtml += '<i class="md' + (clearedSet.has(i) ? ' on' : '') + '"></i>';
+          if (!stats.set.has(g.id + '_' + i)) return i;
         }
+        return 1;
+      }
+
+      function buildStageHref(g, stNum) {
+        const base = encodeURI(g.playUrl);
+        if (!stNum || stNum <= 1) return base;
+        return base + (g.id === 'day02' ? ('?stage=' + stNum) : ('#stage=' + stNum));
+      }
+
+      function setHero(idx, manual) {
+        if (!games.length) return;
+        curIdx = ((idx % games.length) + games.length) % games.length;
+        const g = games[curIdx];
+        const unlockedCnt = stats.byGame[g.id] || 0;
+        const nextSt = getNextStage(g);
+
+        heroImg.src = encodeURI(g.coverUrl);
+        heroImg.alt = g.title;
+        heroImg.style.objectPosition = g.coverPos || '50% 45%';
+        heroPill.textContent = '✦ ' + g.kicker + (unlockedCnt > 0 ? (' · 已收 ' + unlockedCnt + ' 牌') : '');
+        heroTitle.textContent = g.title;
+        heroHook.textContent = g.tagline;
+
+        // 关卡快选胶囊
+        heroStages.innerHTML = '';
+        for (let i = 1; i <= g.stagesCount; i++) {
+          const done = stats.set.has(g.id + '_' + i);
+          const a = document.createElement('a');
+          a.className = 'sq-chip' + (done ? ' done' : '');
+          a.href = buildStageHref(g, i);
+          const sName = (g.stageNames && g.stageNames[i - 1]) ? g.stageNames[i - 1] : ('第' + i + g.stageUnit);
+          a.innerHTML = '<i></i>' + i + ' ' + sName;
+          heroStages.appendChild(a);
+        }
+
+        const ctaHref = unlockedCnt > 0 && unlockedCnt < g.stagesCount ? buildStageHref(g, nextSt) : encodeURI(g.playUrl);
+        const ctaLbl = unlockedCnt >= g.stagesCount
+          ? ('▶ 全' + g.stageUnit + '收官 · 重温')
+          : (unlockedCnt > 0 ? ('▶ 继续第 ' + nextSt + ' ' + g.stageUnit) : '▶ 立即开玩');
+
+        heroActions.innerHTML =
+          '<a class="btn-play" href="' + ctaHref + '">' + ctaLbl + '</a>' +
+          (g.mapPreviewUrl ? ('<a class="btn-ghost" href="' + encodeURI(g.playUrl) + '#map=1">全屋选关图</a>') : '');
+
+        heroThumbs.querySelectorAll('.h-thumb').forEach(function (b, bi) {
+          b.classList.toggle('active', bi === curIdx);
+        });
+        posterNodes.forEach(function (p, pi) {
+          p.classList.toggle('active-card', pi === curIdx);
+        });
+        if (manual) restartAuto();
+      }
+
+      function restartAuto() {
+        if (autoTimer) clearInterval(autoTimer);
+        if (games.length > 1) {
+          autoTimer = setInterval(function () { setHero(curIdx + 1, false); }, 5600);
+        }
+      }
+
+      // 构建底部切换按钮
+      games.forEach(function (g, i) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'h-thumb';
+        b.innerHTML = '<i style="background:' + (g.dotColor || '#f5c451') + '"></i>' + g.title;
+        b.addEventListener('click', function () { setHero(i, true); });
+        heroThumbs.appendChild(b);
+      });
+
+      // 桌面悬停暂停轮播 + 手机手滑切 Hero
+      if (canHover) {
+        heroEl.addEventListener('mouseenter', function () { if (autoTimer) { clearInterval(autoTimer); autoTimer = null; } });
+        heroEl.addEventListener('mouseleave', restartAuto);
+      }
+      let touchX = 0;
+      heroEl.addEventListener('touchstart', function (ev) {
+        if (ev.touches.length === 1) touchX = ev.touches[0].clientX;
+      }, { passive: true });
+      heroEl.addEventListener('touchend', function (ev) {
+        if (!touchX || !ev.changedTouches.length) return;
+        const dx = ev.changedTouches[0].clientX - touchX;
+        touchX = 0;
+        if (Math.abs(dx) > 48) setHero(dx < 0 ? curIdx + 1 : curIdx - 1, true);
+      }, { passive: true });
+
+      // 3. 渲染三张 1:1 立绘海报卡
+      const shelf = document.getElementById('game-shelf');
+      games.forEach(function (g, i) {
+        const unlockedCnt = stats.byGame[g.id] || 0;
+        const nextSt = getNextStage(g);
+        const href = unlockedCnt > 0 && unlockedCnt < g.stagesCount ? buildStageHref(g, nextSt) : encodeURI(g.playUrl);
 
         const card = document.createElement('a');
-        card.className = 'ex-card playable';
+        card.className = 'g-poster ' + (g.themeClass || 'p-gold');
         card.href = href;
         card.innerHTML =
-          '<img src="' + encodeURI(g.coverUrl) + '" alt="' + g.title + '" />' +
-          '<div class="ex-grad"></div>' +
-          '<div class="ex-top"><span class="ex-day">' + g.day + ' · ' + g.stagesCount + ' ' + g.stageUnit + '</span><span class="' + badgeCls + '">' + badgeTxt + '</span></div>' +
-          '<div class="ex-body">' +
-            '<h3>' + g.title + '</h3>' +
-            '<div class="ex-foot">' +
-              '<div class="mini-dots">' + dotsHtml + '</div>' +
-              '<span class="ex-go">' + ICO_PLAY + ' ' + (clearedCnt > 0 ? '继续游玩' : '立即开玩') + '</span>' +
+          '<img class="p-art" src="' + encodeURI(g.coverUrl) + '" alt="' + g.title + '" style="object-position:' + (g.cardPos || '50% 45%') + ';" />' +
+          '<div class="p-grad"></div>' +
+          '<div class="p-top">' +
+            '<span class="p-badge">' + g.day + ' · ' + g.stagesCount + ' ' + g.stageUnit + '</span>' +
+            '<span class="p-spark ' + (g.sparkClass || 'spark-gold') + '">' + (g.spark || '奇物') + '</span>' +
+          '</div>' +
+          '<div class="p-bottom">' +
+            '<div class="p-title-row"><h3>' + g.title + '</h3><span class="p-play-dot">▶ ' + (unlockedCnt > 0 ? '继续' : '开玩') + '</span></div>' +
+            '<p class="p-hook">' + g.shortDesc + '</p>' +
+            '<div class="p-foil-row">' +
+              '<span class="foil-chip">✦ 箔金牌 ' + unlockedCnt + ' / ' + g.stagesCount + '</span>' +
+              '<span>' + (g.venueTag || '') + '</span>' +
             '</div>' +
           '</div>';
 
-        shelfCardsById[g.id] = card;
-        // 仅桌面真鼠标设备悬停联动顶部轮播，手机触屏绝不绑 mouseenter 防止吞掉首击！
         if (canHover) {
-          card.addEventListener('mouseenter', function () {
-            if (carousel && carousel.__goToGameId) carousel.__goToGameId(g.id);
-          });
-          attach3DTilt(card);
+          card.addEventListener('mouseenter', function () { setHero(i, true); });
         }
+        posterNodes.push(card);
         shelf.appendChild(card);
       });
 
-      upcomingGames.forEach(function (u) {
-        let dotsHtml = '';
-        for (let i = 0; i < u.stagesCount; i++) dotsHtml += '<i class="md"></i>';
-        const card = document.createElement('article');
-        card.className = 'ex-card upcoming';
-        card.innerHTML =
-          '<img src="' + encodeURI(u.coverUrl) + '" alt="' + u.title + '" />' +
-          '<div class="ex-grad"></div>' +
-          '<div class="ex-top"><span class="ex-day">' + u.day + ' · ' + u.stagesCount + ' ' + u.stageUnit + '</span><span class="wax-badge ' + (u.badgeStyle || 'muted') + '">' + u.badge + '</span></div>' +
-          '<div class="ex-body">' +
-            '<h3>' + u.title + '</h3>' +
-            '<div class="ex-foot">' +
-              '<div class="mini-dots">' + dotsHtml + '</div>' +
-              '<span class="ex-go ' + (u.badgeStyle || 'muted') + '">' + (u.badgeStyle === 'teal' ? '即将开放' : '敬请期待') + '</span>' +
-            '</div>' +
-          '</div>';
-        if (canHover) attach3DTilt(card);
-        shelf.appendChild(card);
-      });
+      setHero(curIdx, false);
+      restartAuto();
 
-      buildHeroCarousel();
-
-      function attach3DTilt(el) {
-        el.addEventListener('pointermove', function (e) {
-          const r = el.getBoundingClientRect();
-          const nx = ((e.clientX - r.left) / r.width - 0.5) * 2;
-          const ny = ((e.clientY - r.top) / r.height - 0.5) * 2;
-          el.style.transform = 'rotateY(' + (nx * 4.5).toFixed(2) + 'deg) rotateX(' + (-ny * 4.0).toFixed(2) + 'deg) translateY(-3px)';
-        });
-        el.addEventListener('pointerleave', function () {
-          el.style.transform = '';
-        });
+      // 支持 URL 参数 ?deck=1 或 ?deck=preview 直接打开箔金牌库
+      const qp = new URLSearchParams(window.location.search);
+      if (FT && (qp.get('deck') === '1' || qp.get('deck') === 'preview')) {
+        FT.openDeckModal({ filter: 'all', previewAll: qp.get('deck') === 'preview' });
       }
     })();
   </script>

@@ -2047,6 +2047,7 @@
       : meta.status;
     winCard.classList.add('hidden');
     winCard.classList.remove('folded');
+    if (window.FoilTarot) window.FoilTarot.hideWinDrop();
     if (btnFoldWin) btnFoldWin.textContent = '▾ 收起赏景';
     if (controlDock) controlDock.classList.remove('hidden');
     if (appRoot) appRoot.classList.remove('stage-won');
@@ -2709,8 +2710,24 @@
     }
     if (btnChipNext) btnChipNext.classList.add('hidden');
     if (controlDock) controlDock.classList.add('hidden');
-    winCard.classList.remove('hidden', 'folded');
-    if (btnFoldWin) btnFoldWin.textContent = '▾ 收起赏景';
+    if (window.FoilTarot) {
+      winCard.classList.add('hidden');
+      const nxt = currentStage < 8 ? CHAPTER_INFO[currentStage + 1] : null;
+      window.FoilTarot.showWinDrop({
+        gameId: 'day01',
+        stageId: currentStage,
+        subtitle: '第' + ci.roman + '章 · ' + ci.short + ' · 通关达成',
+        isLast: currentStage >= 8,
+        nextLabel: nxt ? ('第' + nxt.roman + '章 · ' + nxt.short + ' →') : '下一章 →',
+        portalLabel: '全章收官 · 回展馆 →',
+        onReplay: function () { loadStage(currentStage); },
+        onNext: function () { loadStage(currentStage + 1); },
+        onPortal: function () { goPortalHall(); }
+      });
+    } else {
+      winCard.classList.remove('hidden', 'folded');
+      if (btnFoldWin) btnFoldWin.textContent = '▾ 收起赏景';
+    }
     if (appRoot) appRoot.classList.add('stage-won');
     if (chapLabel) chapLabel.textContent = currentStage + '/8 · ' + ci.short + ' ✓';
     statusChip.textContent = currentStage < 8
@@ -3349,6 +3366,9 @@
             } else {
               s4HasMissed = true;
               if (Audio) Audio.playPop(210);
+              if (window.FoilTarot) {
+                window.FoilTarot.showSlap(s4AimDepth < S4_REAL_DEPTH ? '扑空！真鱼深 1/3' : '偏深！微微上调', 'danger');
+              }
               statusChip.textContent = s4AimDepth < S4_REAL_DEPTH
                 ? '💦 哎呀，网从真鱼头顶掠过啦！水面折射让鱼看起来变浅，把深度调更深一点再捞！'
                 : '💦 哎呀，下网稍微太深了一点，往上微微调浅一点对准真鱼吧！';

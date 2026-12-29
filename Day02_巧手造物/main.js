@@ -32,6 +32,11 @@
     try {
       const doneCount = Object.keys(doneMap).length;
       localStorage.setItem('daily_day02_progress', JSON.stringify({ done: doneCount, total: E.LEVELS.length }));
+      const clearedArr = Object.keys(doneMap).map(Number).filter(Boolean).sort(function (a, b) { return a - b; });
+      const raw = localStorage.getItem('DAILY_GAMES_PROGRESS_V1');
+      const all = raw ? JSON.parse(raw) : {};
+      all.day02 = { cleared: clearedArr, lastStage: Math.min(E.LEVELS.length, lvl.id + 1) };
+      localStorage.setItem('DAILY_GAMES_PROGRESS_V1', JSON.stringify(all));
     } catch (e) {}
   }
 
@@ -360,7 +365,18 @@
   function dispatch(action, payload) {
     const res = E.applyAction(state, action, payload);
     state = res.state;
-    res.events.forEach(function (ev) { A.playEvent(ev); });
+    res.events.forEach(function (ev) {
+      A.playEvent(ev);
+      if (window.FoilTarot) {
+        if (ev === 'myth_foam') window.FoilTarot.showSlap('0% 去锈 · 酸碱互废！', 'danger');
+        else if (ev === 'corrode') window.FoilTarot.showSlap('强碱蚀铝 · 机身起麻！', 'danger');
+        else if (ev === 'scratch') window.FoilTarot.showSlap('钢丝刮花 · 贬值扣钱！', 'danger');
+        else if (ev === 'alarm') window.FoilTarot.showSlap('血亏 ¥50,000 · 中计了！', 'danger');
+        else if (ev === 'slam') window.FoilTarot.showSlap('铁证如山 · 当场打假！', 'gold');
+        else if (ev === 'splash') window.FoilTarot.showSlap('清水无效 · 缺铝负极！', 'warn');
+        else if (ev === 'squeak') window.FoilTarot.showSlap('0% 去垢 · 试剂不对症！', 'warn');
+      }
+    });
 
     if (action === 'select_tool') {
       shop.highlightTool(state.activeTool, true);
@@ -387,6 +403,27 @@
 
   function showWinPlaque() {
     const lvl = E.LEVELS[stageIdx];
+    const isLast = stageIdx >= E.LEVELS.length - 1;
+    if (window.FoilTarot) {
+      winPlaque.classList.add('hidden');
+      const starTxt = '★'.repeat(state.stars) + '☆'.repeat(Math.max(0, 3 - state.stars));
+      const subTxt = lvl.isScam
+        ? ('打假赏金 +¥' + state.currentValue.toLocaleString() + ' · ' + starTxt)
+        : ('身价 ¥' + lvl.basePrice + ' → ¥' + state.currentValue.toLocaleString() + ' · ' + starTxt);
+      window.FoilTarot.showWinDrop({
+        gameId: 'day02',
+        stageId: lvl.id,
+        subtitle: subTxt,
+        isLast: isLast,
+        replayLabel: '再擦一遍',
+        nextLabel: '下一位客人 →',
+        portalLabel: '全 7 单圆满 · 回展馆 →',
+        onReplay: function () { loadStage(stageIdx); },
+        onNext: function () { loadStage(stageIdx + 1); },
+        onPortal: function () { document.getElementById('btn-back-portal').click(); }
+      });
+      return;
+    }
     winStamp.textContent = lvl.isScam ? '打假成功' : '焕新成交';
     winTitle.textContent = lvl.trophyName;
     winStars.textContent = '★'.repeat(state.stars) + '☆'.repeat(Math.max(0, 3 - state.stars));
@@ -396,7 +433,6 @@
     winProfit.textContent = '本单入账 +¥' + state.currentValue.toLocaleString();
     winWhy.innerHTML = '<strong>为什么这样修？</strong>' + lvl.receiptRule;
     winUse.innerHTML = '<strong>家里真能用：</strong>' + lvl.receiptTip;
-    const isLast = stageIdx >= E.LEVELS.length - 1;
     btnWinNext.classList.toggle('hidden', isLast);
     btnWinPortal.classList.toggle('hidden', !isLast);
     winPlaque.classList.remove('hidden');
@@ -487,6 +523,7 @@
     state = E.createStageState(lvl.id);
     winShownForStage = false;
     winPlaque.classList.add('hidden');
+    if (window.FoilTarot) window.FoilTarot.hideWinDrop();
     bathAnim = { active: false, t: 0, zone: 'main' };
     magnetAnim = { active: false, t: 0 };
     shop.setTrayTools(lvl.tools, state.activeTool);
@@ -588,7 +625,9 @@
 
   // ---- Boot & Showcase Hooks ----
   const params = new URLSearchParams(window.location.search);
-  const initStage = Math.max(1, Math.min(E.LEVELS.length, parseInt(params.get('stage') || '1', 10) || 1));
+  const hashMatch = (window.location.hash || '').match(/stage=(\d+)/);
+  const rawStage = params.get('stage') || (hashMatch ? hashMatch[1] : '1');
+  const initStage = Math.max(1, Math.min(E.LEVELS.length, parseInt(rawStage || '1', 10) || 1));
   loadStage(initStage - 1);
 
   if (params.get('half') === '1') {

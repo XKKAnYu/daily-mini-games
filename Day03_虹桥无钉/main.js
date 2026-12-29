@@ -912,6 +912,13 @@
             }
           }
           updateTelemetryUI(res.maxStress);
+          if (window.FoilTarot) {
+            const pct = Math.max(100, Math.round((res.maxStress || 1.2) * 100));
+            const slap = (res.reason && res.reason.indexOf('风') >= 0)
+              ? '风掀失稳 · 加刚性木撑！'
+              : ('拉断 ' + pct + '% · 加斜撑起拱！');
+            window.FoilTarot.showSlap(slap, 'danger');
+          }
           showToast('桥体承压崩断：' + res.reason, 'danger', true);
         }
       }
@@ -943,12 +950,28 @@
 
   function openWinPlaque(res) {
     const lvl = stageData.level;
+    const isLast = stageIdx >= E.LEVELS.length - 1;
+    if (window.FoilTarot) {
+      winPlaque.classList.add('hidden');
+      window.FoilTarot.showWinDrop({
+        gameId: 'day03',
+        stageId: lvl.id,
+        subtitle: '第' + lvl.roman + '卷 · 峰值受力 ' + Math.round(res.maxStress * 100) + '% · 工料 ' + res.cost + '/' + res.budget + ' 贯',
+        isLast: isLast,
+        replayLabel: '继续改良',
+        nextLabel: '下一卷 →',
+        portalLabel: '六卷圆满 · 回展馆 →',
+        onReplay: function () { stopSimulation(); },
+        onNext: function () { A.playClick(); loadStage(stageIdx + 1); },
+        onPortal: function () { document.getElementById('btn-back-portal').click(); }
+      });
+      return;
+    }
     winTitle.textContent = lvl.roman + ' · ' + lvl.name;
     wsStress.textContent = '峰值受力 ' + Math.round(res.maxStress * 100) + '%';
     wsCost.textContent = '耗费工料 ' + res.cost + ' / ' + res.budget + ' 贯';
     winWhy.innerHTML = '<strong>【结构原理】</strong>' + lvl.why;
     winUse.innerHTML = '<strong>【古今应用】</strong>' + lvl.use;
-    const isLast = stageIdx >= E.LEVELS.length - 1;
     btnWinNext.classList.toggle('hidden', isLast);
     btnWinPortal.classList.toggle('hidden', !isLast);
     winPlaque.classList.remove('hidden');
@@ -1089,6 +1112,7 @@
     hoveredNodeId = null;
     winPlaque.classList.add('hidden');
     galleryOverlay.classList.add('hidden');
+    if (window.FoilTarot) window.FoilTarot.hideWinDrop();
 
     chapLabel.textContent = lvl.id + '/' + E.LEVELS.length + ' · ' + lvl.name;
     btnMatRope.classList.toggle('locked', lvl.allowedMats.indexOf('rope') < 0);
