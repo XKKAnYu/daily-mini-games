@@ -5,82 +5,68 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="theme-color" content="#231910" />
+  <meta name="theme-color" content="#e6d6bc" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiMzMzIyMTUiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjMTQwZDA4Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJnb2xkIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiNmZmYxYmMiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSI1MCUiIHN0b3AtY29sb3I9IiNlYWI2NTIiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjYjU2YzE2Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPHJhZGlhbEdyYWRpZW50IGlkPSJnZW0iIGN4PSIzOCUiIGN5PSIzNSUiIHI9IjY1JSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiNmZmU3YjgiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSI0NSUiIHN0b3AtY29sb3I9IiNlMzU2MzQiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjOGMxYzEyIi8+CiAgICA8L3JhZGlhbEdyYWRpZW50PgogIDwvZGVmcz4KICA8cmVjdCB4PSIyIiB5PSIyIiB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHJ4PSIxNSIgZmlsbD0idXJsKCNiZykiIHN0cm9rZT0idXJsKCNnb2xkKSIgc3Ryb2tlLXdpZHRoPSIzLjYiLz4KICA8Y2lyY2xlIGN4PSIzMiIgY3k9IjMyIiByPSIyMSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJ1cmwoI2dvbGQpIiBzdHJva2Utd2lkdGg9IjIuMiIgb3BhY2l0eT0iMC43MiIvPgogIDxwYXRoIGQ9Ik0zMiA3IEwzNy44IDI2LjIgTDU3IDMyIEwzNy44IDM3LjggTDMyIDU3IEwyNi4yIDM3LjggTDcgMzIgTDI2LjIgMjYuMiBaIiBmaWxsPSJ1cmwoI2dvbGQpIi8+CiAgPGNpcmNsZSBjeD0iMzIiIGN5PSIzMiIgcj0iNi4yIiBmaWxsPSJ1cmwoI2dlbSkiIHN0cm9rZT0iI2ZmZjBjMiIgc3Ryb2tlLXdpZHRoPSIxLjYiLz4KPC9zdmc+Cg==" />
   <title>巷口焕新铺 · 3D 旧物修复与鉴宝</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <div class="app-craft">
-    <!-- 顶部极简老街修复铺悬浮栏 -->
+    <!-- 顶部极简宣纸便签浮栏（零黑框，画布占比 >= 92%） -->
     <header class="hud-top">
-      <button id="btn-back-portal" class="walnut-pill" title="返回《每天一个小游戏》展馆">
+      <button id="btn-back-portal" class="paper-pill" title="返回《每天一个小游戏》展馆">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
-        <span class="lbl-desk">返回展馆</span>
+        <span class="lbl-desk">展馆</span>
         <span class="lbl-mob">展馆</span>
       </button>
 
       <div class="chapter-switcher">
-        <button id="btn-prev" class="chap-arrow" title="上一位客人" aria-label="上一关">‹</button>
-        <button id="btn-open-gallery" class="chap-trigger" title="打开来客账本">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        <button id="btn-prev" class="paper-arrow" title="上一位客人" aria-label="上一关">‹</button>
+        <button id="btn-open-gallery" class="paper-trigger" title="打开来客账本">
           <span id="chap-label">1/7 · 十年老水垢紫铜壶</span>
           <span class="chap-caret">▾</span>
         </button>
-        <button id="btn-next-nav" class="chap-arrow" title="下一位客人" aria-label="下一关">›</button>
+        <button id="btn-next-nav" class="paper-arrow" title="下一位客人" aria-label="下一关">›</button>
       </div>
 
-      <div class="hud-tools">
-        <div id="wallet-pill" class="wallet-pill" title="铺子累计营收">营收 ¥0</div>
-        <button id="btn-hint" class="walnut-pill" title="老师傅口诀提示">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V16h8v-1.3A7 7 0 0 0 12 2z"/></svg>
-          <span>提示</span>
+      <div class="hud-right">
+        <div class="appraisal-chip" title="当前器物估价与焕新进度">
+          <div class="app-top">
+            <span id="app-val" class="app-val">¥40</span>
+            <span id="app-meta" class="app-meta">0%</span>
+          </div>
+          <div class="app-bar-wrap"><div id="app-bar-fill" class="app-bar-fill" style="width:0%"></div></div>
+        </div>
+        <button id="btn-hint" class="paper-icon" title="老师傅口诀提示" aria-label="提示">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V16h8v-1.3A7 7 0 0 0 12 2z"/></svg>
         </button>
-        <button id="btn-reset" class="walnut-sq" title="重做本单" aria-label="重做">
+        <button id="btn-reset" class="paper-icon" title="重做本单" aria-label="重做">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
         </button>
-        <button id="btn-mute" class="walnut-sq" title="开关音效" aria-label="开关音效">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>
+        <button id="btn-mute" class="paper-icon" title="开关音效" aria-label="开关音效">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>
         </button>
       </div>
     </header>
 
-    <!-- 顶部次行：街坊来客气泡 + 实时估价与焕新进度 -->
-    <div class="shop-strip">
-      <div class="customer-card">
-        <span id="cust-name" class="cust-name">茶馆王大爷</span>
-        <span id="cust-sub" class="cust-sub">直接按住 3D 老物件来回擦拭 · 拖空白处 360° 旋转检查背面</span>
-      </div>
-      <div class="appraisal-card">
-        <div class="app-row">
-          <span class="app-lbl">当前估价</span>
-          <span id="app-val" class="app-val">¥40</span>
-        </div>
-        <div class="app-bar-wrap">
-          <div id="app-bar-fill" class="app-bar-fill" style="width:0%"></div>
-        </div>
-        <div id="app-meta" class="app-meta">焕新度 0%</div>
-      </div>
+    <!-- 单行米纸手写短签（仅 1 行，随操作反馈柔变） -->
+    <div id="feedback-bar" class="whisper-slip info">
+      <span id="cust-name" class="cust-badge">茶馆王大爷</span>
+      <span id="feedback-text" class="fb-text">直接按住老物件擦拭 · 拖空白处 360° 翻看</span>
     </div>
 
-    <!-- 全屏 3D 暖阳旧物修复铺画布 -->
+    <!-- 全屏 3D 暖阳俯拍修复工作台 -->
     <main id="stage-wrap" class="stage-wrap">
       <canvas id="craft-canvas"></canvas>
     </main>
 
-    <!-- 底部超市日用品篮 + 成交/打假操作栏 -->
-    <section class="workbench-dock">
-      <div id="feedback-bar" class="feedback-bar info">
-        <span class="fb-dot"></span>
-        <span id="feedback-text" class="fb-text">选好下面日用品，手指直接在 3D 老物件上擦拭即可！</span>
-      </div>
-      <div class="dock-row">
-        <div id="tools-rack" class="tools-rack"></div>
-        <div id="deal-actions" class="deal-actions"></div>
-      </div>
+    <!-- 底部极简米白纸签栏（<=56px，无黑底大框，与桌边 3D 工具双向联动！） -->
+    <section class="paper-dock">
+      <div id="tools-rack" class="tools-rack"></div>
+      <div id="deal-actions" class="deal-actions"></div>
     </section>
 
-    <!-- 成交/打假小票弹层（科学真相藏在收据背面！） -->
+    <!-- 成交/打假宣纸小票弹层 -->
     <section id="win-plaque" class="win-plaque hidden">
       <div class="plaque-head">
         <div class="plaque-title-wrap">
@@ -89,7 +75,7 @@
         </div>
         <div style="display:flex;align-items:center;gap:8px;">
           <span id="win-stars" class="win-stars">★★★</span>
-          <button id="btn-win-close" class="gal-close" title="收起欣赏 3D 成品" aria-label="收起">✕</button>
+          <button id="btn-win-close" class="gal-close" title="收起欣赏成品" aria-label="收起">✕</button>
         </div>
       </div>
       <div class="receipt-price-row">
@@ -104,7 +90,7 @@
       </div>
       <div class="plaque-btns">
         <button id="btn-win-replay" class="btn-sub">再擦一遍</button>
-        <button id="btn-win-next" class="btn-main">接待下一位客人 →</button>
+        <button id="btn-win-next" class="btn-main">下一位客人 →</button>
         <button id="btn-win-portal" class="btn-main hidden">全 7 单圆满 · 回展馆 →</button>
       </div>
     </section>
@@ -127,6 +113,7 @@
   <script defer src="vendor/three.global.js"></script>
   <script defer src="vendor/GLTFLoader.global.js"></script>
   <script defer src="vendor/OrbitControls.global.js"></script>
+  <script defer src="stylized_rig.js"></script>
   <script defer src="audio.js"></script>
   <script defer src="shaders.js"></script>
   <script defer src="antiques.js"></script>

@@ -12,7 +12,7 @@ let pass = 0;
 function ok(msg) { pass++; console.log('[PASS]', msg); }
 
 // 1. 静态合规校验（零 ../、零外部 CDN、零恐怖词）
-const staticFiles = ['index.html', 'styles.css', 'engine.js', 'audio.js', 'shaders.js', 'antiques.js', 'shop_scene.js', 'main.js'];
+const staticFiles = ['index.html', 'styles.css', 'stylized_rig.js', 'engine.js', 'audio.js', 'shaders.js', 'antiques.js', 'shop_scene.js', 'main.js'];
 const horrorRe = /恐怖|惊悚|鬼|血腥|死亡|吓人|暗黑|惊魂/;
 for (const fn of staticFiles) {
   const fp = path.join(DIR, fn);
@@ -22,7 +22,7 @@ for (const fn of staticFiles) {
   assert(!/https?:\/\//i.test(txt), 'Found external URL in ' + fn);
   assert(!horrorRe.test(txt), 'Found horror word in ' + fn);
 }
-ok('Static compliance clean (zero ../, zero CDN, zero horror across all 8 files)');
+ok('Static compliance clean (zero ../, zero CDN, zero horror across all 9 files)');
 
 assert.strictEqual(E.LEVELS.length, 7, 'Must have 7 restoration customers');
 

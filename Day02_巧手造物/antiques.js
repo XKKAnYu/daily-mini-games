@@ -1,8 +1,15 @@
 /**
- * 《巷口焕新铺》— 7 件英雄级 3D 老物件工厂 (window.RestoreAntiques)
- * 结合本机混元 3D 优化 PBR 模型（紫铜壶、青铜镜）与高精程序化多组件 3D 雕刻器物
- * （铸铁老锅、雕花纯银镯、复古铝壳双反相机、高仿铁芯宝瓶、三材古董八音盒），
- * 全部挂载动态 512x512 UV 脏污剥离 Shader，支持 360° 自由拖转 + 指尖实时擦出镜面金属光泽！
+ * 《巷口焕新铺》— 全 7 件 3D 雕刻老物件工厂 (window.RestoreAntiques)
+ * 路线 1 全面升级：
+ *  - 全部 7 位客人均支持本地 0 积分混元 3D 雕刻 PBR 模型（零塑料几何体混搭！）：
+ *      1. 紫铜茶壶 (02_copper_kettle_web.glb)
+ *      2. 铸铁老锅 (r02_iron_wok_web.glb)
+ *      3. 祖传青铜镜 (03_brass_mirror_web.glb)
+ *      4. 雕花银手镯 (r02_silver_bangle_web.glb)
+ *      5. 铝壳双反相机 (r02_vintage_camera_web.glb)
+ *      6. 雕花假金宝瓶 (r02_ornate_vase_web.glb) + 复古哑光漆红蹄形磁铁
+ *      7. 三材古董八音盒 (r02_music_box_web.glb) — 自动按 Y 轴高度拆分为【铝座 / 银环 / 铜顶】3 独立擦拭区！
+ *  - 所有器物统一挂载洗脏暖调 + 哑光污垢→丝绒金属反差 Shader
  */
 (function (root) {
   'use strict';
@@ -36,8 +43,8 @@
       const origMat = Array.isArray(o.material) ? o.material[0] : o.material;
       const mat = origMat && origMat.isMeshStandardMaterial ? origMat.clone() : new THREE.MeshStandardMaterial({
         color: (opts && opts.baseColor) || 0xd4a45a,
-        roughness: 0.22,
-        metalness: 0.88
+        roughness: 0.28,
+        metalness: 0.82
       });
       if (opts && opts.boostTint) mat.color.multiply(new THREE.Color(opts.boostTint));
       const u = S.patchMaterialWithGrime(mat, scrubMask, opts);
@@ -51,304 +58,273 @@
     return { uniformsList: uniformsList, hitMeshes: hitMeshes };
   }
 
-  // ---- Procedural High-Detail Antiques (Clean Non-Overlapping UVs, Gleaming PBR Metals!) ----
+  /**
+   * Split a single normalized sculpted music-box GLB into 3 independent Y-tier sub-meshes:
+   *   - aluminum base (yNorm < 0.34)
+   *   - silver filigree middle band (0.34 <= yNorm < 0.65)
+   *   - copper ornate dome top (yNorm >= 0.65)
+   * Preserves 100% original sculpted normals, UVs, and textures while giving each tier its own independent scrubZone!
+   */
+  function splitMusicBoxGlbByTiers(sourceGroup, masks) {
+    const outGroup = new THREE.Group();
+    const box = new THREE.Box3().setFromObject(sourceGroup);
+    const minY = box.min.y;
+    const spanY = Math.max(0.001, box.max.y - box.min.y);
 
-  function buildCastIronWok(scrubMask) {
-    const g = new THREE.Group();
-    const profile = [
-      new THREE.Vector2(0.001, 0.004),
-      new THREE.Vector2(0.075, 0.004),
-      new THREE.Vector2(0.145, 0.025),
-      new THREE.Vector2(0.195, 0.068),
-      new THREE.Vector2(0.215, 0.115),
-      new THREE.Vector2(0.224, 0.122),
-      new THREE.Vector2(0.210, 0.125),
-      new THREE.Vector2(0.190, 0.074),
-      new THREE.Vector2(0.140, 0.032),
-      new THREE.Vector2(0.070, 0.012),
-      new THREE.Vector2(0.001, 0.012)
-    ];
-    const wokGeo = new THREE.LatheGeometry(profile, 48);
-    const ironMat = new THREE.MeshStandardMaterial({ color: 0x3b3f46, roughness: 0.28, metalness: 0.85 });
-    const wokMesh = new THREE.Mesh(wokGeo, ironMat);
-    g.add(wokMesh);
+    sourceGroup.updateMatrixWorld(true);
+    const tiers = {
+      aluminum: { pos: [], nor: [], uv: [], mat: null },
+      silver:   { pos: [], nor: [], uv: [], mat: null },
+      copper:   { pos: [], nor: [], uv: [], mat: null }
+    };
 
-    // Riveted oak handle + helper ear ring (non-scrubbed accent parts)
-    const oakTex = window.RestoreShaders.getOakTextures();
-    const handleMat = new THREE.MeshStandardMaterial({ map: oakTex.map, color: 0x8e5d34, roughness: 0.72 });
-    const neck = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.018, 0.06), new THREE.MeshStandardMaterial({ color: 0x454952, metalness: 0.85, roughness: 0.3 }));
-    neck.position.set(0.23, 0.128, 0); neck.rotation.z = 0.25; g.add(neck);
-    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.021, 0.22, 16), handleMat);
-    handle.rotation.z = Math.PI / 2 - 0.26;
-    handle.position.set(0.34, 0.158, 0); handle.castShadow = true; g.add(handle);
-    const ear = new THREE.Mesh(new THREE.TorusGeometry(0.032, 0.007, 10, 20, Math.PI), new THREE.MeshStandardMaterial({ color: 0x484d56, metalness: 0.86, roughness: 0.28 }));
-    ear.rotation.z = Math.PI / 2; ear.position.set(-0.22, 0.12, 0); g.add(ear);
+    const v0 = new THREE.Vector3(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3();
+    const n0 = new THREE.Vector3(), n1 = new THREE.Vector3(), n2 = new THREE.Vector3();
+    const normalMat = new THREE.Matrix3();
 
-    const res = applyMaskToObject(wokMesh, scrubMask, {
-      key: 'wok', cleanRough: 0.26, cleanMetal: 0.84, colA: 0x16110d, colB: 0x2c2016, rough: 0.82
-    });
-    g.rotation.x = 0.28; // tilted slightly toward player so inside bowl is super fun to scrub!
-    g.position.y = 0.05;
-    return { group: g, uniformsList: res.uniformsList, hitMeshes: res.hitMeshes };
-  }
+    sourceGroup.traverse(function (o) {
+      if (!o.isMesh || !o.geometry) return;
+      const geo = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry;
+      const posAttr = geo.attributes.position;
+      const norAttr = geo.attributes.normal;
+      const uvAttr = geo.attributes.uv;
+      if (!posAttr) return;
+      const origMat = Array.isArray(o.material) ? o.material[0] : o.material;
+      ['aluminum', 'silver', 'copper'].forEach(function (k) { if (!tiers[k].mat) tiers[k].mat = origMat; });
 
-  function buildSilverBangle(scrubMask) {
-    const g = new THREE.Group();
-    const silverBody = new THREE.Group();
-    const silverMat = new THREE.MeshStandardMaterial({ color: 0xf2f6fa, roughness: 0.12, metalness: 0.96 });
+      normalMat.getNormalMatrix(o.matrixWorld);
+      for (let i = 0; i < posAttr.count; i += 3) {
+        v0.fromBufferAttribute(posAttr, i).applyMatrix4(o.matrixWorld);
+        v1.fromBufferAttribute(posAttr, i + 1).applyMatrix4(o.matrixWorld);
+        v2.fromBufferAttribute(posAttr, i + 2).applyMatrix4(o.matrixWorld);
+        const cy = ((v0.y + v1.y + v2.y) / 3 - minY) / spanY;
+        const bucket = cy < 0.34 ? tiers.aluminum : (cy < 0.65 ? tiers.silver : tiers.copper);
+        bucket.pos.push(v0.x, v0.y, v0.z, v1.x, v1.y, v1.z, v2.x, v2.y, v2.z);
 
-    // Main sculpted heirloom bangle hoop
-    const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.024, 24, 64), silverMat);
-    silverBody.add(hoop);
-    // Double twisted filigree ropes along outer rim
-    const braid1 = new THREE.Mesh(new THREE.TorusGeometry(0.165, 0.006, 12, 64), silverMat);
-    braid1.position.z = 0.009; silverBody.add(braid1);
-    const braid2 = new THREE.Mesh(new THREE.TorusGeometry(0.165, 0.006, 12, 64), silverMat);
-    braid2.position.z = -0.009; silverBody.add(braid2);
-    // Carved lotus relief beads around outer circumference
-    for (let i = 0; i < 18; i++) {
-      const a = (i / 18) * Math.PI * 2;
-      const bead = new THREE.Mesh(new THREE.SphereGeometry(0.011, 10, 10), silverMat);
-      bead.scale.set(1.2, 0.8, 1.3);
-      bead.position.set(Math.cos(a) * 0.168, Math.sin(a) * 0.168, 0);
-      silverBody.add(bead);
-    }
-    // Ornate lotus clasp medallion at top
-    const clasp = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.036, 0.030, 16), silverMat);
-    clasp.rotation.x = Math.PI / 2; clasp.position.set(0, 0.162, 0); silverBody.add(clasp);
-
-    // Tilt on a display stand angle so player sees the carved silver filigree gleaming!
-    silverBody.rotation.x = -0.62;
-    silverBody.position.y = 0.14;
-    g.add(silverBody);
-
-    const res = applyMaskToObject(silverBody, scrubMask, {
-      key: 'silver', cleanRough: 0.10, cleanMetal: 0.96, colA: 0x222026, colB: 0x38343d, rough: 0.88
-    });
-    return { group: g, innerBody: silverBody, uniformsList: res.uniformsList, hitMeshes: res.hitMeshes };
-  }
-
-  function buildAluminumCamera(scrubMask) {
-    const g = new THREE.Group();
-    const alumGroup = new THREE.Group();
-    const alumMat = new THREE.MeshStandardMaterial({ color: 0xe6ecf2, roughness: 0.22, metalness: 0.90 });
-
-    // Main vintage twin-lens brushed-aluminum chassis
-    const body = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.29, 0.17), alumMat);
-    body.position.y = 0.15; alumGroup.add(body);
-    // Top viewfinder hood
-    const hood = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.075, 0.15), alumMat);
-    hood.position.set(0, 0.325, 0); alumGroup.add(hood);
-    // Side film advance & focus knobs
-    const knob1 = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.032, 20), alumMat);
-    knob1.rotation.z = Math.PI / 2; knob1.position.set(0.135, 0.19, 0.01); alumGroup.add(knob1);
-    const knob2 = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.028, 20), alumMat);
-    knob2.rotation.z = Math.PI / 2; knob2.position.set(-0.132, 0.22, 0.01); alumGroup.add(knob2);
-    // Twin aluminum lens bezels
-    [0.21, 0.10].forEach(function (ly) {
-      const bz = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.048, 0.042, 28), alumMat);
-      bz.rotation.x = Math.PI / 2; bz.position.set(0, ly, 0.10); alumGroup.add(bz);
-    });
-    g.add(alumGroup);
-
-    // Non-scrubbed accent details: classic black leatherette grip strips + coated blue-violet camera glass lenses!
-    const leatherMat = new THREE.MeshStandardMaterial({ color: 0x221f1e, roughness: 0.85, metalness: 0.05 });
-    const gripL = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.22, 0.174), leatherMat);
-    gripL.position.set(-0.095, 0.145, 0); g.add(gripL);
-    const gripR = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.22, 0.174), leatherMat);
-    gripR.position.set(0.095, 0.145, 0); g.add(gripR);
-
-    const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x243b68, roughness: 0.04, metalness: 0.2, clearcoat: 1.0 });
-    [0.21, 0.10].forEach(function (ly) {
-      const lens = new THREE.Mesh(new THREE.SphereGeometry(0.036, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.45), glassMat);
-      lens.rotation.x = Math.PI / 2; lens.position.set(0, ly, 0.106); g.add(lens);
+        if (norAttr) {
+          n0.fromBufferAttribute(norAttr, i).applyMatrix3(normalMat).normalize();
+          n1.fromBufferAttribute(norAttr, i + 1).applyMatrix3(normalMat).normalize();
+          n2.fromBufferAttribute(norAttr, i + 2).applyMatrix3(normalMat).normalize();
+          bucket.nor.push(n0.x, n0.y, n0.z, n1.x, n1.y, n1.z, n2.x, n2.y, n2.z);
+        }
+        if (uvAttr) {
+          bucket.uv.push(
+            uvAttr.getX(i), uvAttr.getY(i),
+            uvAttr.getX(i + 1), uvAttr.getY(i + 1),
+            uvAttr.getX(i + 2), uvAttr.getY(i + 2)
+          );
+        }
+      }
     });
 
-    const res = applyMaskToObject(alumGroup, scrubMask, {
-      key: 'camera', cleanRough: 0.20, cleanMetal: 0.90, colA: 0x3b3328, colB: 0x221d17, rough: 0.88
-    });
-    return { group: g, uniformsList: res.uniformsList, hitMeshes: res.hitMeshes };
-  }
+    const zoneCfg = {
+      aluminum: { key: 'mb_glb_alum', zone: 'aluminum', cleanRough: 0.28, cleanMetal: 0.80, colA: 0x352b22, colB: 0x4e3e30, rough: 0.88 },
+      silver:   { key: 'mb_glb_silv', zone: 'silver',   cleanRough: 0.22, cleanMetal: 0.86, colA: 0x33303a, colB: 0x4b4654, rough: 0.88 },
+      copper:   { key: 'mb_glb_copp', zone: 'copper',   cleanRough: 0.24, cleanMetal: 0.84, colA: 0x4b8772, colB: 0x325e4f, rough: 0.90 }
+    };
 
-  function buildScamVase(scrubMask) {
-    const g = new THREE.Group();
-    const vaseG = new THREE.Group();
-    // Under the mud & green patina sits cheap reddish-copper plating over an iron core (NOT real 24K gold!)
-    const fakeMat = new THREE.MeshStandardMaterial({ color: 0xd68446, roughness: 0.22, metalness: 0.88 });
-    const profile = [
-      new THREE.Vector2(0.001, 0.002),
-      new THREE.Vector2(0.088, 0.002),
-      new THREE.Vector2(0.072, 0.045),
-      new THREE.Vector2(0.132, 0.155),
-      new THREE.Vector2(0.126, 0.235),
-      new THREE.Vector2(0.058, 0.295),
-      new THREE.Vector2(0.056, 0.365),
-      new THREE.Vector2(0.082, 0.392),
-      new THREE.Vector2(0.070, 0.398),
-      new THREE.Vector2(0.045, 0.365)
-    ];
-    const body = new THREE.Mesh(new THREE.LatheGeometry(profile, 44), fakeMat);
-    vaseG.add(body);
-    // Dual ornamental dragon-ring side handles
-    [-1, 1].forEach(function (side) {
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.032, 0.008, 10, 22), fakeMat);
-      ring.position.set(side * 0.128, 0.245, 0); vaseG.add(ring);
-      const lug = new THREE.Mesh(new THREE.SphereGeometry(0.018, 12, 10), fakeMat);
-      lug.position.set(side * 0.118, 0.268, 0); vaseG.add(lug);
-    });
-    g.add(vaseG);
-
-    // 3D Red-and-Silver Horseshoe Magnet that flies in & SNAPS onto the vase when player tests it!
-    const magG = new THREE.Group();
-    const redMat = new THREE.MeshStandardMaterial({ color: 0xd62828, roughness: 0.35, metalness: 0.2 });
-    const tipMat = new THREE.MeshStandardMaterial({ color: 0xdbe2ea, roughness: 0.25, metalness: 0.88 });
-    const arch = new THREE.Mesh(new THREE.TorusGeometry(0.042, 0.012, 12, 24, Math.PI), redMat);
-    arch.rotation.z = -Math.PI / 2; magG.add(arch);
-    [-0.042, 0.042].forEach(function (my) {
-      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.042, 12), redMat);
-      arm.rotation.z = Math.PI / 2; arm.position.set(-0.021, my, 0); magG.add(arm);
-      const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.0122, 0.0122, 0.022, 12), tipMat);
-      tip.rotation.z = Math.PI / 2; tip.position.set(-0.052, my, 0); magG.add(tip);
-    });
-    magG.position.set(0.38, 0.20, 0.02);
-    magG.visible = false;
-    g.add(magG);
-
-    const res = applyMaskToObject(vaseG, scrubMask, {
-      key: 'scam', cleanRough: 0.22, cleanMetal: 0.86, colA: 0x5c4932, colB: 0x3b7a62, rough: 0.94
-    });
-    return { group: g, magnet: magG, uniformsList: res.uniformsList, hitMeshes: res.hitMeshes };
-  }
-
-  function buildCompositeMusicBox(masks) {
-    // 3 separate scrubbable material zones: copper dome + silver filigree ring + aluminum base!
-    const g = new THREE.Group();
     const uniformsList = [];
     const hitMeshes = [];
+    const zoneUniforms = { aluminum: [], silver: [], copper: [] };
 
-    // Zone 1: Aluminum Stepped Base (clean with gentle soap; degreaser ruins!)
-    const alumG = new THREE.Group();
-    const alumMat = new THREE.MeshStandardMaterial({ color: 0xe4ebf2, roughness: 0.20, metalness: 0.90 });
-    const base1 = new THREE.Mesh(new THREE.CylinderGeometry(0.165, 0.180, 0.065, 36), alumMat);
-    base1.position.y = 0.0325; alumG.add(base1);
-    const base2 = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.162, 0.045, 36), alumMat);
-    base2.position.y = 0.085; alumG.add(base2);
-    g.add(alumG);
-    const rA = applyMaskToObject(alumG, masks.aluminum, {
-      key: 'mb_alum', zone: 'aluminum', cleanRough: 0.20, cleanMetal: 0.90, colA: 0x2c2219, colB: 0x453528, rough: 0.88
+    ['aluminum', 'silver', 'copper'].forEach(function (k) {
+      const b = tiers[k];
+      if (b.pos.length === 0) return;
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3));
+      if (b.nor.length === b.pos.length) g.setAttribute('normal', new THREE.Float32BufferAttribute(b.nor, 3));
+      else g.computeVertexNormals();
+      if (b.uv.length === (b.pos.length / 3) * 2) g.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2));
+      const m = new THREE.Mesh(g, b.mat ? b.mat.clone() : new THREE.MeshStandardMaterial({ color: 0xd8c4a0 }));
+      outGroup.add(m);
+      const res = applyMaskToObject(m, masks[k], zoneCfg[k]);
+      zoneUniforms[k] = res.uniformsList;
+      uniformsList.push.apply(uniformsList, res.uniformsList);
+      hitMeshes.push.apply(hitMeshes, res.hitMeshes);
     });
 
-    // Zone 2: Carved Silver Filigree Ring (restore via foil_bath!)
-    const silvG = new THREE.Group();
-    const silvMat = new THREE.MeshStandardMaterial({ color: 0xf4f8fc, roughness: 0.10, metalness: 0.96 });
-    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.138, 0.142, 0.078, 36), silvMat);
-    band.position.y = 0.145; silvG.add(band);
-    for (let i = 0; i < 16; i++) {
-      const a = (i / 16) * Math.PI * 2;
-      const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.015, 0), silvMat);
-      gem.position.set(Math.cos(a) * 0.144, 0.145, Math.sin(a) * 0.144);
-      silvG.add(gem);
-    }
-    g.add(silvG);
-    const rS = applyMaskToObject(silvG, masks.silver, {
-      key: 'mb_silv', zone: 'silver', cleanRough: 0.10, cleanMetal: 0.96, colA: 0x201e24, colB: 0x36323c, rough: 0.88
-    });
+    return { group: outGroup, windKey: null, zoneUniforms: zoneUniforms, uniformsList: uniformsList, hitMeshes: hitMeshes };
+  }
 
-    // Zone 3: Ornate Bronze/Copper Domed Lid (clean with vinegar_salt!)
-    const coppG = new THREE.Group();
-    const coppMat = new THREE.MeshStandardMaterial({ color: 0xe29848, roughness: 0.16, metalness: 0.92 });
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.138, 36, 20, 0, Math.PI * 2, 0, Math.PI * 0.52), coppMat);
-    dome.position.y = 0.184; coppG.add(dome);
-    const finial = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.055, 16), coppMat);
-    finial.position.y = 0.345; coppG.add(finial);
-    g.add(coppG);
-    const rC = applyMaskToObject(coppG, masks.copper, {
-      key: 'mb_copp', zone: 'copper', cleanRough: 0.15, cleanMetal: 0.92, colA: 0x3f846b, colB: 0x265445, rough: 0.95
-    });
-
-    // Brass winding key on the right side (spins cheerfully once restored!)
+  function buildWindingKey() {
     const keyG = new THREE.Group();
-    const kMat = new THREE.MeshStandardMaterial({ color: 0xdfb254, metalness: 0.88, roughness: 0.24 });
-    const kStem = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.06, 10), kMat);
-    kStem.rotation.z = Math.PI / 2; kStem.position.x = 0.03; keyG.add(kStem);
-    const kBow = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.006, 8, 18), kMat);
-    kBow.position.set(0.065, 0, 0); keyG.add(kBow);
-    keyG.position.set(0.145, 0.055, 0);
-    g.add(keyG);
+    const kMat = new THREE.MeshStandardMaterial({ color: 0xd9ad58, metalness: 0.78, roughness: 0.30 });
+    const kStem = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.056, 12), kMat);
+    kStem.rotation.z = Math.PI / 2; kStem.position.x = 0.028; keyG.add(kStem);
+    const kBow = new THREE.Mesh(new THREE.TorusGeometry(0.023, 0.006, 8, 18), kMat);
+    kBow.position.set(0.060, 0, 0); keyG.add(kBow);
+    return keyG;
+  }
 
-    uniformsList.push.apply(uniformsList, rA.uniformsList.concat(rS.uniformsList, rC.uniformsList));
-    hitMeshes.push.apply(hitMeshes, rA.hitMeshes.concat(rS.hitMeshes, rC.hitMeshes));
+  function buildVintageMagnet() {
+    // Matte painted vintage terracotta-red horseshoe magnet (zero harsh plastic sheen!)
+    const magG = new THREE.Group();
+    const redMat = new THREE.MeshStandardMaterial({ color: 0xc2483a, roughness: 0.78, metalness: 0.04 });
+    const tipMat = new THREE.MeshStandardMaterial({ color: 0xcfd6de, roughness: 0.34, metalness: 0.76 });
+    const arch = new THREE.Mesh(new THREE.TorusGeometry(0.040, 0.0115, 12, 24, Math.PI), redMat);
+    arch.rotation.z = -Math.PI / 2; magG.add(arch);
+    [-0.040, 0.040].forEach(function (my) {
+      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.0115, 0.0115, 0.040, 12), redMat);
+      arm.rotation.z = Math.PI / 2; arm.position.set(-0.020, my, 0); magG.add(arm);
+      const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.0118, 0.0118, 0.020, 12), tipMat);
+      tip.rotation.z = Math.PI / 2; tip.position.set(-0.050, my, 0); magG.add(tip);
+    });
+    magG.traverse(function (o) { if (o.isMesh) o.castShadow = true; });
+    magG.position.set(0.36, 0.19, 0.02);
+    magG.visible = false;
+    return magG;
+  }
+
+  // ---- Fallback Builders (Only shown briefly before GLB finishes loading) ----
+  function buildFallbackWok(mask) {
+    const g = new THREE.Group();
+    const profile = [
+      new THREE.Vector2(0.001, 0.004), new THREE.Vector2(0.075, 0.004),
+      new THREE.Vector2(0.145, 0.025), new THREE.Vector2(0.195, 0.068),
+      new THREE.Vector2(0.215, 0.115), new THREE.Vector2(0.224, 0.122),
+      new THREE.Vector2(0.210, 0.125), new THREE.Vector2(0.190, 0.074),
+      new THREE.Vector2(0.140, 0.032), new THREE.Vector2(0.070, 0.012), new THREE.Vector2(0.001, 0.012)
+    ];
+    const wokMesh = new THREE.Mesh(new THREE.LatheGeometry(profile, 44), new THREE.MeshStandardMaterial({ color: 0x454952, roughness: 0.34, metalness: 0.78 }));
+    g.add(wokMesh);
+    const res = applyMaskToObject(wokMesh, mask, { key: 'wok_fb', cleanRough: 0.30, cleanMetal: 0.78, colA: 0x261d17, colB: 0x3b2c20, rough: 0.86 });
+    g.rotation.x = 0.24; g.position.y = 0.04;
+    return { group: g, uniformsList: res.uniformsList, hitMeshes: res.hitMeshes };
+  }
+
+  function buildFallbackBangle(mask) {
+    const g = new THREE.Group();
+    const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.135, 0.026, 20, 56), new THREE.MeshStandardMaterial({ color: 0xedf1f6, roughness: 0.24, metalness: 0.86 }));
+    hoop.rotation.x = -0.62; hoop.position.y = 0.14; g.add(hoop);
+    const res = applyMaskToObject(hoop, mask, { key: 'silver_fb', cleanRough: 0.22, cleanMetal: 0.86, colA: 0x33303a, colB: 0x4b4654, rough: 0.88 });
+    return { group: g, uniformsList: res.uniformsList, hitMeshes: res.hitMeshes };
+  }
+
+  function buildFallbackCamera(mask) {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.27, 0.16), new THREE.MeshStandardMaterial({ color: 0xe2e7ee, roughness: 0.28, metalness: 0.80 }));
+    body.position.y = 0.14; g.add(body);
+    const res = applyMaskToObject(body, mask, { key: 'cam_fb', cleanRough: 0.26, cleanMetal: 0.82, colA: 0x3f362c, colB: 0x2a231c, rough: 0.88 });
+    return { group: g, uniformsList: res.uniformsList, hitMeshes: res.hitMeshes };
+  }
+
+  function buildFallbackVase(mask) {
+    const g = new THREE.Group();
+    const vase = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 0.34, 32), new THREE.MeshStandardMaterial({ color: 0xd6894b, roughness: 0.28, metalness: 0.82 }));
+    vase.position.y = 0.17; g.add(vase);
+    const mag = buildVintageMagnet(); g.add(mag);
+    const res = applyMaskToObject(vase, mask, { key: 'scam_fb', cleanRough: 0.26, cleanMetal: 0.82, colA: 0x6e583e, colB: 0x4b8772, rough: 0.92 });
+    return { group: g, magnet: mag, uniformsList: res.uniformsList, hitMeshes: res.hitMeshes };
+  }
+
+  function buildFallbackMusicBox(masks) {
+    const g = new THREE.Group();
+    const bA = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.17, 0.09, 32), new THREE.MeshStandardMaterial({ color: 0xe2e7ee })); bA.position.y = 0.045; g.add(bA);
+    const bS = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.14, 0.08, 32), new THREE.MeshStandardMaterial({ color: 0xf0f4f8 })); bS.position.y = 0.13; g.add(bS);
+    const bC = new THREE.Mesh(new THREE.SphereGeometry(0.135, 32, 18, 0, Math.PI * 2, 0, Math.PI * 0.52), new THREE.MeshStandardMaterial({ color: 0xdc954c })); bC.position.y = 0.17; g.add(bC);
+    const rA = applyMaskToObject(bA, masks.aluminum, { key: 'mb_fb_a', zone: 'aluminum', cleanRough: 0.28, cleanMetal: 0.80, colA: 0x352b22, colB: 0x4e3e30, rough: 0.88 });
+    const rS = applyMaskToObject(bS, masks.silver,   { key: 'mb_fb_s', zone: 'silver',   cleanRough: 0.22, cleanMetal: 0.86, colA: 0x33303a, colB: 0x4b4654, rough: 0.88 });
+    const rC = applyMaskToObject(bC, masks.copper,   { key: 'mb_fb_c', zone: 'copper',   cleanRough: 0.24, cleanMetal: 0.84, colA: 0x4b8772, colB: 0x325e4f, rough: 0.90 });
+    const keyG = buildWindingKey(); keyG.position.set(0.14, 0.055, 0); g.add(keyG);
     return {
-      group: g,
-      windKey: keyG,
+      group: g, windKey: keyG,
       zoneUniforms: { aluminum: rA.uniformsList, silver: rS.uniformsList, copper: rC.uniformsList },
-      uniformsList: uniformsList,
-      hitMeshes: hitMeshes
+      uniformsList: rA.uniformsList.concat(rS.uniformsList, rC.uniformsList),
+      hitMeshes: rA.hitMeshes.concat(rS.hitMeshes, rC.hitMeshes)
     };
   }
 
-  // ---- Main Antique Builder (Async GLB for Kettle & Bronze Mirror, Instant for Sculpted Antiques) ----
+  // ---- Main 7-Antique Builder (All 7 GLB-First!) ----
   function createAntique(levelKey, glbCache) {
     const S = window.RestoreShaders;
 
     if (levelKey === 'kettle') {
       const mask = S.createScrubMask('limescale');
       const rootG = new THREE.Group();
-      let res = { uniformsList: [], hitMeshes: [] };
+      let res;
       if (glbCache.copper_kettle) {
         const clone = glbCache.copper_kettle.clone(true);
         rootG.add(clone);
-        res = applyMaskToObject(clone, mask, {
-          key: 'kettle', cleanRough: 0.16, cleanMetal: 0.92, colA: 0xe8e2d2, colB: 0xc2b89e, rough: 0.96
-        });
+        res = applyMaskToObject(clone, mask, { key: 'kettle', cleanRough: 0.25, cleanMetal: 0.82, colA: 0xe6dfd0, colB: 0xc6bba3, rough: 0.92 });
       } else {
-        // Fallback sculpted copper kettle until GLB loads
-        const kBody = new THREE.Mesh(new THREE.SphereGeometry(0.16, 32, 24), new THREE.MeshStandardMaterial({ color: 0xd97442, roughness: 0.16, metalness: 0.92 }));
-        kBody.scale.set(1.1, 0.85, 1.1); kBody.position.y = 0.14; rootG.add(kBody);
-        res = applyMaskToObject(kBody, mask, { key: 'kettle_fb', cleanRough: 0.16, cleanMetal: 0.92 });
+        const kBody = new THREE.Mesh(new THREE.SphereGeometry(0.15, 28, 22), new THREE.MeshStandardMaterial({ color: 0xd47a4a }));
+        kBody.scale.set(1.1, 0.85, 1.1); kBody.position.y = 0.13; rootG.add(kBody);
+        res = applyMaskToObject(kBody, mask, { key: 'kettle_fb', cleanRough: 0.26, cleanMetal: 0.82 });
       }
       return { group: rootG, masks: { main: mask }, uniformsList: res.uniformsList, hitMeshes: res.hitMeshes };
     }
 
     if (levelKey === 'wok') {
       const mask = S.createScrubMask('grease');
-      const built = buildCastIronWok(mask);
+      if (glbCache.iron_wok) {
+        const rootG = new THREE.Group();
+        const clone = glbCache.iron_wok.clone(true);
+        clone.rotation.set(0.10, 0.92, 0);
+        clone.position.y = 0.045;
+        rootG.add(clone);
+        const res = applyMaskToObject(clone, mask, { key: 'wok', cleanRough: 0.30, cleanMetal: 0.78, colA: 0x261d17, colB: 0x3b2c20, rough: 0.88 });
+        return { group: rootG, masks: { main: mask }, uniformsList: res.uniformsList, hitMeshes: res.hitMeshes };
+      }
+      const built = buildFallbackWok(mask);
       return { group: built.group, masks: { main: mask }, uniformsList: built.uniformsList, hitMeshes: built.hitMeshes };
     }
 
     if (levelKey === 'mirror') {
       const mask = S.createScrubMask('verdigris');
       const rootG = new THREE.Group();
-      let res = { uniformsList: [], hitMeshes: [] };
+      let res;
       if (glbCache.brass_mirror) {
         const clone = glbCache.brass_mirror.clone(true);
         rootG.add(clone);
-        res = applyMaskToObject(clone, mask, {
-          key: 'mirror', cleanRough: 0.14, cleanMetal: 0.94, colA: 0x3e866c, colB: 0x245243, rough: 0.95
-        });
+        res = applyMaskToObject(clone, mask, { key: 'mirror', cleanRough: 0.24, cleanMetal: 0.84, colA: 0x4b8772, colB: 0x325e4f, rough: 0.90 });
       } else {
-        const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.025, 36), new THREE.MeshStandardMaterial({ color: 0xe2b354, roughness: 0.14, metalness: 0.94 }));
-        disc.rotation.x = Math.PI / 2; disc.position.y = 0.19; rootG.add(disc);
-        res = applyMaskToObject(disc, mask, { key: 'mirror_fb', cleanRough: 0.14, cleanMetal: 0.94 });
+        const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.024, 32), new THREE.MeshStandardMaterial({ color: 0xdeb25a }));
+        disc.rotation.x = Math.PI / 2; disc.position.y = 0.18; rootG.add(disc);
+        res = applyMaskToObject(disc, mask, { key: 'mirror_fb', cleanRough: 0.24, cleanMetal: 0.84 });
       }
       return { group: rootG, masks: { main: mask }, uniformsList: res.uniformsList, hitMeshes: res.hitMeshes };
     }
 
     if (levelKey === 'bangle') {
       const mask = S.createScrubMask('tarnish');
-      const built = buildSilverBangle(mask);
-      return { group: built.group, innerBody: built.innerBody, masks: { main: mask }, uniformsList: built.uniformsList, hitMeshes: built.hitMeshes };
+      if (glbCache.silver_bangle) {
+        const rootG = new THREE.Group();
+        const clone = glbCache.silver_bangle.clone(true);
+        clone.rotation.set(-0.22, 0.72, 0);
+        rootG.add(clone);
+        const res = applyMaskToObject(clone, mask, { key: 'silver', cleanRough: 0.22, cleanMetal: 0.86, colA: 0x33303a, colB: 0x4b4654, rough: 0.88 });
+        return { group: rootG, masks: { main: mask }, uniformsList: res.uniformsList, hitMeshes: res.hitMeshes };
+      }
+      const built = buildFallbackBangle(mask);
+      return { group: built.group, masks: { main: mask }, uniformsList: built.uniformsList, hitMeshes: built.hitMeshes };
     }
 
     if (levelKey === 'camera') {
       const mask = S.createScrubMask('grease');
-      const built = buildAluminumCamera(mask);
+      if (glbCache.vintage_camera) {
+        const rootG = new THREE.Group();
+        const clone = glbCache.vintage_camera.clone(true);
+        clone.rotation.y = -0.36;
+        rootG.add(clone);
+        const res = applyMaskToObject(clone, mask, { key: 'camera', cleanRough: 0.26, cleanMetal: 0.82, colA: 0x3f362c, colB: 0x2a231c, rough: 0.88 });
+        return { group: rootG, masks: { main: mask }, uniformsList: res.uniformsList, hitMeshes: res.hitMeshes };
+      }
+      const built = buildFallbackCamera(mask);
       return { group: built.group, masks: { main: mask }, uniformsList: built.uniformsList, hitMeshes: built.hitMeshes };
     }
 
     if (levelKey === 'buddha') {
       const mask = S.createScrubMask('scam_mud');
-      const built = buildScamVase(mask);
+      if (glbCache.ornate_vase) {
+        const rootG = new THREE.Group();
+        const clone = glbCache.ornate_vase.clone(true);
+        rootG.add(clone);
+        const mag = buildVintageMagnet();
+        rootG.add(mag);
+        const res = applyMaskToObject(clone, mask, { key: 'scam', cleanRough: 0.26, cleanMetal: 0.82, colA: 0x6e583e, colB: 0x4b8772, rough: 0.92 });
+        return { group: rootG, magnet: mag, masks: { main: mask }, uniformsList: res.uniformsList, hitMeshes: res.hitMeshes };
+      }
+      const built = buildFallbackVase(mask);
       return { group: built.group, magnet: built.magnet, masks: { main: mask }, uniformsList: built.uniformsList, hitMeshes: built.hitMeshes };
     }
 
@@ -358,14 +334,27 @@
         silver:   S.createScrubMask('tarnish'),
         aluminum: S.createScrubMask('grease')
       };
-      const built = buildCompositeMusicBox(masks);
+      if (glbCache.music_box) {
+        const clone = glbCache.music_box.clone(true);
+        clone.rotation.y = 0.65; // Show sculpted brass winding key nicely on the front-right!
+        const built = splitMusicBoxGlbByTiers(clone, masks);
+        return {
+          group: built.group,
+          windKey: built.windKey,
+          zoneUniforms: built.zoneUniforms,
+          masks: masks,
+          uniformsList: built.uniformsList,
+          hitMeshes: built.hitMeshes
+        };
+      }
+      const fb = buildFallbackMusicBox(masks);
       return {
-        group: built.group,
-        windKey: built.windKey,
-        zoneUniforms: built.zoneUniforms,
+        group: fb.group,
+        windKey: fb.windKey,
+        zoneUniforms: fb.zoneUniforms,
         masks: masks,
-        uniformsList: built.uniformsList,
-        hitMeshes: built.hitMeshes
+        uniformsList: fb.uniformsList,
+        hitMeshes: fb.hitMeshes
       };
     }
 

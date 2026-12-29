@@ -1,11 +1,10 @@
 /**
- * 《巷口焕新铺》— 3D 实时 UV 擦拭脏污剥离 PBR 着色器 + 暖阳老木质感贴图库
- * 核心魔法：
- *  - 为每件 3D 老物件绑定一张动态 512x512 Canvas 遮罩贴图（R = 已擦净度 0..1，G = 刮花/碱蚀损伤 0..1）
- *  - 通过 MeshStandardMaterial.onBeforeCompile 实时注入：
- *      R=0：高粗糙(0.95)、零金属度(0.03)的斑驳厚重污垢（灰白水垢/黑焦油垢/孔雀铜绿/黑硫化银/做旧泥）
- *      R=1：低粗糙(0.14)、高金属度(0.92)的炫目镜面 PBR 原生光泽（随手指划过沿锯齿噪点边缘实时蜕皮！）
- *      G>0：刺眼钢丝划痕或强碱啃蚀黑麻坑！
+ * 《巷口焕新铺》— 路线 1 风格化暖光实时 UV 擦拭着色器 + 柔和手绘质感贴图库
+ * 升级要点：
+ *  - 擦拭遮罩降为 256x256 + 33ms 上传节流（手机端稳 60fps）
+ *  - 统一 Albedo 洗脏暖调覆写（提亮混元暗角 + 柔化油腻对比 + 暖杏色域统一）
+ *  - uClean 控制“哑光厚垢(roughness 0.86, metalness 0.16) → 丝绒暖金/古银(roughness 0.26, metalness 0.82)” + 4% 微细颗粒
+ *  - 低饱和松墨绿亚麻修缮垫 + 柔和暖蜂蜜橡木桌面 + 暖紫棕接触阴影（彻底告别死黑影与塑料高光）
  */
 (function (root) {
   'use strict';
@@ -19,20 +18,19 @@
   }
 
   const GRIME_PRESETS = {
-    limescale: { colA: 0xe6e0cf, colB: 0xc2b89e, wetCol: 0xfff8e6, rough: 0.96, metal: 0.02 },
-    grease:    { colA: 0x1d1611, colB: 0x352518, wetCol: 0x5c4228, rough: 0.72, metal: 0.04 },
-    verdigris: { colA: 0x3f846b, colB: 0x265445, wetCol: 0x62b898, rough: 0.95, metal: 0.03 },
-    tarnish:   { colA: 0x232127, colB: 0x3a363f, wetCol: 0x828894, rough: 0.86, metal: 0.14 },
-    scam_mud:  { colA: 0x695238, colB: 0x453524, wetCol: 0x3f8268, rough: 0.96, metal: 0.02 }
+    limescale: { colA: 0xe6dfd0, colB: 0xc8bda5, wetCol: 0xfff8e6, rough: 0.92, metal: 0.08 },
+    grease:    { colA: 0x2b221b, colB: 0x443326, wetCol: 0x5c4228, rough: 0.84, metal: 0.06 },
+    verdigris: { colA: 0x4b8772, colB: 0x336052, wetCol: 0x62b898, rough: 0.90, metal: 0.08 },
+    tarnish:   { colA: 0x35313b, colB: 0x4c4654, wetCol: 0x828894, rough: 0.86, metal: 0.16 },
+    scam_mud:  { colA: 0x765e44, colB: 0x564331, wetCol: 0x4b8772, rough: 0.92, metal: 0.06 }
   };
 
-  // ---- 1. Dynamic UV-Space Scrubbing Mask Controller (512x512 CanvasTexture) ----
+  // ---- 1. Dynamic UV-Space Scrubbing Mask Controller (256x256 + 33ms Upload Throttle) ----
   function createScrubMask(presetKey) {
-    const size = 512;
+    const size = 256;
     const canvas = document.createElement('canvas');
     canvas.width = size; canvas.height = size;
     const ctx = canvas.getContext('2d');
-    // Start 100% dirty (R=0, G=0, B=0)
     ctx.fillStyle = '#000000';
     ctx.fillRect(0, 0, size, size);
 
@@ -41,11 +39,33 @@
     tex.minFilter = THREE.LinearFilter;
     tex.magFilter = THREE.LinearFilter;
 
-    // Fast grid tracker (24x24 cells) to compute clean percentage in O(1) without getImageData stall!
+    let lastUploadTs = 0;
+    let dirtyPending = false;
+
+    function markDirty(forceNow) {
+      const now = performance.now();
+      if (forceNow || now - lastUploadTs >= 33) {
+        tex.needsUpdate = true;
+        lastUploadTs = now;
+        dirtyPending = false;
+      } else {
+        dirtyPending = true;
+      }
+    }
+
+    function flush() {
+      if (dirtyPending && performance.now() - lastUploadTs >= 33) {
+        tex.needsUpdate = true;
+        lastUploadTs = performance.now();
+        dirtyPending = false;
+      }
+    }
+
+    // Fast O(1) 24x24 grid tracker
     const G = 24;
     const grid = new Uint8Array(G * G);
     let activeCells = G * G;
-    let validMask = null; // optional UV occupancy mask from mesh triangles!
+    let validMask = null;
 
     function initFromGeometry(geometries) {
       validMask = new Uint8Array(G * G);
@@ -58,7 +78,6 @@
           let v = uv.getY(i) % 1; if (v < 0) v += 1;
           const gx = Math.min(G - 1, Math.floor(u * G));
           const gy = Math.min(G - 1, Math.floor(v * G));
-          // Mark 3x3 neighborhood around vertices to cover triangle interiors
           for (let dy = -1; dy <= 1; dy++) {
             for (let dx = -1; dx <= 1; dx++) {
               const nx = Math.max(0, Math.min(G - 1, gx + dx));
@@ -76,10 +95,9 @@
       let uu = u % 1; if (uu < 0) uu += 1;
       let vv = v % 1; if (vv < 0) vv += 1;
       const cx = uu * size;
-      const cy = (1 - vv) * size; // Three.js CanvasTexture flipY = true
-      const rPx = (radiusUv || 0.085) * size;
+      const cy = (1 - vv) * size;
+      const rPx = (radiusUv || 0.115) * size;
 
-      // Paint across wrap boundaries so seams never break!
       const offs = [0];
       if (cx < rPx) offs.push(size);
       if (cx > size - rPx) offs.push(-size);
@@ -87,9 +105,9 @@
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       const isDmg = (channel === 'damage');
-      const alpha = Math.min(1, strength || 0.55);
+      const alpha = Math.min(1, strength || 0.62);
       offs.forEach(function (ox) {
-        const g = ctx.createRadialGradient(cx + ox, cy, rPx * 0.15, cx + ox, cy, rPx);
+        const g = ctx.createRadialGradient(cx + ox, cy, rPx * 0.16, cx + ox, cy, rPx);
         if (isDmg) {
           g.addColorStop(0, 'rgba(0, 255, 0, ' + alpha + ')');
           g.addColorStop(0.65, 'rgba(0, 220, 0, ' + (alpha * 0.55) + ')');
@@ -105,19 +123,19 @@
         ctx.fill();
       });
       ctx.restore();
-      tex.needsUpdate = true;
+      markDirty(false);
 
       if (!isDmg) {
         const gx0 = Math.floor(uu * G);
         const gy0 = Math.floor(vv * G);
-        const rCells = Math.max(1, Math.ceil((radiusUv || 0.085) * G));
+        const rCells = Math.max(1, Math.ceil((radiusUv || 0.115) * G));
         for (let dy = -rCells; dy <= rCells; dy++) {
           for (let dx = -rCells; dx <= rCells; dx++) {
             if (dx * dx + dy * dy > rCells * rCells + 1) continue;
             const nx = (gx0 + dx + G) % G;
             const ny = Math.max(0, Math.min(G - 1, gy0 + dy));
             const idx = ny * G + nx;
-            grid[idx] = Math.min(255, grid[idx] + Math.round(alpha * 185));
+            grid[idx] = Math.min(255, grid[idx] + Math.round(alpha * 195));
           }
         }
       }
@@ -131,7 +149,7 @@
       ctx.fillStyle = 'rgb(' + v + ', 0, 0)';
       ctx.fillRect(0, 0, size, size);
       ctx.restore();
-      tex.needsUpdate = true;
+      markDirty(true);
       grid.fill(v);
     }
 
@@ -142,7 +160,7 @@
       ctx.fillStyle = 'rgba(0, ' + v + ', 0, 0.85)';
       ctx.fillRect(0, 0, size, size);
       ctx.restore();
-      tex.needsUpdate = true;
+      markDirty(true);
     }
 
     function getCleanPct() {
@@ -157,7 +175,7 @@
       ctx.globalCompositeOperation = 'source-over';
       ctx.fillStyle = '#000000';
       ctx.fillRect(0, 0, size, size);
-      tex.needsUpdate = true;
+      markDirty(true);
       grid.fill(0);
     }
 
@@ -169,11 +187,12 @@
       fillClean: fillClean,
       fillDamage: fillDamage,
       getCleanPct: getCleanPct,
+      flush: flush,
       reset: reset
     };
   }
 
-  // ---- 2. Inject Real-Time Grime-to-Mirror Restoration Shader into ANY MeshStandardMaterial ----
+  // ---- 2. Unified Stylized Warm Wash + Grime-to-Velvet-Metal Shader ----
   function patchMaterialWithGrime(mat, scrubMask, opts) {
     const o = opts || {};
     const p = scrubMask.preset;
@@ -181,11 +200,11 @@
       uCleanMask:  { value: scrubMask.texture },
       uGrimeColA:  { value: new THREE.Color(o.colA !== undefined ? o.colA : p.colA) },
       uGrimeColB:  { value: new THREE.Color(o.colB !== undefined ? o.colB : p.colB) },
-      uGrimeRough: { value: o.rough !== undefined ? o.rough : p.rough },
-      uCleanRough: { value: o.cleanRough !== undefined ? o.cleanRough : 0.16 },
-      uCleanMetal: { value: o.cleanMetal !== undefined ? o.cleanMetal : 0.90 },
+      uGrimeRough: { value: o.rough !== undefined ? o.rough : 0.86 },
+      uCleanRough: { value: o.cleanRough !== undefined ? o.cleanRough : 0.26 },
+      uCleanMetal: { value: o.cleanMetal !== undefined ? o.cleanMetal : 0.82 },
       uOilSeal:    { value: 0.0 },
-      uAutoClean:  { value: 0.0 } // for galvanic silver bath global animation 0..1!
+      uAutoClean:  { value: 0.0 }
     };
 
     mat.onBeforeCompile = function (shader) {
@@ -213,39 +232,43 @@
         ].join('\n'))
         .replace('#include <color_fragment>', [
           '#include <color_fragment>',
+          '// Unified Stylized Albedo Wash (lifts dark AI shadows & unifies into warm apricot gamut)',
+          'vec3 wBase = pow(max(diffuseColor.rgb, vec3(0.0001)), vec3(0.88));',
+          'wBase = mix(vec3(0.5), wBase, 0.78);',
+          'wBase = mix(wBase * vec3(1.06, 1.00, 0.90), vec3(0.98, 0.91, 0.80), 0.06);',
           'vec4 rMask = texture2D(uCleanMask, vRestoreUv);',
           'float rPat = rFbm(vRestoreUv * 18.0 + vRestorePos.xy * 6.0);',
+          'float rGrain = (rNoise(vRestoreUv * 88.0) - 0.5) * 0.04;',
           'float rCleanRaw = max(rMask.r, uAutoClean);',
-          '// Organic ragged flake peeling transition instead of blurry airbrush!',
-          'float rClean = smoothstep(0.18, 0.72, rCleanRaw + (rPat - 0.5) * 0.28);',
+          'float rClean = smoothstep(0.15, 0.78, rCleanRaw + (rPat - 0.5) * 0.26);',
           'float rDmg = clamp(rMask.g * 1.35, 0.0, 1.0);',
-          'vec3 rGrimeCol = mix(uGrimeColB, uGrimeColA, smoothstep(0.22, 0.78, rPat));',
-          '// Apply grime over clean base diffuse color',
-          'diffuseColor.rgb = mix(rGrimeCol, diffuseColor.rgb, rClean);',
-          '// Oil-seal warm dark lustrous sheen on iron wok',
-          'diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.78, uOilSeal * 0.55);',
-          '// Damage: scratches or dark alkali corrosion pits',
-          'vec3 rDmgCol = mix(vec3(0.14, 0.15, 0.17), vec3(0.82, 0.82, 0.84), step(0.62, rNoise(vRestoreUv * 72.0)));',
+          'vec3 rGrimeCol = mix(uGrimeColB, uGrimeColA, smoothstep(0.22, 0.78, rPat)) + rGrain;',
+          'diffuseColor.rgb = mix(rGrimeCol, wBase + rGrain * 0.65, rClean);',
+          '// Oil-seal warm seasoned sheen on cast-iron wok',
+          'diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.80, uOilSeal * 0.52);',
+          '// Scratches or dark alkali corrosion pits',
+          'vec3 rDmgCol = mix(vec3(0.20, 0.19, 0.22), vec3(0.82, 0.80, 0.78), step(0.62, rNoise(vRestoreUv * 72.0)));',
           'diffuseColor.rgb = mix(diffuseColor.rgb, rDmgCol, rDmg * 0.82);'
         ].join('\n'))
         .replace('#include <roughnessmap_fragment>', [
           '#include <roughnessmap_fragment>',
-          'roughnessFactor = mix(uGrimeRough, max(0.08, uCleanRough - uOilSeal * 0.06), rClean);',
-          'roughnessFactor = mix(roughnessFactor, 0.94, rDmg);'
+          'float rMicro = (rNoise(vRestoreUv * 92.0) - 0.5) * 0.04;',
+          'roughnessFactor = clamp(mix(uGrimeRough, max(0.20, uCleanRough - uOilSeal * 0.05), smoothstep(0.15, 0.95, rClean)) + rMicro, 0.18, 0.96);',
+          'roughnessFactor = mix(roughnessFactor, 0.93, rDmg);'
         ].join('\n'))
         .replace('#include <metalnessmap_fragment>', [
           '#include <metalnessmap_fragment>',
-          'metalnessFactor = mix(0.03, uCleanMetal, rClean);',
-          'metalnessFactor = mix(metalnessFactor, 0.15, rDmg);'
+          'metalnessFactor = mix(0.16, uCleanMetal, rClean);',
+          'metalnessFactor = mix(metalnessFactor, 0.14, rDmg);'
         ].join('\n'));
     };
-    mat.customProgramCacheKey = function () { return 'restore_pbr_v1_' + (o.key || 'std'); };
+    mat.customProgramCacheKey = function () { return 'restore_stylized_v2_' + (o.key || 'std'); };
     mat.needsUpdate = true;
     mat.userData.restoreUniforms = uniforms;
     return uniforms;
   }
 
-  // ---- 3. Procedural Warm Shop Textures (Oak Counter, Cream Plaster, Velvet Mat, Contact AO, Soft Particle) ----
+  // ---- 3. Warm Cozy Matte Tabletop Textures (Honey Maple Oak, Pine-Ink Linen Mat, Lavender-Warm Contact Shadow) ----
   let _oakCache = null;
   function getOakTextures() {
     if (_oakCache) return _oakCache;
@@ -255,47 +278,29 @@
     const b = document.createElement('canvas'); b.width = w; b.height = h;
     const bctx = b.getContext('2d');
     const rand = makeSeededRand(4201);
-    const planks = 6, ph = h / planks;
-    const tones = ['#b58b5c', '#a97e50', '#bc9364', '#9f7549', '#b18758', '#a67b4d'];
+    const planks = 5, ph = h / planks;
+    // Soft sunlit apricot-honey wood palette (Assemble with Care warmth!)
+    const tones = ['#d5b48c', '#cfa97e', '#dab992', '#cba579', '#d2af85'];
     for (let p = 0; p < planks; p++) {
       const y0 = p * ph;
       ctx.fillStyle = tones[p % tones.length]; ctx.fillRect(0, y0, w, ph + 1);
       bctx.fillStyle = '#808080'; bctx.fillRect(0, y0, w, ph + 1);
-      for (let i = 0; i < 60; i++) {
-        const gy = y0 + rand() * ph, dark = rand() > 0.45, wave = (rand() - 0.5) * 6;
-        ctx.strokeStyle = dark ? ('rgba(76,46,20,' + (0.06 + rand() * 0.13).toFixed(3) + ')') : ('rgba(235,206,165,' + (0.05 + rand() * 0.09).toFixed(3) + ')');
-        ctx.lineWidth = 0.8 + rand() * 2.0;
+      for (let i = 0; i < 42; i++) {
+        const gy = y0 + rand() * ph, dark = rand() > 0.45, wave = (rand() - 0.5) * 5;
+        ctx.strokeStyle = dark ? ('rgba(128,88,52,' + (0.04 + rand() * 0.08).toFixed(3) + ')') : ('rgba(252,235,208,' + (0.06 + rand() * 0.08).toFixed(3) + ')');
+        ctx.lineWidth = 1.0 + rand() * 2.2;
         ctx.beginPath(); ctx.moveTo(0, gy); ctx.bezierCurveTo(w * 0.33, gy + wave, w * 0.66, gy - wave, w, gy); ctx.stroke();
-        bctx.strokeStyle = dark ? 'rgba(40,40,40,0.22)' : 'rgba(210,210,210,0.16)';
+        bctx.strokeStyle = dark ? 'rgba(60,60,60,0.14)' : 'rgba(200,200,200,0.12)';
         bctx.beginPath(); bctx.moveTo(0, gy); bctx.bezierCurveTo(w * 0.33, gy + wave, w * 0.66, gy - wave, w, gy); bctx.stroke();
       }
-      ctx.fillStyle = 'rgba(54,32,14,0.42)'; ctx.fillRect(0, y0, w, 2);
-      bctx.fillStyle = '#222'; bctx.fillRect(0, y0, w, 2.5);
+      // Subtle soft plank seam (no harsh dark lines)
+      ctx.fillStyle = 'rgba(116,78,48,0.22)'; ctx.fillRect(0, y0, w, 1.5);
+      bctx.fillStyle = '#484848'; bctx.fillRect(0, y0, w, 2);
     }
     const diff = new THREE.CanvasTexture(c); diff.colorSpace = THREE.SRGBColorSpace; diff.wrapS = diff.wrapT = THREE.RepeatWrapping;
     const bump = new THREE.CanvasTexture(b); bump.wrapS = bump.wrapT = THREE.RepeatWrapping;
     _oakCache = { map: diff, bumpMap: bump };
     return _oakCache;
-  }
-
-  let _plasterTex = null;
-  function getPlasterTexture() {
-    if (_plasterTex) return _plasterTex;
-    const c = document.createElement('canvas'); c.width = 512; c.height = 512;
-    const ctx = c.getContext('2d');
-    const rand = makeSeededRand(9917);
-    const g = ctx.createLinearGradient(0, 0, 0, 512);
-    g.addColorStop(0, '#f0e8da'); g.addColorStop(0.7, '#e6dbc8'); g.addColorStop(1, '#d8c9b2');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, 512, 512);
-    for (let i = 0; i < 140; i++) {
-      const x = rand() * 512, y = rand() * 512, r = 18 + rand() * 52;
-      const rg = ctx.createRadialGradient(x, y, 2, x, y, r);
-      rg.addColorStop(0, rand() > 0.5 ? 'rgba(255,250,240,0.14)' : 'rgba(176,154,126,0.12)');
-      rg.addColorStop(1, 'rgba(220,206,185,0)');
-      ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
-    }
-    _plasterTex = new THREE.CanvasTexture(c); _plasterTex.colorSpace = THREE.SRGBColorSpace;
-    return _plasterTex;
   }
 
   let _velvetTex = null;
@@ -304,15 +309,27 @@
     const c = document.createElement('canvas'); c.width = 512; c.height = 384;
     const ctx = c.getContext('2d');
     const rand = makeSeededRand(7721);
-    const g = ctx.createRadialGradient(256, 192, 20, 256, 192, 270);
-    g.addColorStop(0, '#2c5a46'); g.addColorStop(0.85, '#1f4535'); g.addColorStop(1, '#163327');
+    // Low-saturation matte Pine-Ink Linen (#3A524B) — refined, cozy, zero billiard-green harshness!
+    const g = ctx.createRadialGradient(256, 192, 24, 256, 192, 290);
+    g.addColorStop(0, '#466159');
+    g.addColorStop(0.78, '#3a524b');
+    g.addColorStop(1, '#2f433d');
     ctx.fillStyle = g; ctx.fillRect(0, 0, 512, 384);
-    // Double stitched antique gold border!
-    ctx.strokeStyle = '#d4a652'; ctx.lineWidth = 4; ctx.strokeRect(18, 18, 476, 348);
-    ctx.strokeStyle = 'rgba(212, 166, 82, 0.45)'; ctx.lineWidth = 2; ctx.setLineDash([8, 6]);
-    ctx.strokeRect(28, 28, 456, 328); ctx.setLineDash([]);
-    for (let i = 0; i < 1800; i++) {
-      ctx.fillStyle = rand() > 0.5 ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.05)';
+
+    // Subtle woven linen warp & weft lines
+    ctx.strokeStyle = 'rgba(245, 236, 218, 0.032)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x < 512; x += 4) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 384); ctx.stroke(); }
+    for (let y = 0; y < 384; y += 4) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(512, y); ctx.stroke(); }
+
+    // Hand-stitched warm antique linen border (#E4D3B3)
+    ctx.strokeStyle = 'rgba(228, 211, 179, 0.68)'; ctx.lineWidth = 3; ctx.strokeRect(18, 18, 476, 348);
+    ctx.strokeStyle = 'rgba(228, 211, 179, 0.36)'; ctx.lineWidth = 1.5; ctx.setLineDash([7, 6]);
+    ctx.strokeRect(27, 27, 458, 330); ctx.setLineDash([]);
+
+    // Gentle fabric grain speckles
+    for (let i = 0; i < 1600; i++) {
+      ctx.fillStyle = rand() > 0.5 ? 'rgba(255,248,235,0.035)' : 'rgba(30,22,28,0.04)';
       ctx.fillRect(rand() * 512, rand() * 384, 2, 2);
     }
     _velvetTex = new THREE.CanvasTexture(c); _velvetTex.colorSpace = THREE.SRGBColorSpace;
@@ -324,10 +341,11 @@
     if (!_contactShadowTex) {
       const c = document.createElement('canvas'); c.width = 128; c.height = 128;
       const ctx = c.getContext('2d');
-      const g = ctx.createRadialGradient(64, 64, 6, 64, 64, 60);
-      g.addColorStop(0.0, 'rgba(18, 10, 4, 0.62)');
-      g.addColorStop(0.55, 'rgba(18, 10, 4, 0.28)');
-      g.addColorStop(1.0, 'rgba(18, 10, 4, 0)');
+      // Warm plum-brown ambient shadow (NEVER dead muddy black!)
+      const g = ctx.createRadialGradient(64, 64, 8, 64, 64, 60);
+      g.addColorStop(0.0, 'rgba(64, 46, 58, 0.46)');
+      g.addColorStop(0.55, 'rgba(64, 46, 58, 0.20)');
+      g.addColorStop(1.0, 'rgba(64, 46, 58, 0)');
       ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128);
       _contactShadowTex = new THREE.CanvasTexture(c);
     }
@@ -345,28 +363,27 @@
     const c = document.createElement('canvas'); c.width = 128; c.height = 128;
     const ctx = c.getContext('2d');
     const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 60);
-    g.addColorStop(0, 'rgba(255,255,255,0.96)');
-    g.addColorStop(0.4, 'rgba(255,255,255,0.52)');
-    g.addColorStop(1, 'rgba(255,255,255,0)');
+    g.addColorStop(0, 'rgba(255,252,244,0.96)');
+    g.addColorStop(0.4, 'rgba(255,250,240,0.52)');
+    g.addColorStop(1, 'rgba(255,250,240,0)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128);
     _softPartTex = new THREE.CanvasTexture(c);
     return _softPartTex;
   }
 
-  // Crinkled metallic kitchen aluminum foil texture for Silver Galvanic Bath!
   let _foilTex = null;
   function getFoilTexture() {
     if (_foilTex) return _foilTex;
     const c = document.createElement('canvas'); c.width = 256; c.height = 256;
     const ctx = c.getContext('2d');
     const rand = makeSeededRand(5501);
-    ctx.fillStyle = '#c8d0d8'; ctx.fillRect(0, 0, 256, 256);
+    ctx.fillStyle = '#cdd3da'; ctx.fillRect(0, 0, 256, 256);
     for (let i = 0; i < 180; i++) {
       const x = rand() * 256, y = rand() * 256, r = 8 + rand() * 26;
       const g = ctx.createLinearGradient(x - r, y - r, x + r, y + r);
-      g.addColorStop(0, 'rgba(255,255,255,0.55)');
-      g.addColorStop(0.5, 'rgba(130,142,155,0.25)');
-      g.addColorStop(1, 'rgba(245,250,255,0.45)');
+      g.addColorStop(0, 'rgba(255,252,245,0.55)');
+      g.addColorStop(0.5, 'rgba(136,144,156,0.22)');
+      g.addColorStop(1, 'rgba(245,248,252,0.45)');
       ctx.fillStyle = g;
       ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r, y); ctx.closePath(); ctx.fill();
     }
@@ -379,7 +396,6 @@
     createScrubMask: createScrubMask,
     patchMaterialWithGrime: patchMaterialWithGrime,
     getOakTextures: getOakTextures,
-    getPlasterTexture: getPlasterTexture,
     getVelvetMatTexture: getVelvetMatTexture,
     createContactShadow: createContactShadow,
     getSoftParticleTexture: getSoftParticleTexture,
