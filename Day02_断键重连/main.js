@@ -7,7 +7,7 @@
   const E = window.BondEngine;
   const R = window.BondRenderer;
   const A = window.BondAudio;
-  const STORAGE_KEY = 'daily_day04_bond_done';
+  const STORAGE_KEY = 'daily_day02_bond_done';
 
   let doneMap = {};
   try { doneMap = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {}; } catch (e) { doneMap = {}; }
@@ -19,7 +19,7 @@
       const clearedArr = Object.keys(doneMap).filter(function (k) { return doneMap[k]; }).map(Number).sort(function (a, b) { return a - b; });
       const raw = localStorage.getItem('DAILY_GAMES_PROGRESS_V1');
       const all = raw ? JSON.parse(raw) : {};
-      all.day04 = { cleared: clearedArr, lastStage: Math.min(E.LEVELS.length, stageId + 1) };
+      all.day02 = { cleared: clearedArr, lastStage: Math.min(E.LEVELS.length, stageId + 1) };
       localStorage.setItem('DAILY_GAMES_PROGRESS_V1', JSON.stringify(all));
     } catch (e) {}
   }
@@ -99,7 +99,7 @@
       setTimeout(function () {
         if (window.FoilTarot) {
           window.FoilTarot.showWinDrop({
-            gameId: 'day04',
+            gameId: 'day02',
             stageId: lvl.id,
             subtitle: '第' + lvl.roman + '关 · ' + lvl.subtitle + ' · ΔH ' + (state.netDeltaH > 0 ? '+' : '') + state.netDeltaH + ' kJ',
             isLast: stageIdx >= E.LEVELS.length - 1,

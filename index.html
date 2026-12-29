@@ -287,6 +287,9 @@
     .g-poster.p-gold:hover, .g-poster.p-gold.active-card { border-color: rgba(245, 196, 81, 0.80); box-shadow: 0 22px 48px rgba(217, 119, 6, 0.28); }
     .g-poster.p-teal:hover, .g-poster.p-teal.active-card { border-color: rgba(45, 212, 191, 0.78); box-shadow: 0 22px 48px rgba(15, 118, 110, 0.30); }
     .g-poster.p-rose:hover, .g-poster.p-rose.active-card { border-color: rgba(251, 113, 133, 0.80); box-shadow: 0 22px 48px rgba(190, 18, 60, 0.28); }
+    .g-poster.p-violet:hover, .g-poster.p-violet.active-card { border-color: rgba(167, 139, 250, 0.80); box-shadow: 0 22px 48px rgba(109, 40, 217, 0.28); }
+    .g-poster.upcoming { cursor: pointer; }
+    .g-poster.upcoming .p-art { filter: saturate(0.95) brightness(0.92); }
 
     .p-art {
       position: absolute;
@@ -328,6 +331,14 @@
     .spark-gold { background: rgba(217, 119, 6, 0.92); color: #fff; }
     .spark-teal { background: rgba(15, 118, 110, 0.92); color: #fff; }
     .spark-rose { background: rgba(190, 18, 60, 0.90); color: #fff; }
+    .spark-violet { background: rgba(109, 40, 217, 0.90); color: #fff; }
+    .btn-upcoming {
+      border: 1px solid rgba(167, 139, 250, 0.62); border-radius: 14px; padding: 12px 24px;
+      font-size: 14px; font-weight: 900; letter-spacing: 0.6px; color: #ede9fe;
+      background: linear-gradient(135deg, rgba(109, 40, 217, 0.55), rgba(30, 27, 75, 0.85));
+      backdrop-filter: blur(8px);
+      display: inline-flex; align-items: center; gap: 8px;
+    }
 
     .p-bottom {
       position: absolute;
@@ -400,7 +411,7 @@
       </div>
       <button class="deck-btn" id="btn-open-deck" type="button">
         <span>✦ 奇物箔金牌</span>
-        <span class="deck-count" id="deck-count">0 / 27</span>
+        <span class="deck-count" id="deck-count">0 / 20</span>
       </button>
     </header>
 
@@ -431,15 +442,17 @@
     </footer>
   </div>
 
-  <script src="./games_manifest.js?v=20261229v6"></script>
-  <script src="./assets/foil_tarot.js?v=20261229v6"></script>
+  <script src="./games_manifest.js?v=20261229v7"></script>
+  <script src="./assets/foil_tarot.js?v=20261229v7"></script>
   <script>
     (function () {
       'use strict';
 
-      const games = window.DAILY_GAMES || [];
+      const liveGames = window.DAILY_GAMES || [];
+      const upcomingGames = window.UPCOMING_GAMES || [];
+      const games = liveGames.concat(upcomingGames);
       const FT = window.FoilTarot;
-      const stats = FT ? FT.getStats() : { unlocked: 0, total: 21, byGame: {}, set: new Set() };
+      const stats = FT ? FT.getStats() : { unlocked: 0, total: 20, byGame: {}, set: new Set() };
       const canHover = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
       // 1. 顶栏箔金牌库计数器与弹窗触发
@@ -452,8 +465,8 @@
         });
       }
 
-      // 2. Hero 主视觉渲染与切换（默认首推最新上线的一作，支持自动轮播 + 手机左右滑）
-      let curIdx = Math.max(0, games.length - 1);
+      // 2. Hero 主视觉渲染与切换（默认展示全新升级的 Day 02《断键重连》，支持切换预览 Day 04《手搓大脑》预告立绘！）
+      let curIdx = liveGames.length >= 2 ? 1 : 0;
       let autoTimer = null;
       const posterNodes = [];
 
@@ -483,36 +496,47 @@
         if (!games.length) return;
         curIdx = ((idx % games.length) + games.length) % games.length;
         const g = games[curIdx];
+        const isUp = !!g.upcoming;
         const unlockedCnt = stats.byGame[g.id] || 0;
         const nextSt = getNextStage(g);
 
         heroImg.src = encodeURI(g.coverUrl);
         heroImg.alt = g.title;
         heroImg.style.objectPosition = g.coverPos || '50% 45%';
-        heroPill.textContent = '✦ ' + g.kicker + (unlockedCnt > 0 ? (' · 已收 ' + unlockedCnt + ' 牌') : '');
+        heroPill.textContent = '✦ ' + g.kicker + (!isUp && unlockedCnt > 0 ? (' · 已收 ' + unlockedCnt + ' 牌') : '');
         heroTitle.textContent = g.title;
         heroHook.textContent = g.tagline;
 
-        // 关卡快选胶囊
+        // 关卡快选胶囊（预告作显示纯视觉关卡大纲标签）
         heroStages.innerHTML = '';
         for (let i = 1; i <= g.stagesCount; i++) {
-          const done = stats.set.has(g.id + '_' + i);
-          const a = document.createElement('a');
-          a.className = 'sq-chip' + (done ? ' done' : '');
-          a.href = buildStageHref(g, i);
           const sName = (g.stageNames && g.stageNames[i - 1]) ? g.stageNames[i - 1] : ('第' + i + g.stageUnit);
-          a.innerHTML = '<i></i>' + i + ' ' + sName;
-          heroStages.appendChild(a);
+          if (isUp) {
+            const sp = document.createElement('span');
+            sp.className = 'sq-chip';
+            sp.innerHTML = '<i></i>' + i + ' ' + sName;
+            heroStages.appendChild(sp);
+          } else {
+            const done = stats.set.has(g.id + '_' + i);
+            const a = document.createElement('a');
+            a.className = 'sq-chip' + (done ? ' done' : '');
+            a.href = buildStageHref(g, i);
+            a.innerHTML = '<i></i>' + i + ' ' + sName;
+            heroStages.appendChild(a);
+          }
         }
 
-        const ctaHref = unlockedCnt > 0 && unlockedCnt < g.stagesCount ? buildStageHref(g, nextSt) : encodeURI(g.playUrl);
-        const ctaLbl = unlockedCnt >= g.stagesCount
-          ? ('▶ 全' + g.stageUnit + '收官 · 重温')
-          : (unlockedCnt > 0 ? ('▶ 继续第 ' + nextSt + ' ' + g.stageUnit) : '▶ 立即开玩');
-
-        heroActions.innerHTML =
-          '<a class="btn-play" href="' + ctaHref + '">' + ctaLbl + '</a>' +
-          (g.mapPreviewUrl ? ('<a class="btn-ghost" href="' + encodeURI(g.playUrl) + '#map=1">全屋选关图</a>') : '');
+        if (isUp) {
+          heroActions.innerHTML = '<span class="btn-upcoming">✦ 筹备预告 · 即将上线</span>';
+        } else {
+          const ctaHref = unlockedCnt > 0 && unlockedCnt < g.stagesCount ? buildStageHref(g, nextSt) : encodeURI(g.playUrl);
+          const ctaLbl = unlockedCnt >= g.stagesCount
+            ? ('▶ 全' + g.stageUnit + '收官 · 重温')
+            : (unlockedCnt > 0 ? ('▶ 继续第 ' + nextSt + ' ' + g.stageUnit) : '▶ 立即开玩');
+          heroActions.innerHTML =
+            '<a class="btn-play" href="' + ctaHref + '">' + ctaLbl + '</a>' +
+            (g.mapPreviewUrl ? ('<a class="btn-ghost" href="' + encodeURI(g.playUrl) + '#map=1">全屋选关图</a>') : '');
+        }
 
         heroThumbs.querySelectorAll('.h-thumb').forEach(function (b, bi) {
           b.classList.toggle('active', bi === curIdx);
@@ -526,7 +550,7 @@
       function restartAuto() {
         if (autoTimer) clearInterval(autoTimer);
         if (games.length > 1) {
-          autoTimer = setInterval(function () { setHero(curIdx + 1, false); }, 5600);
+          autoTimer = setInterval(function () { setHero(curIdx + 1, false); }, 5800);
         }
       }
 
@@ -535,7 +559,7 @@
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'h-thumb';
-        b.innerHTML = '<i style="background:' + (g.dotColor || '#f5c451') + '"></i>' + g.title;
+        b.innerHTML = '<i style="background:' + (g.dotColor || '#f5c451') + '"></i>' + g.title + (g.upcoming ? '·预告' : '');
         b.addEventListener('click', function () { setHero(i, true); });
         heroThumbs.appendChild(b);
       });
@@ -556,28 +580,35 @@
         if (Math.abs(dx) > 48) setHero(dx < 0 ? curIdx + 1 : curIdx - 1, true);
       }, { passive: true });
 
-      // 3. 渲染三张 1:1 立绘海报卡
+      // 3. 渲染四张精致立绘海报卡（3 款在线畅玩 + Day 04 筹备预告）
       const shelf = document.getElementById('game-shelf');
       games.forEach(function (g, i) {
+        const isUp = !!g.upcoming;
         const unlockedCnt = stats.byGame[g.id] || 0;
         const nextSt = getNextStage(g);
-        const href = unlockedCnt > 0 && unlockedCnt < g.stagesCount ? buildStageHref(g, nextSt) : encodeURI(g.playUrl);
 
-        const card = document.createElement('a');
-        card.className = 'g-poster ' + (g.themeClass || 'p-gold');
-        card.href = href;
+        const card = document.createElement(isUp ? 'article' : 'a');
+        card.className = 'g-poster ' + (g.themeClass || 'p-gold') + (isUp ? ' upcoming' : '');
+        if (!isUp) {
+          card.href = unlockedCnt > 0 && unlockedCnt < g.stagesCount ? buildStageHref(g, nextSt) : encodeURI(g.playUrl);
+        } else {
+          card.addEventListener('click', function () {
+            setHero(i, true);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          });
+        }
         card.innerHTML =
           '<img class="p-art" src="' + encodeURI(g.coverUrl) + '" alt="' + g.title + '" style="object-position:' + (g.cardPos || '50% 45%') + ';" />' +
           '<div class="p-grad"></div>' +
           '<div class="p-top">' +
-            '<span class="p-badge">' + g.day + ' · ' + g.stagesCount + ' ' + g.stageUnit + '</span>' +
+            '<span class="p-badge">' + g.day + ' · ' + (isUp ? '筹备预告' : (g.stagesCount + ' ' + g.stageUnit)) + '</span>' +
             '<span class="p-spark ' + (g.sparkClass || 'spark-gold') + '">' + (g.spark || '奇物') + '</span>' +
           '</div>' +
           '<div class="p-bottom">' +
-            '<div class="p-title-row"><h3>' + g.title + '</h3><span class="p-play-dot">▶ ' + (unlockedCnt > 0 ? '继续' : '开玩') + '</span></div>' +
+            '<div class="p-title-row"><h3>' + g.title + '</h3><span class="p-play-dot" style="' + (isUp ? 'color:#c4b5fd;' : '') + '">' + (isUp ? '✦ 预告' : ('▶ ' + (unlockedCnt > 0 ? '继续' : '开玩'))) + '</span></div>' +
             '<p class="p-hook">' + g.shortDesc + '</p>' +
             '<div class="p-foil-row">' +
-              '<span class="foil-chip">✦ 箔金牌 ' + unlockedCnt + ' / ' + g.stagesCount + '</span>' +
+              '<span class="foil-chip">' + (isUp ? '✦ 即将解锁 6 张逻辑箔金牌' : ('✦ 箔金牌 ' + unlockedCnt + ' / ' + g.stagesCount)) + '</span>' +
               '<span>' + (g.venueTag || '') + '</span>' +
             '</div>' +
           '</div>';
@@ -592,8 +623,12 @@
       setHero(curIdx, false);
       restartAuto();
 
-      // 支持 URL 参数 ?deck=1 或 ?deck=preview 直接打开箔金牌库
+      // 支持 URL 参数 ?deck=1 / ?deck=preview / ?hero=3
       const qp = new URLSearchParams(window.location.search);
+      if (qp.get('hero') !== null) {
+        const hi = parseInt(qp.get('hero'), 10);
+        if (!isNaN(hi)) setHero(hi, true);
+      }
       if (FT && (qp.get('deck') === '1' || qp.get('deck') === 'preview')) {
         FT.openDeckModal({ filter: 'all', previewAll: qp.get('deck') === 'preview' });
       }

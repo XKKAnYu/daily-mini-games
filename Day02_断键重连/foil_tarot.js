@@ -10,16 +10,14 @@
 
   const PALETTES = {
     day01: { bg1: '#0b1d36', bg2: '#091324', accent: '#38bdf8', glow: 'rgba(56,189,248,0.28)', tag: '物理之光', sealChar: '光' },
-    day02: { bg1: '#0c211b', bg2: '#14110b', accent: '#f59e0b', glow: 'rgba(245,158,11,0.26)', tag: '器物之化', sealChar: '化' },
-    day03: { bg1: '#0c2422', bg2: '#0b151a', accent: '#2dd4bf', glow: 'rgba(45,212,191,0.26)', tag: '宋画之力', sealChar: '力' },
-    day04: { bg1: '#261414', bg2: '#140c10', accent: '#fb7185', glow: 'rgba(251,113,133,0.26)', tag: '分子之键', sealChar: '键' }
+    day02: { bg1: '#261414', bg2: '#140c10', accent: '#fb7185', glow: 'rgba(251,113,133,0.26)', tag: '分子之键', sealChar: '键' },
+    day03: { bg1: '#0c2422', bg2: '#0b151a', accent: '#2dd4bf', glow: 'rgba(45,212,191,0.26)', tag: '宋画之力', sealChar: '力' }
   };
 
   const GAME_META = {
     day01: { name: '妙手奇物局', day: 'DAY 01', playUrl: './Day01_妙手奇物局/game_3d_realistic/index.html', accent: '#38bdf8' },
-    day02: { name: '巷口焕新铺', day: 'DAY 02', playUrl: './Day02_巧手造物/index.html', accent: '#f59e0b' },
-    day03: { name: '虹桥无钉',   day: 'DAY 03', playUrl: './Day03_虹桥无钉/index.html', accent: '#2dd4bf' },
-    day04: { name: '断键重连',   day: 'DAY 04', playUrl: './Day04_断键重连/index.html', accent: '#fb7185' }
+    day02: { name: '断键重连',   day: 'DAY 02', playUrl: './Day02_断键重连/index.html', accent: '#fb7185' },
+    day03: { name: '虹桥无钉',   day: 'DAY 03', playUrl: './Day03_虹桥无钉/index.html', accent: '#2dd4bf' }
   };
 
   const CARDS = [
@@ -73,124 +71,80 @@
       art: 'd1_res'
     },
 
-    // ================= DAY 02 · 巷口焕新铺 (7 张) =================
+    // ================= DAY 02 · 断键重连：万物分子局 (6 张) =================
     {
       id: 'day02_1', gameId: 'day02', stageId: 1, no: 'NO.09',
-      title: '酸 溶 水 垢', maxim: '碳酸钙怕弱酸 · 半碗白醋亮壶底', seal: '除垢妙招',
-      lifeTip: '家里烧水壶结满灰白硬水垢，别用钢丝球死刮，倒半碗食用白醋加清水煮沸静置，碳酸钙立刻起泡溶解。',
-      art: 'd2_kettle'
-    },
-    {
-      id: 'day02_2', gameId: 'day02', stageId: 2, no: 'NO.10',
-      title: '油 膜 隔 氧', maxim: '碱乳化除黑油 · 净铁涂油不返锈', seal: '养锅铁律',
-      lifeTip: '顽固油垢靠碱与表面活性剂乳化，而洗净的铸铁锅烘干后趁微热薄刷一层食用油，就能隔绝水氧长久黑亮不生锈。',
-      art: 'd2_wok'
-    },
-    {
-      id: 'day02_3', gameId: 'day02', stageId: 3, no: 'NO.11',
-      title: '酸 碱 互 废', maxim: '醋遇小苏打 · 冒泡全是戏', seal: '厨房打假',
-      lifeTip: '白醋混小苏打会当场酸碱中和成无效盐水，去水垢铜绿要单用酸（醋+盐），去油污要单用碱，切忌混用。',
-      art: 'd2_mirror'
-    },
-    {
-      id: 'day02_4', gameId: 'day02', stageId: 4, no: 'NO.12',
-      title: '铝 银 换 颜', maxim: '锡纸热盐成电池 · 黑银无损回雪亮', seal: '无损洗银',
-      lifeTip: '发黑的银项链别用牙膏硬搓磨损雕花：碗底铺张厨房锡纸加盐和开水泡 3 分钟，铝充当负极直接把硫化银还原成纯银。',
-      art: 'd2_silver'
-    },
-    {
-      id: 'day02_5', gameId: 'day02', stageId: 5, no: 'NO.13',
-      title: '强 碱 蚀 铝', maxim: '两性铝怕强碱 · 重油污净毁铝壳', seal: '防坑必看',
-      lifeTip: '油烟机铝滤网、铝合金锅和金属机壳千万别喷强碱型重油污净，氢氧化钠会剧烈啃蚀氧化铝膜导致发黑起麻坑。',
-      art: 'd2_alu'
-    },
-    {
-      id: 'day02_6', gameId: 'day02', stageId: 6, no: 'NO.14',
-      title: '真 金 不 磁', maxim: '不生铜绿不吸磁 · 一贴现原形', seal: '鉴宝防骗',
-      lifeTip: '真金化学性质极稳、绝不生绿锈也不被磁铁吸引；遇上包泥高仿“古董金器”，先洗泥看铜绿、再贴磁铁测铁芯。',
-      art: 'd2_scam'
-    },
-    {
-      id: 'day02_7', gameId: 'day02', stageId: 7, no: 'NO.15',
-      title: '因 材 施 治', maxim: '铜酸银电铝中性 · 分区方见真功夫', seal: '器物养护',
-      lifeTip: '复合材质老物件不能一瓶通擦：铜绿用酸盐、黑银用铝箔原电池、铝件只用中性洗洁精，看懂材质才不毁器。',
-      art: 'd2_box'
-    },
-
-    // ================= DAY 03 · 虹桥无钉 (6 张) =================
-    {
-      id: 'day03_1', gameId: 'day03', stageId: 1, no: 'NO.16',
-      title: '斜 撑 卸 力', maxim: '平梁易拉断 · 斜撑把重导两岸', seal: '结构入门',
-      lifeTip: '书架托板、空调外机支架底下那根 45° 斜撑，能把悬空弯矩转化为轴向压力导进墙体，承重瞬间翻倍。',
-      art: 'd3_strut'
-    },
-    {
-      id: 'day03_2', gameId: 'day03', stageId: 2, no: 'NO.17',
-      title: '化 拉 为 压', maxim: '桥腹起拱让舟行 · 压应力扛万斤', seal: '拱桥奇观',
-      lifeTip: '木材与石料耐压不耐拉：赵州桥与宋代拱桥把桥身向上弯成拱，让整座桥以受压为主，桥下还能留出通航大净空。',
-      art: 'd3_arch'
-    },
-    {
-      id: 'day03_3', gameId: 'day03', stageId: 3, no: 'NO.18',
-      title: '三 角 锁 形', maxim: '四边一压歪 · 三角稳如山', seal: '桁架铁律',
-      lifeTip: '从自行车车架、塔吊长臂到跨江铁路钢桥，全部由一个个三角形桁架拼接锁死，用最省材料换来最高刚度。',
-      art: 'd3_truss'
-    },
-    {
-      id: 'day03_4', gameId: 'day03', stageId: 4, no: 'NO.19',
-      title: '高 塔 悬 索', maxim: '细绳只承拉 · 轻索吊千斤', seal: '斜拉大桥',
-      lifeTip: '现代大跨度斜拉桥把沉重桥面交由细高强钢索斜拉到高塔顶端，绳索发挥极致抗拉优势，造价与自重大幅降低。',
-      art: 'd3_cable'
-    },
-    {
-      id: 'day03_5', gameId: 'day03', stageId: 5, no: 'NO.20',
-      title: '刚 柔 抗 风', maxim: '绳怕上掀松 · 刚木压阵定峡风', seal: '抗风工程',
-      lifeTip: '绳索只受拉不受压，遇峡谷向上风掀会瞬间松弛失稳；大跨桥必须把柔索与刚性桁架结合，才能顶住台风颤振。',
-      art: 'd3_wind'
-    },
-    {
-      id: 'day03_6', gameId: 'day03', stageId: 6, no: 'NO.21',
-      title: '无 钉 虹 桥', maxim: '双拱相贯不用钉 · 越压越紧锁汴河', seal: '宋代绝艺',
-      lifeTip: '《清明上河图》中的汴水虹桥靠错落编木互相压紧形成自锁拱，桥上车马越重、木榫咬合越牢，是力学与工艺的巅峰。',
-      art: 'd3_hongqiao'
-    },
-
-    // ================= DAY 04 · 断键重连：万物分子局 (6 张) =================
-    {
-      id: 'day04_1', gameId: 'day04', stageId: 1, no: 'NO.22',
       title: '脆 键 生 氧', maxim: '过氧单键一触断 · 化作清水与白泡', seal: '伤口杀菌',
       lifeTip: '医用双氧水里脆弱的 O—O 键仅 146 kJ/mol，一遇伤口过氧化氢酶便迅速分解成水和纯氧白泡，温和杀灭厌氧菌。',
       art: 'd4_peroxide'
     },
     {
-      id: 'day04_2', gameId: 'day04', stageId: 2, no: 'NO.23',
+      id: 'day02_2', gameId: 'day02', stageId: 2, no: 'NO.10',
       title: '异 构 沸 点', maxim: '九子同身换搭法 · 氢键锁液升百度', seal: '同分异构',
       lifeTip: '二甲醚（-24°C 气体）和酒精（+78°C 液体）一模一样 9 颗原子，只因酒精末端多出 -OH 氢键钩，室温才能乖乖待在瓶里。',
       art: 'd4_isomer'
     },
     {
-      id: 'day04_3', gameId: 'day04', stageId: 3, no: 'NO.24',
+      id: 'day02_3', gameId: 'day02', stageId: 3, no: 'NO.11',
       title: '守 恒 警 报', maxim: '水盐凑齐余双氯 · 洁厕八四莫混倒', seal: '浴室保命',
       lifeTip: '原子绝不会凭空消失：洁厕灵（HCl）混 84 液（NaClO）凑出水与食盐后，剩余氯原子必然成对变黄绿剧毒氯气 Cl₂↑。',
       art: 'd4_chlorine'
     },
     {
-      id: 'day04_4', gameId: 'day04', stageId: 4, no: 'NO.25',
+      id: 'day02_4', gameId: 'day02', stageId: 4, no: 'NO.12',
       title: '键 能 差 价', maxim: '新键更稳甩余热 · 燃气灶火真账本', seal: '燃烧本质',
       lifeTip: '燃气燃烧放热不是把原子烧没了，而是生成超稳 C=O 与 O—H 新键放出的热量远超断旧键成本，净赚 802 kJ/mol 差价。',
       art: 'd4_combustion'
     },
     {
-      id: 'day04_5', gameId: 'day04', stageId: 5, no: 'NO.26',
+      id: 'day02_5', gameId: 'day02', stageId: 5, no: 'NO.13',
       title: '催 化 破 锁', maxim: '九百千焦三键硬 · 铁垫降垒化春肥', seal: '哈伯固氮',
       lifeTip: '空气里 78% 都是氮气，但 N≡N 三键高达 945 kJ/mol 极难拆开；哈伯法靠铁触媒降低门槛合成氨肥，养活了近半个地球。',
       art: 'd4_haber'
     },
     {
-      id: 'day04_6', gameId: 'day04', stageId: 6, no: 'NO.27',
+      id: 'day02_6', gameId: 'day02', stageId: 6, no: 'NO.14',
       title: '链 织 薄 膜', maxim: '撬开双键一根弦 · 气态小卒织成膜', seal: '加聚塑料',
       lifeTip: '家里透明柔软的食品保鲜膜（聚乙烯 PE），正是催化剂撬开气态乙烯 C=C 双键的一弦，让小分子首尾拉手织成的超长碳链。',
       art: 'd4_polymer'
+    },
+
+    // ================= DAY 03 · 虹桥无钉 (6 张) =================
+    {
+      id: 'day03_1', gameId: 'day03', stageId: 1, no: 'NO.15',
+      title: '斜 撑 卸 力', maxim: '平梁易拉断 · 斜撑把重导两岸', seal: '结构入门',
+      lifeTip: '书架托板、空调外机支架底下那根 45° 斜撑，能把悬空弯矩转化为轴向压力导进墙体，承重瞬间翻倍。',
+      art: 'd3_strut'
+    },
+    {
+      id: 'day03_2', gameId: 'day03', stageId: 2, no: 'NO.16',
+      title: '化 拉 为 压', maxim: '桥腹起拱让舟行 · 压应力扛万斤', seal: '拱桥奇观',
+      lifeTip: '木材与石料耐压不耐拉：赵州桥与宋代拱桥把桥身向上弯成拱，让整座桥以受压为主，桥下还能留出通航大净空。',
+      art: 'd3_arch'
+    },
+    {
+      id: 'day03_3', gameId: 'day03', stageId: 3, no: 'NO.17',
+      title: '三 角 锁 形', maxim: '四边一压歪 · 三角稳如山', seal: '桁架铁律',
+      lifeTip: '从自行车车架、塔吊长臂到跨江铁路钢桥，全部由一个个三角形桁架拼接锁死，用最省材料换来最高刚度。',
+      art: 'd3_truss'
+    },
+    {
+      id: 'day03_4', gameId: 'day03', stageId: 4, no: 'NO.18',
+      title: '高 塔 悬 索', maxim: '细绳只承拉 · 轻索吊千斤', seal: '斜拉大桥',
+      lifeTip: '现代大跨度斜拉桥把沉重桥面交由细高强钢索斜拉到高塔顶端，绳索发挥极致抗拉优势，造价与自重大幅降低。',
+      art: 'd3_cable'
+    },
+    {
+      id: 'day03_5', gameId: 'day03', stageId: 5, no: 'NO.19',
+      title: '刚 柔 抗 风', maxim: '绳怕上掀松 · 刚木压阵定峡风', seal: '抗风工程',
+      lifeTip: '绳索只受拉不受压，遇峡谷向上风掀会瞬间松弛失稳；大跨桥必须把柔索与刚性桁架结合，才能顶住台风颤振。',
+      art: 'd3_wind'
+    },
+    {
+      id: 'day03_6', gameId: 'day03', stageId: 6, no: 'NO.20',
+      title: '无 钉 虹 桥', maxim: '双拱相贯不用钉 · 越压越紧锁汴河', seal: '宋代绝艺',
+      lifeTip: '《清明上河图》中的汴水虹桥靠错落编木互相压紧形成自锁拱，桥上车马越重、木榫咬合越牢，是力学与工艺的巅峰。',
+      art: 'd3_hongqiao'
     }
   ];
 
@@ -211,19 +165,8 @@
       }
     } catch (e) {}
 
-    // 兼容 Day 02 现役与旧键
-    ['daily_day02_restore_v1_done', 'daily_day02_workshop_v2_done'].forEach(function (k) {
-      try {
-        const r = localStorage.getItem(k);
-        if (r) {
-          const m = JSON.parse(r) || {};
-          Object.keys(m).forEach(function (id) { if (m[id]) unlocked.add('day02_' + Number(id)); });
-        }
-      } catch (e) {}
-    });
-
-    // 兼容 Day 03 & Day 04 独立键
-    [['daily_day03_hongqiao_done', 'day03'], ['daily_day04_bond_done', 'day04']].forEach(function (pair) {
+    // 兼容 Day 02 & Day 03 独立键
+    [['daily_day02_bond_done', 'day02'], ['daily_day03_hongqiao_done', 'day03']].forEach(function (pair) {
       try {
         const r = localStorage.getItem(pair[0]);
         if (r) {
@@ -238,7 +181,7 @@
 
   function getStats() {
     const u = readUnlockedSet();
-    const byGame = { day01: 0, day02: 0, day03: 0, day04: 0 };
+    const byGame = { day01: 0, day02: 0, day03: 0 };
     CARDS.forEach(function (c) {
       if (u.has(c.id)) byGame[c.gameId] = (byGame[c.gameId] || 0) + 1;
     });
@@ -1110,9 +1053,8 @@
       '<div class="ft-deck-tabs">' +
         '<button type="button" class="ft-tab" data-f="all">全部 (' + stats.unlocked + '/' + stats.total + ')</button>' +
         '<button type="button" class="ft-tab" data-f="day01">妙手奇物局 (' + stats.byGame.day01 + '/8)</button>' +
-        '<button type="button" class="ft-tab" data-f="day02">巷口焕新铺 (' + stats.byGame.day02 + '/7)</button>' +
+        '<button type="button" class="ft-tab" data-f="day02">断键重连 (' + stats.byGame.day02 + '/6)</button>' +
         '<button type="button" class="ft-tab" data-f="day03">虹桥无钉 (' + stats.byGame.day03 + '/6)</button>' +
-        '<button type="button" class="ft-tab" data-f="day04">断键重连 (' + (stats.byGame.day04 || 0) + '/6)</button>' +
       '</div>' +
       '<button type="button" class="ft-close" aria-label="关闭">✕</button>';
 

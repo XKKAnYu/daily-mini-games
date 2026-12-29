@@ -1,5 +1,5 @@
 /**
- * 《每天一个小游戏》V5 影院奇物厅清单（长线持续连载入口）
+ * 《每天一个小游戏》V5 影院奇物厅清单（Day 01–03 在线畅玩 + Day 04《手搓大脑》筹备预告）
  */
 window.DAILY_GAMES = [
   {
@@ -18,7 +18,7 @@ window.DAILY_GAMES = [
     stagesCount: 8,
     stageUnit: '章',
     stageNames: ['暖猫晒阳', '三镜沸茶', '凸镜烤糖', '鱼缸捞鱼', '街坊配镜', '拐角广角', '隔空来电', '金沙震杯'],
-    coverUrl: './assets/covers/day01_loft.jpg?v=20261229v5',
+    coverUrl: './assets/covers/day01_loft.jpg?v=20261229v7',
     coverPos: '50% 48%',
     cardPos: '45% 48%',
     mapPreviewUrl: './assets/covers/day01_map.jpg',
@@ -28,24 +28,24 @@ window.DAILY_GAMES = [
   {
     id: 'day02',
     day: 'DAY 02',
-    date: '2026-12-28',
-    title: '巷口焕新铺',
-    kicker: 'DAY 02 · 老街旧物修复与鉴宝 · 7 单',
-    spark: '化学 · 鉴宝',
-    themeClass: 'p-gold',
-    sparkClass: 'spark-gold',
-    dotColor: '#f5c451',
-    venueTag: '老街旧物修复',
-    tagline: '亲手刮出百年镜面金，拆穿网红清洁偏方与直播间假宝瓶。',
-    shortDesc: '亲手刮出百年镜面金，拆穿网红偏方与直播间假宝瓶。',
-    stagesCount: 7,
-    stageUnit: '单',
-    stageNames: ['水垢紫铜壶', '焦油老铁锅', '绿锈青铜镜', '发黑银手镯', '铝壳胶片机', '假金宝瓶打假', '三材八音盒'],
-    coverUrl: './assets/covers/day02_workbench.jpg?v=20261229v5',
-    coverPos: '50% 34%',
-    cardPos: '50% 34%',
-    playUrl: './Day02_巧手造物/index.html',
-    reportUrl: './Day02_巧手造物/reports/02_学科灵感与现实应用.md'
+    date: '2026-12-29',
+    title: '断键重连',
+    kicker: 'DAY 02 · 万物分子局 · 6 关',
+    spark: '化学 · 分子键',
+    themeClass: 'p-rose',
+    sparkClass: 'spark-rose',
+    dotColor: '#fb7185',
+    venueTag: '瑞士分子图谱',
+    tagline: '亲手划断旧化学键、磁吸重组新分子——看 9 颗原子从汽化逃逸瞬间变液态燃焰！',
+    shortDesc: '划断旧键、磁吸拼出新分子，亲眼见证沸点飙升与燃烧放热。',
+    stagesCount: 6,
+    stageUnit: '关',
+    stageNames: ['伤口白泡泡', '装不住的酒精灯', '浴室毒气拆弹', '灶火的能量差价', '空气里的铁锁链', '气体织成保鲜膜'],
+    coverUrl: './assets/covers/day02_molecules.jpg?v=20261229v7',
+    coverPos: '50% 46%',
+    cardPos: '46% 48%',
+    playUrl: './Day02_断键重连/index.html',
+    reportUrl: './Day02_断键重连/reports/02_学科灵感与现实应用.md'
   },
   {
     id: 'day03',
@@ -63,34 +63,34 @@ window.DAILY_GAMES = [
     stagesCount: 6,
     stageUnit: '关',
     stageNames: ['小溪平桥', '碧江起拱', '满载瓜车', '古塔悬索', '双岸拉风', '汴水虹桥'],
-    coverUrl: './assets/covers/day03_bridge.jpg?v=20261229v5',
+    coverUrl: './assets/covers/day03_bridge.jpg?v=20261229v7',
     coverPos: '50% 42%',
     cardPos: '50% 45%',
     playUrl: './Day03_虹桥无钉/index.html',
     reportUrl: './Day03_虹桥无钉/reports/02_学科灵感与现实应用.md'
-  },
-  {
-    id: 'day04',
-    day: 'DAY 04',
-    date: '2026-12-29',
-    title: '断键重连',
-    kicker: 'DAY 04 · 万物分子局 · 6 关',
-    spark: '化学 · 分子键',
-    themeClass: 'p-rose',
-    sparkClass: 'spark-rose',
-    dotColor: '#fb7185',
-    venueTag: '瑞士分子图谱',
-    tagline: '亲手划断旧化学键、磁吸重组新分子——看 9 颗原子从汽化逃逸瞬间变液态燃焰！',
-    shortDesc: '划断旧键、磁吸拼出新分子，亲眼见证沸点飙升与燃烧放热。',
-    stagesCount: 6,
-    stageUnit: '关',
-    stageNames: ['伤口白泡泡', '装不住的酒精灯', '浴室毒气拆弹', '灶火的能量差价', '空气里的铁锁链', '气体织成保鲜膜'],
-    coverUrl: './assets/covers/day04_molecules.jpg?v=20261229v6',
-    coverPos: '50% 46%',
-    cardPos: '46% 48%',
-    playUrl: './Day04_断键重连/index.html',
-    reportUrl: './Day04_断键重连/reports/02_学科灵感与现实应用.md'
   }
 ];
 
-window.UPCOMING_GAMES = [];
+window.UPCOMING_GAMES = [
+  {
+    id: 'day04',
+    day: 'DAY 04',
+    title: '手搓大脑',
+    kicker: 'DAY 04 · 电灯的秘密 · 筹备预告',
+    spark: '计算机 · 逻辑门',
+    themeClass: 'p-violet',
+    sparkClass: 'spark-violet',
+    dotColor: '#a78bfa',
+    venueTag: '电灯与二进制',
+    badge: '筹备预告',
+    tagline: '从卧室楼梯双控灯拆起——串联与门、并联或门、双控异或门，亲手用铜线开关搓出 1+1=10！',
+    shortDesc: '从楼梯双控灯到与或非逻辑门，亲手用开关搓出 1+1=10 电脑大脑。',
+    stagesCount: 6,
+    stageUnit: '关',
+    stageNames: ['串联双锁(与门)', '并联双开(或门)', '反向开关(非门)', '楼梯双控(异或)', '半加进位器', '手搓 1+1=10'],
+    coverUrl: './assets/covers/day04_logic.jpg?v=20261229v7',
+    coverPos: '50% 48%',
+    cardPos: '50% 48%',
+    upcoming: true
+  }
+];

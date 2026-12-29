@@ -22,7 +22,7 @@ for (const fn of staticFiles) {
   assert(!/https?:\/\//i.test(txt), 'Found external URL in ' + fn);
   assert(!horrorRe.test(txt), 'Found forbidden word in ' + fn);
 }
-ok('Static compliance clean across all 7 Day 04 files');
+ok('Static compliance clean across all 7 Day 02 files');
 
 function findBondIdx(st, a, b) {
   return st.bonds.findIndex(x => (x.a === a && x.b === b) || (x.a === b && x.b === a));
@@ -142,4 +142,4 @@ function findBondIdx(st, a, b) {
   ok('Stage 6《气体织成保鲜膜》: 3-monomer catalyzed addition polymerization verified (0 unsaturated)');
 }
 
-console.log(`\n=== Day 04《断键重连：万物分子局》真 L3 化学全 6 关验收：${pass} 通过，0 失败 ===`);
+console.log(`\n=== Day 02《断键重连：万物分子局》真 L3 化学全 6 关验收：${pass} 通过，0 失败 ===`);
