@@ -14,7 +14,7 @@ window.DAILY_GAMES = [
     stagesCount: 8,
     stageUnit: '章',
     stageNames: ['暖猫晒阳', '三镜沸茶', '凸镜烤糖', '鱼缸捞鱼', '街坊配镜', '拐角广角', '隔空来电', '金沙震杯'],
-    coverUrl: './assets/covers/day01_loft.jpg',
+    coverUrl: './assets/covers/day01_loft.jpg?v=20261229a',
     mapPreviewUrl: './assets/covers/day01_map.jpg',
     playUrl: './Day01_妙手奇物局/game_3d_realistic/index.html',
     reportUrl: './Day01_妙手奇物局/reports/02_学科灵感与现实应用.md'
@@ -30,24 +30,25 @@ window.DAILY_GAMES = [
     stagesCount: 7,
     stageUnit: '单',
     stageNames: ['水垢紫铜壶', '焦油老铁锅', '绿锈青铜镜', '发黑银手镯', '铝壳胶片机', '假金宝瓶打假', '三材八音盒'],
-    coverUrl: './assets/covers/day02_workbench.jpg',
+    coverUrl: './assets/covers/day02_workbench.jpg?v=20261229a',
     playUrl: './Day02_巧手造物/index.html',
     reportUrl: './Day02_巧手造物/reports/02_学科灵感与现实应用.md'
-  }
-];
-
-window.UPCOMING_GAMES = [
+  },
   {
     id: 'day03',
     day: 'DAY 03',
+    date: '2026-12-29',
     title: '虹桥无钉',
     kicker: 'DAY 03 · 宋画编木拱桥',
-    badge: '筹备预告',
-    badgeStyle: 'muted',
-    tagline: '在青绿江岸不用一颗铁钉，亲手搭起木梁拱桥与麻绳悬索，迎着江风护送满载西瓜的小驴车稳稳过河。',
-    shortDesc: '不用一颗铁钉搭起编木拱桥与悬索，迎着江风护送满载西瓜的小驴车稳稳过河。',
+    tagline: '在青绿山水江岸不用一颗铁钉，亲手穿插杉木起拱、搭桁架、挂古塔麻绳悬索，迎着江风护送满载西瓜的小驴车稳稳过河，实时看见每根木梁的受力朱砂色变！',
+    shortDesc: '零铁钉编木起拱、三角桁架与古塔麻绳悬索，迎着江风护送满载西瓜的小驴车稳稳过河！',
     stagesCount: 6,
     stageUnit: '关',
-    coverUrl: './assets/covers/day03_bridge.jpg'
+    stageNames: ['小溪平桥', '碧江起拱', '满载瓜车', '古塔悬索', '双岸拉风', '汴水虹桥'],
+    coverUrl: './assets/covers/day03_bridge.jpg?v=20261229a',
+    playUrl: './Day03_虹桥无钉/index.html',
+    reportUrl: './Day03_虹桥无钉/reports/02_学科灵感与现实应用.md'
   }
 ];
+
+window.UPCOMING_GAMES = [];

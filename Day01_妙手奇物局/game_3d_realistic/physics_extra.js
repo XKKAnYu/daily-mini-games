@@ -1071,16 +1071,17 @@
         if (hy.lamp) {
           s7LegacyLampMeshes.forEach(function (m) { m.visible = false; });
           const lampObj = hy.lamp;
-          lampObj.name = 'Hunyuan_Stage7_EdisonLamp';
-          lampObj.position.set(s7GenX + 0.18, 0.024, -0.12);
-          lampObj.scale.setScalar(1.36);
+          lampObj.name = 'Hunyuan_Stage7_BrassLamp';
+          lampObj.position.set(s7GenX + 0.21, 0.024, -0.15);
+          lampObj.rotation.y = -0.35;
+          lampObj.scale.setScalar(0.78);
           lampObj.traverse(function (c) {
             if (c.isMesh) {
               c.castShadow = true;
               c.receiveShadow = true;
               if (c.material) {
                 c.material = c.material.clone();
-                c.material.envMapIntensity = 1.35;
+                c.material.envMapIntensity = 1.22;
                 c.material.emissive = new THREE.Color('#ff9d28');
                 c.material.emissiveIntensity = 0.05;
                 s7HunyuanLampMats.push(c.material);
@@ -1088,10 +1089,9 @@
             }
           });
           s7Group.add(lampObj);
-          // 透明琥珀梨形玻璃泡精准套在真实 3D 钨丝架外围！
-          s7BulbGlass.position.set(s7GenX + 0.18, 0.228, -0.12);
-          s7BulbGlass.scale.set(1.06, 1.24, 1.06);
-          s7BulbHalo.position.set(s7GenX + 0.18, 0.335, -0.12);
+          // 实心黄铜复古台灯自带一体玻璃灯罩，隐藏旧外置玻璃壳并把暖金光晕精准对齐灯罩内芯！
+          s7BulbGlass.visible = false;
+          s7BulbHalo.position.set(s7GenX + 0.20, 0.255, -0.06);
         }
         if (hy.coil) {
           const coilObj = hy.coil;

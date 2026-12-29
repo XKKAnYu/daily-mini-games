@@ -812,13 +812,13 @@
     }
     phLoaded.bind = function (kind, mat) {
       if (kind === 'oakFloor') {
-        loadMap('assets/pbr/oak_floor_diff.jpg', 3.4, 3.4, true, function (t) { mat.map = t; mat.color.set('#e8d2b2'); mat.needsUpdate = true; });
-        loadMap('assets/pbr/oak_floor_nor.jpg', 3.4, 3.4, false, function (t) { mat.normalMap = t; mat.normalScale = new THREE.Vector2(0.55, 0.55); mat.bumpMap = null; mat.needsUpdate = true; });
-        loadMap('assets/pbr/oak_floor_rough.jpg', 3.4, 3.4, false, function (t) { mat.roughnessMap = t; mat.roughness = 0.72; mat.needsUpdate = true; });
+        loadMap('assets/pbr/oak_floor_diff.jpg', 3.4, 3.4, true, function (t) { mat.map = t; mat.color.set('#d8b890'); mat.needsUpdate = true; });
+        loadMap('assets/pbr/oak_floor_nor.jpg', 3.4, 3.4, false, function (t) { mat.normalMap = t; mat.normalScale = new THREE.Vector2(0.42, 0.42); mat.bumpMap = null; mat.needsUpdate = true; });
+        mat.roughnessMap = null; mat.roughness = 0.88; mat.envMapIntensity = 0.22;
       } else if (kind === 'walnut') {
-        loadMap('assets/pbr/walnut_wood_diff.jpg', 1.8, 1.8, true, function (t) { mat.map = t; mat.color.set('#b8926a'); mat.needsUpdate = true; });
-        loadMap('assets/pbr/walnut_wood_nor.jpg', 1.8, 1.8, false, function (t) { mat.normalMap = t; mat.normalScale = new THREE.Vector2(0.55, 0.55); mat.bumpMap = null; mat.needsUpdate = true; });
-        loadMap('assets/pbr/walnut_wood_rough.jpg', 1.8, 1.8, false, function (t) { mat.roughnessMap = t; mat.roughness = 0.52; mat.needsUpdate = true; });
+        loadMap('assets/pbr/walnut_wood_diff.jpg', 1.8, 1.8, true, function (t) { mat.map = t; mat.color.set('#c49c74'); mat.needsUpdate = true; });
+        loadMap('assets/pbr/walnut_wood_nor.jpg', 1.8, 1.8, false, function (t) { mat.normalMap = t; mat.normalScale = new THREE.Vector2(0.45, 0.45); mat.bumpMap = null; mat.needsUpdate = true; });
+        mat.roughnessMap = null; mat.roughness = 0.82; mat.envMapIntensity = 0.30;
       } else if (kind === 'plaster') {
         loadMap('assets/pbr/plaster_wall_diff.jpg', 3.2, 2.2, true, function (t) { mat.map = t; mat.needsUpdate = true; });
         loadMap('assets/pbr/plaster_wall_nor.jpg', 3.2, 2.2, false, function (t) { mat.normalMap = t; mat.normalScale = new THREE.Vector2(0.45, 0.45); mat.bumpMap = null; mat.needsUpdate = true; });
@@ -834,15 +834,17 @@
   function applyRealisticPBR(rootObj) {
     const P = getPack();
     const PH = getPolyHavenPack();
+    const RIG = (typeof window !== 'undefined') ? window.StylizedTabletopRig : null;
     rootObj.traverse(function (obj) {
       if (!obj.isMesh || !obj.material) return;
       const m = obj.material;
       const n = (m.name || '') + ' ' + (obj.name || '');
 
       if (n.indexOf('OakFloor') >= 0 || obj.name === 'Room_Floor') {
-        m.map = P.oakFloor.map; m.bumpMap = P.oakFloor.bumpMap; m.bumpScale = 0.012;
-        m.roughness = 0.48; m.envMapIntensity = 0.75; m.color.set('#ffffff');
+        m.map = P.oakFloor.map; m.bumpMap = P.oakFloor.bumpMap; m.bumpScale = 0.010;
+        m.roughness = 0.88; m.metalness = 0.0; m.envMapIntensity = 0.22; m.color.set('#e4cca8');
         if (PH.bind) PH.bind('oakFloor', m);
+        if (RIG && RIG.patchWorldGobo) RIG.patchWorldGobo(m, { scale: 0.34, angle: 0.36, offX: 0.42, offZ: 0.46, strength: 0.78, key: 'd1_floor' });
       } else if (n.indexOf('Mat_ArtBotanical') >= 0 || obj.name === 'WallArt_Pic1') {
         m.map = P.artBotan; m.roughness = 0.72; m.color.set('#ffffff');
       } else if (n.indexOf('Mat_ArtLandscape') >= 0 || obj.name === 'WallArt_Pic2') {
@@ -881,33 +883,46 @@
         m.roughness = 0.62; m.envMapIntensity = 0.68;
       } else if (n.indexOf('OakWood') >= 0 || n.indexOf('M_WoodMid') >= 0 || n.indexOf('M_Bamboo') >= 0) {
         m.map = P.oakWood.map; m.bumpMap = P.oakWood.bumpMap; m.bumpScale = 0.010;
-        m.roughness = 0.44; m.envMapIntensity = 0.68; m.color.set('#d9b68e');
+        m.roughness = 0.78; m.metalness = 0.0; m.envMapIntensity = 0.48; m.color.set('#dfc09a');
+        if (RIG && RIG.patchWorldGobo) RIG.patchWorldGobo(m, { scale: 0.34, angle: 0.36, offX: 0.42, offZ: 0.46, strength: 0.62, key: 'd1_oak' });
       } else if (n.indexOf('WalnutWood') >= 0 || n.indexOf('M_WoodDark') >= 0) {
         m.map = P.walnut.map; m.bumpMap = P.walnut.bumpMap; m.bumpScale = 0.010;
-        m.roughness = 0.38; m.envMapIntensity = 0.72; m.color.set('#d8c0a4');
+        m.roughness = 0.76; m.metalness = 0.0; m.envMapIntensity = 0.52; m.color.set('#d8c0a4');
         if (PH.bind) PH.bind('walnut', m);
+        if (RIG && RIG.patchWorldGobo) RIG.patchWorldGobo(m, { scale: 0.34, angle: 0.36, offX: 0.42, offZ: 0.46, strength: 0.56, key: 'd1_walnut' });
       } else if (n.indexOf('BirchWood') >= 0 || n.indexOf('M_WoodLight') >= 0) {
         m.map = P.oakWood.map; m.bumpMap = P.oakWood.bumpMap; m.bumpScale = 0.009;
-        m.roughness = 0.46; m.envMapIntensity = 0.62; m.color.set('#cca47a');
+        m.roughness = 0.78; m.metalness = 0.0; m.envMapIntensity = 0.46; m.color.set('#d4b088');
+        if (RIG && RIG.patchWorldGobo) RIG.patchWorldGobo(m, { scale: 0.34, angle: 0.36, offX: 0.42, offZ: 0.46, strength: 0.58, key: 'd1_birch' });
       } else if (n.indexOf('Plaster') >= 0 || n.indexOf('Wall_') >= 0 || n.indexOf('M_WallCream') >= 0 || obj.name === 'Room_Ceiling') {
-        m.bumpMap = P.plaster; m.bumpScale = 0.010; m.roughness = 0.92; m.envMapIntensity = 0.34;
-        m.color.set(obj.name === 'Room_Ceiling' ? '#9e7e5c' : '#d8c7ad');
+        if (obj.name === 'Room_Ceiling') {
+          const cm = m.clone();
+          cm.bumpMap = P.plaster; cm.bumpScale = 0.012; cm.roughness = 0.94; cm.metalness = 0.0; cm.envMapIntensity = 0.28;
+          cm.color.set('#9e7e5c');
+          obj.material = cm;
+          return;
+        }
+        m.bumpMap = P.plaster; m.bumpScale = 0.012; m.roughness = 0.94; m.metalness = 0.0; m.envMapIntensity = 0.28;
+        m.color.set('#e6d8c3');
         if (PH.bind) PH.bind('plaster', m);
+        if (RIG && RIG.patchWorldGobo) RIG.patchWorldGobo(m, { scale: 0.32, angle: 0.36, offX: 0.42, offZ: 0.46, strength: 0.74, key: 'd1_wall' });
       } else if (n.indexOf('M_PaveLight') >= 0 || obj.name === 'Corner_Ground') {
         m.map = P.paver.map; m.bumpMap = P.paver.bumpMap; m.bumpScale = 0.012;
-        m.roughness = 0.80; m.color.set('#ffffff');
+        m.roughness = 0.84; m.color.set('#ffffff');
       } else if (n.indexOf('M_PaveRoad') >= 0 || obj.name.indexOf('Corner_Road') >= 0) {
-        m.bumpMap = P.pebble.bumpMap; m.bumpScale = 0.010; m.roughness = 0.86; m.color.set('#7b8794');
+        m.bumpMap = P.pebble.bumpMap; m.bumpScale = 0.010; m.roughness = 0.88; m.color.set('#7b8794');
       } else if (n.indexOf('SofaLinen') >= 0 || n.indexOf('Pillow') >= 0 || n.indexOf('ThrowBlanket') >= 0) {
-        m.bumpMap = P.linen.bumpMap; m.bumpScale = 0.015; m.roughness = 0.90; m.envMapIntensity = 0.32;
-        if (n.indexOf('SofaLinen') >= 0) m.color.set('#dfd1bb');
+        m.bumpMap = P.linen.bumpMap; m.bumpScale = 0.015; m.roughness = 0.92; m.metalness = 0.0; m.envMapIntensity = 0.28;
+        if (n.indexOf('SofaLinen') >= 0) m.color.set('#e6d9c5');
         if (PH.bind) PH.bind('linen', m);
+        if (RIG && RIG.patchStylizedWash) RIG.patchStylizedWash(m, { nonMetal: true, minRough: 0.84, maxRough: 0.94, key: 'd1_linen' });
       } else if (n.indexOf('LinenCurtain') >= 0 || n.indexOf('Curtain_') >= 0) {
         m.map = P.curtain.map; m.bumpMap = P.curtain.bumpMap; m.bumpScale = 0.010;
-        m.roughness = 0.88; m.envMapIntensity = 0.34; m.color.set('#e5d5bc');
+        m.roughness = 0.90; m.metalness = 0.0; m.envMapIntensity = 0.30; m.color.set('#eadbc3');
       } else if (n.indexOf('WoolRug') >= 0 || n.indexOf('RugBorder') >= 0) {
         m.map = P.woolRug.map; m.bumpMap = P.woolRug.bumpMap; m.bumpScale = 0.018;
-        m.roughness = 0.94; m.envMapIntensity = 0.25; m.color.set('#ffffff');
+        m.roughness = 0.95; m.metalness = 0.0; m.envMapIntensity = 0.22; m.color.set('#ffffff');
+        if (RIG && RIG.patchWorldGobo) RIG.patchWorldGobo(m, { scale: 0.34, angle: 0.36, offX: 0.42, offZ: 0.46, strength: 0.80, key: 'd1_rug' });
       } else if (n.indexOf('MirrorGlass') >= 0 || n.indexOf('Mirror_Glass') >= 0) {
         m.metalness = 0.98; m.roughness = 0.03; m.envMapIntensity = 1.85;
       } else {

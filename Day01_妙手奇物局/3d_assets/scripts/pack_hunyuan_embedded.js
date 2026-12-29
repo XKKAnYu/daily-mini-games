@@ -9,7 +9,7 @@ const MAP = {
   cat:       '01_ginger_cat_web.glb',
   kettle:    '02_copper_kettle_web.glb',
   mirror:    '03_brass_mirror_web.glb',
-  lamp:      '04_edison_lamp_web.glb',
+  lamp:      '15_brass_table_lamp_web.glb',
   coil:      '05_copper_coil_gen_web.glb',
   magnifier: '06_vintage_magnifier_web.glb',
   sofa:      '07_linen_sofa_web.glb',
@@ -17,7 +17,9 @@ const MAP = {
   book:      '09_vintage_storybook_web.glb',
   scooter:   '10_retro_scooter_web.glb',
   speaker:   '11_vintage_speaker_web.glb',
-  duck:      '12_rubber_duck_web.glb'
+  duck:      '12_rubber_duck_web.glb',
+  mallow:    '13_marshmallow_stand_web.glb',
+  bookcase:  '14_vintage_bookcase_web.glb'
 };
 
 const out = {};

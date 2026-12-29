@@ -223,9 +223,12 @@
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   wrap.appendChild(renderer.domElement);
 
-  // 挂载写实 PMREM 室内物理环境光反射 + 家具接触阴影 AO + 午后微尘粒子 + 阁楼胡桃木梁/黄铜马灯/丁达尔光幕！
+  // 挂载路线 1 暖阳风格化 Studio PMREM + 家具接触阴影 AO + 午后微尘粒子 + 阁楼胡桃木梁！
   const PBR = window.RealisticPBR;
-  if (PBR) {
+  const RIG = window.StylizedTabletopRig;
+  if (RIG && RIG.createWarmStudioEnv) {
+    scene.environment = RIG.createWarmStudioEnv(renderer);
+  } else if (PBR) {
     scene.environment = PBR.createSunlitPMREM(renderer);
   }
   const contactShadowGroup = PBR ? PBR.createContactShadows() : null;
@@ -234,15 +237,16 @@
   if (dustMotes) scene.add(dustMotes);
   let loftAtmosphereGroup = null;
 
-  // 2. 电影级午后暖阳老阁楼光影（压暗背光阴影面 + 拉升西窗暖金主阳对比 + 2048 静态烘焙软阴影！）
-  scene.add(new THREE.HemisphereLight('#ffebd2', '#4c331e', 0.48));
+  // 2. 路线 1 暖杏金 (#FFE0A3) × 冷薰衣草紫灰 (#BCB6DC) 双色温斜阳箱庭布光！
+  scene.add(new THREE.HemisphereLight('#f6ecdf', '#8b7486', 0.84));
 
-  const windowSun = new THREE.DirectionalLight('#ffd392', 3.35);
+  const windowSun = new THREE.DirectionalLight('#ffe0a3', 2.48);
   windowSun.position.set(-6.8, 5.1, 2.6);
   windowSun.target.position.set(0.4, 0.8, -0.6);
   windowSun.castShadow = true;
-  windowSun.shadow.mapSize.set(2048, 2048);
-  windowSun.shadow.radius = 2.8;
+  const isMobShadow = window.innerWidth <= 680;
+  windowSun.shadow.mapSize.set(isMobShadow ? 1024 : 1536, isMobShadow ? 1024 : 1536);
+  windowSun.shadow.radius = 3.2;
   windowSun.shadow.camera.near = 0.5;
   windowSun.shadow.camera.far = 22;
   windowSun.shadow.camera.left = -6.5;
@@ -253,7 +257,12 @@
   windowSun.shadow.normalBias = 0.020;
   scene.add(windowSun, windowSun.target);
 
-  const roomSoft = new THREE.PointLight('#ffcf86', 1.15, 13.5, 1.45);
+  // 冷薰衣草紫灰轮廓补光（与 Day 02《巷口焕新铺》视觉语言 100% 统一！）
+  const coolRimLight = new THREE.DirectionalLight('#bcb6dc', 0.72);
+  coolRimLight.position.set(5.6, 3.8, -3.4);
+  scene.add(coolRimLight);
+
+  const roomSoft = new THREE.PointLight('#ffdda2', 0.68, 13.5, 1.45);
   roomSoft.position.set(0.5, 2.55, 0.1);
   scene.add(roomSoft);
 
@@ -1031,18 +1040,18 @@
     1: {
       sub: '第 1 关 · 叫醒瞌睡橘猫（单面镜暖阳：最高约 39°C）',
       goalTemp: 38,
-      status: '拖镜子或拉滑杆照暖橘猫 · WASD/滚轮可自由漫步，空白处拖拽可 360° 环顾',
+      status: '拖镜子或拉滑杆照暖橘猫 · 空白处拖拽可环顾',
       winTitle: '暖阳入怀！小橘猫晒到暖洋洋的 38°C 阳光',
       why: '<b>为什么只有 38°C 左右：</b>普通平面镜只给阳光拐弯、<b>不聚光</b>，还损耗约 10% 反射能量，所以照在身上就跟直接晒太阳一样暖和（35–42°C），绝不会烫伤小猫！',
       use: '<b>现实里怎么用：</b>家里北向房间借光、调汽车后视镜都靠平面镜“入射角 = 反射角”；想把温度升更高，去下一关试试多面镜子叠光吧！',
-      fpEye: new THREE.Vector3(-2.05, 1.66, 2.52),
-      fpYaw: -0.78, fpPitch: -0.22,
+      fpEye: new THREE.Vector3(-1.88, 2.34, 2.58),
+      fpYaw: -0.74, fpPitch: -0.50,
       stageEye: new THREE.Vector3(0.45, 4.45, 1.35),
       stageLook: new THREE.Vector3(0.45, 0.85, 0.65),
       stageFov: 54, stageHideCeiling: true,
       topEye: ROOM_PANORAMA_EYE,
       topLook: ROOM_PANORAMA_LOOK,
-      fov: 62, topFov: 78
+      fov: 54, topFov: 78
     },
     2: {
       sub: '第 2 关 · 三镜叠光烧开茶壶（1镜44°C → 2镜76°C → 3镜100°C沸腾！）',
@@ -1051,14 +1060,14 @@
       winTitle: '茶沸生烟！3 倍阳光叠光冲破 100°C 沸腾',
       why: '<b>为什么 1 镜停在 44°C、3 镜就能冲上 100°C：</b>每增加 1 面平面镜对准同一点，单位面积接受到的太阳辐射功率就叠加 1 倍！散热追不上吸热，水温便一路冲破沸点！',
       use: '<b>现实里的超级工程：</b>我国<b>甘肃敦煌超级镜子发电站</b>就是用 1.2 万面普通平面镜同时对准中央高塔叠光，把塔顶熔盐加热到 <b>565°C</b> 来日夜发电！',
-      fpEye: new THREE.Vector3(-0.22, 1.64, 1.52),
-      fpYaw: -0.05, fpPitch: -0.24,
+      fpEye: new THREE.Vector3(-0.26, 2.30, 1.62),
+      fpYaw: -0.04, fpPitch: -0.54,
       stageEye: new THREE.Vector3(-0.35, 4.25, -0.75),
       stageLook: new THREE.Vector3(-0.35, 0.75, -1.35),
       stageFov: 52, stageHideCeiling: true,
       topEye: ROOM_PANORAMA_EYE,
       topLook: ROOM_PANORAMA_LOOK,
-      fov: 58, topFov: 78
+      fov: 54, topFov: 78
     },
     3: {
       sub: '第 3 关 · 放大镜聚光烤棉花糖（离焦仅 45°C → 焦距点瞬间飙破 240°C！）',
@@ -1067,14 +1076,14 @@
       winTitle: '金黄焦糖！放大镜焦点瞬间突破 240°C',
       why: '<b>为什么同样是阳光，聚成一点就能飙到 260°C+：</b>双凸透镜把一整片阳光的能量压缩进极小焦斑，单位面积能量密度暴增数百上千倍；稍微离焦光斑散开，温度立刻跌回 45°C！',
       use: '<b>现实里的保命避坑：</b>夏天烈日下，<b>千万别把透明矿泉水瓶、老花镜、水晶球留在汽车中控台或窗台</b>——一旦焦距正好落在座椅上，几分钟就会飙破 250°C 引燃！',
-      fpEye: new THREE.Vector3(-2.30, 1.42, 2.66),
-      fpYaw: 0.14, fpPitch: -0.32,
+      fpEye: new THREE.Vector3(-2.26, 1.96, 2.66),
+      fpYaw: 0.12, fpPitch: -0.58,
       stageEye: new THREE.Vector3(-2.42, 1.14, 2.72),
       stageLook: new THREE.Vector3(-2.42, 1.10, 1.75),
       stageFov: 56, stageHideCeiling: false,
       topEye: ROOM_PANORAMA_EYE,
       topLook: ROOM_PANORAMA_LOOK,
-      fov: 62, topFov: 78
+      fov: 54, topFov: 78
     },
     4: {
       sub: '第 4 关 · 玻璃鱼缸捞金鱼（光的折射 · 水折射率 n = 1.333）',
@@ -1082,14 +1091,14 @@
       winTitle: '稳稳入网！你识破了水面折射的“变浅错觉”',
       why: '<b>为什么鱼看起来比实际更浅：</b>水里的光斜着穿出水面进入空气时，会偏离法线发生<b>折射（斯涅尔定律 n₁sinθ₁ = n₂sinθ₂，水 n ≈ 1.333）</b>。大脑习惯按直线往回推，所以看到的是抬高约 1/3 的“虚像”，真鱼其实藏在更深处！',
       use: '<b>现实里的防溺水常识：</b>清澈见底的溪水、泳池、海滩，<b>实际水深永远比你肉眼看起来深约 1/3</b>！所以野游下水千万别凭眼看觉得浅就贸然踩下去！',
-      fpEye: new THREE.Vector3(-2.55, 1.50, -0.88),
-      fpYaw: 0.04, fpPitch: -0.30,
+      fpEye: new THREE.Vector3(-2.55, 2.04, -0.82),
+      fpYaw: 0.04, fpPitch: -0.54,
       stageEye: new THREE.Vector3(-2.55, 1.08, -1.02),
       stageLook: new THREE.Vector3(-2.55, 1.05, -2.35),
       stageFov: 44, stageHideCeiling: false,
       topEye: ROOM_PANORAMA_EYE,
       topLook: ROOM_PANORAMA_LOOK,
-      fov: 52, topFov: 78
+      fov: 48, topFov: 78
     },
     5: {
       sub: '第 5 关 · 找回高清世界（仅镜片内变清晰，镜外保持模糊；点【本关全局】看 3D 眼球光路！）',
@@ -1127,14 +1136,14 @@
       winTitle: '钨丝流金！你亲手点亮了法拉第交流发电机',
       why: '<b>为什么磁铁停在线圈里电压=0、一动就发交流电：</b>根据<b>法拉第电磁感应定律 |ε| = N·|dΦ/dt|</b>，只有当穿过线圈的磁通量<b>发生变化</b>时才会产生感应电动势！匝数 N 越多（300匝）、推拉切割越快，电压越高；来回推拉方向反转，指针正负摆动就是<b>交流电（AC）</b>！左侧红铜管虽不吸磁，但磁铁下落激起环形<b>涡流</b>产生向上阻力（楞次定律），让它像慢动作一样悬降！',
       use: '<b>现实里的超级科技：</b>三峡水电站与风力发电机就是靠转动磁铁切割巨型线圈发电；高铁与过山车的<b>无接触涡流刹车</b>（没刹车片磨损）靠的就是红铜管同款楞次定律；手机无线充电与电磁炉也全靠电磁感应！',
-      fpEye: new THREE.Vector3(-0.13, 1.36, 0.96),
-      fpYaw: Math.PI, fpPitch: -0.22,
+      fpEye: new THREE.Vector3(-0.13, 1.74, 0.94),
+      fpYaw: Math.PI, fpPitch: -0.44,
       stageEye: new THREE.Vector3(-0.13, 1.06, 1.12),
       stageLook: new THREE.Vector3(-0.13, 1.04, 2.38),
       stageFov: 44, stageHideCeiling: false,
       topEye: ROOM_PANORAMA_SOUTH_EYE,
       topLook: ROOM_PANORAMA_SOUTH_LOOK,
-      fov: 54, topFov: 76
+      fov: 50, topFov: 76
     },
     8: {
       sub: '第 8 关 · 震碎高脚杯（声学共振 · 克拉尼驻波沙画 + 受迫共振峰）',
@@ -1142,14 +1151,14 @@
       winTitle: '声震玉碎！精准共振震碎水晶高脚杯',
       why: '<b>为什么大声乱叫震不碎，对准单一频率却能震碎：</b>每个物体都有自己的<b>固有频率 f₀</b>（空杯 587Hz，加半杯水增大质量 m 后 f₀ = (1/2π)√(k/m) 降到 440Hz）。当外界声波频率恰好等于 f₀ 时发生<b>共振</b>，每一次振动都顺着节拍叠加能量，振幅瞬间飙升数十倍突破玻璃极限！右侧沙盘的几何图案就是金属板上的<b>克拉尼驻波节线</b>。',
       use: '<b>现实里的生死与前沿应用：</b>军队过桥要“便步走”防共振垮桥（1940年塔科马大桥就是被风振垮的）；台北 101 大楼顶层挂着 660 吨大钢球就是为了抵消台风共振；医院<b>核磁共振（MRI）</b>和微波炉加热水分子用的都是精准共振原理！',
-      fpEye: new THREE.Vector3(1.03, 1.34, 1.00),
-      fpYaw: Math.PI, fpPitch: -0.22,
+      fpEye: new THREE.Vector3(1.03, 1.74, 0.98),
+      fpYaw: Math.PI, fpPitch: -0.44,
       stageEye: new THREE.Vector3(1.03, 1.04, 1.14),
       stageLook: new THREE.Vector3(1.03, 1.01, 2.38),
       stageFov: 42, stageHideCeiling: false,
       topEye: ROOM_PANORAMA_SOUTH_EYE,
       topLook: ROOM_PANORAMA_SOUTH_LOOK,
-      fov: 52, topFov: 76
+      fov: 48, topFov: 76
     }
   };
 
@@ -1348,13 +1357,13 @@
     return bytes.buffer;
   }
 
-  function prepHunyuanMesh(rootObj, envBoost) {
+  function prepHunyuanMesh(rootObj, envBoost, washOpts) {
     rootObj.traverse(function (c) {
       if (c.isMesh) {
         c.castShadow = true;
         c.receiveShadow = true;
         if (c.material) {
-          c.material.envMapIntensity = envBoost || 1.15;
+          c.material.envMapIntensity = envBoost || 0.95;
           if (c.name.indexOf('Mirror_Glass') >= 0) {
             c.material.metalness = 0.96;
             c.material.roughness = 0.04;
@@ -1368,6 +1377,8 @@
             c.material.color = new THREE.Color('#d8f1ff');
             c.material.depthWrite = false;
             c.castShadow = false;
+          } else if (RIG && RIG.patchStylizedWash && !(washOpts && washOpts.skipWash)) {
+            RIG.patchStylizedWash(c.material, Object.assign({ forceMatte: true, minRough: 0.62, maxRough: 0.88, key: 'd1_hy' }, washOpts || {}));
           }
         }
       }
@@ -1534,7 +1545,7 @@
       s6Targets[1].add(sc);
     }
 
-    // 9. 第 7 & 第 8 关南墙奇物长台：爱迪生钨丝灯 + 维多利亚铜线圈座 + 复古胡桃木黄铜号角音箱
+    // 9. 第 7 & 第 8 关南墙奇物长台：实心黄铜灯 + 维多利亚铜线圈座 + 复古胡桃木黄铜号角音箱
     if (southBench && southBench.applyHunyuanProps) {
       southBench.applyHunyuanProps({
         lamp: hunyuanScenes.lamp,
@@ -1543,12 +1554,59 @@
       });
     }
 
+    // 9B. 第 3 关烤棉花糖架（替换纯白大塑料球 Mallow_Puff*，保留受热烤焦变色与焦糖粒子！）
+    if (hunyuanScenes.mallow && mallowRoot) {
+      mallowRoot.children.forEach(function (ch) { ch.visible = false; });
+      const ml = hunyuanScenes.mallow;
+      ml.name = 'Hunyuan_MarshmallowStand';
+      prepHunyuanMesh(ml, 0.86, { nonMetal: true, minRough: 0.78, maxRough: 0.94, key: 'd1_mallow' });
+      ml.scale.setScalar(1.08);
+      ml.rotation.y = -Math.PI / 2;
+      mallowRoot.add(ml);
+      mallowPuffMats = [];
+      ml.traverse(function (c) {
+        if (c.isMesh && c.material) {
+          c.material = c.material.clone();
+          mallowPuffMats.push(c.material);
+        }
+      });
+    }
+
+    // 9C. 东墙复古胡桃木精装书架（替换橙色毛坯方块 Shelf_*，100% 统一暖阳手作质感！）
+    if (hunyuanScenes.bookcase && roomRoot) {
+      roomRoot.traverse(function (o) {
+        if (o.isMesh && o.name.indexOf('Shelf_') === 0) o.visible = false;
+      });
+      const bc = hunyuanScenes.bookcase;
+      bc.name = 'Hunyuan_VintageBookcase';
+      prepHunyuanMesh(bc, 0.78, { nonMetal: true, minRough: 0.78, maxRough: 0.92, key: 'd1_bookcase' });
+      bc.position.set(3.48, 0.0, -0.75);
+      bc.rotation.y = -Math.PI / 2;
+      bc.scale.setScalar(0.96);
+      roomRoot.add(bc);
+      bc.traverse(function (c) { if (c.isMesh) occluders.push(c); });
+    }
+
+    // 9D. 北墙书桌复古实心黄铜台灯（替换旧圆锥 StudyLamp_*，彻底消灭所有简陋低模灯！）
+    if (hunyuanScenes.lamp && roomRoot) {
+      roomRoot.traverse(function (o) {
+        if (o.isMesh && o.name.indexOf('StudyLamp_') === 0) o.visible = false;
+      });
+      const sl = hunyuanScenes.lamp.clone(true);
+      sl.name = 'Hunyuan_StudyDeskLamp';
+      prepHunyuanMesh(sl, 1.15, { forceMatte: false, minRough: 0.30, maxRough: 0.56, key: 'd1_studylamp' });
+      sl.position.set(3.16, 0.773, -2.56);
+      sl.rotation.y = -0.55;
+      sl.scale.setScalar(0.92);
+      roomRoot.add(sl);
+    }
+
     // 10. 全面精修所有室内外剩余薄弱造景（西窗外立体梧桐树与暖云晴空 + 鱼缸摇曳水草与编织渔网 + 第 6 关欧式红陶花丛/砖石壁灯小院 + 棉花糖黄铜座！）
     if (PBR) {
       if (PBR.upgradeOutdoorWindowView) PBR.upgradeOutdoorWindowView(roomRoot);
       if (PBR.upgradeAquariumAndNet) s4WeedBlades = PBR.upgradeAquariumAndNet(s4AqRoot, s4NetRoot) || [];
       if (PBR.upgradeStage6Courtyard) PBR.upgradeStage6Courtyard(s6CornerRoot);
-      if (PBR.upgradeMarshmallowAndLamp) PBR.upgradeMarshmallowAndLamp(mallowRoot, roomRoot);
+      if (PBR.upgradeMarshmallowAndLamp) PBR.upgradeMarshmallowAndLamp(hunyuanScenes.mallow ? null : mallowRoot, roomRoot);
     }
   }
 
@@ -1589,13 +1647,18 @@
     let initStage = 1;
     let openMapOnBoot = false;
     try {
-      const h = window.location.hash || '';
+      const h = (window.location.search || '') + ' ' + (window.location.hash || '');
       const sm = h.match(/stage=(\d+)/);
       if (sm) {
         const parsed = Number(sm[1]);
         if (parsed >= 1 && parsed <= 8) initStage = parsed;
       }
       if (h.indexOf('map=1') >= 0) openMapOnBoot = true;
+      if (h.indexOf('cover=1') >= 0) {
+        document.body.classList.add('cover-mode');
+        showTheory = false;
+        deskProtractorGroup.visible = false;
+      }
     } catch (e) {}
     camera.position.copy(STAGE_META[initStage].fpEye);
     loadStage(initStage);
@@ -1873,6 +1936,21 @@
         const key = kv[0], b64 = kv[1];
         try {
           loader.parse(decodeB64(b64), '', function (gltf) {
+            if (RIG && RIG.patchStylizedWash && key !== 'goldfish') {
+              const isMetalProp = (key === 'kettle' || key === 'mirror' || key === 'magnifier' || key === 'coil' || key === 'lamp');
+              gltf.scene.traverse(function (o) {
+                if (!o.isMesh || !o.material) return;
+                const mn = (o.name || '') + ' ' + (o.material.name || '');
+                if (mn.indexOf('Glass') >= 0 || mn.indexOf('Lens') >= 0 || o.material.transparent) return;
+                RIG.patchStylizedWash(o.material, {
+                  forceMatte: !isMetalProp,
+                  nonMetal: !isMetalProp,
+                  minRough: isMetalProp ? 0.28 : 0.78,
+                  maxRough: isMetalProp ? 0.52 : 0.92,
+                  key: 'hy_' + key
+                });
+              });
+            }
             hunyuanScenes[key] = gltf.scene;
             if (--rem === 0) finishAssetLoad();
           }, function () {
@@ -1908,7 +1986,7 @@
     btnViewPano.classList.toggle('hidden', currentStage === 6);
     if (viewMenuLbl) {
       const isMob = window.innerWidth <= 680;
-      viewMenuLbl.textContent = isMob ? '视角' : (mode === 'fp' ? '自由视角' : (mode === 'stage' ? '本关全局' : '全屋全景'));
+      viewMenuLbl.textContent = isMob ? '视角' : (mode === 'fp' ? '箱庭视角' : (mode === 'stage' ? '本关全局' : '全屋全景'));
     }
     if (viewPopover) viewPopover.classList.add('hidden');
 

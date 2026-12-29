@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#ece0c8" />
+  <title>虹桥无钉</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-bridge">
+    <!-- 宋画青绿低模 3D 长卷画布（点选或拖拽两枚木榫节点即搭梁，拖空白处可微调视角） -->
+    <main id="stage-wrap" class="stage-wrap">
+      <canvas id="bridge-canvas"></canvas>
+    </main>
+
+    <!-- 顶部宣纸墨线悬浮栏 -->
+    <header class="hud-top">
+      <div class="hud-left">
+        <button id="btn-back-portal" class="paper-pill" title="返回《每天一个小游戏》展馆">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+          <span class="lbl-desk">返回展馆</span>
+          <span class="lbl-mob">展馆</span>
+        </button>
+      </div>
+
+      <div class="chapter-switcher">
+        <button id="btn-prev" class="chap-arrow" title="上一关" aria-label="上一关">‹</button>
+        <button id="btn-open-gallery" class="chap-trigger" title="打开六卷虹桥图录">
+          <span id="chap-label">1/6 · 小溪平桥</span>
+          <span class="chap-caret">▾</span>
+        </button>
+        <button id="btn-next" class="chap-arrow" title="下一关" aria-label="下一关">›</button>
+      </div>
+
+      <div class="hud-tools">
+        <button id="btn-stress" class="paper-pill active" title="显示/隐藏朱砂受力线">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>
+          <span class="lbl-desk">受力线</span>
+        </button>
+        <button id="btn-hint" class="paper-pill" title="查看本关构桥提点">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V16h8v-1.3A7 7 0 0 0 12 2z"/></svg>
+          <span class="lbl-desk">提点</span>
+        </button>
+        <button id="btn-blueprint" class="paper-pill" title="一键载入参考构造（学习拆解用）">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+          <span class="lbl-desk">示例</span>
+        </button>
+        <button id="btn-reset" class="paper-sq" title="清空重搭 (R)" aria-label="重搭">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+        </button>
+        <button id="btn-mute" class="paper-sq" title="开关音效" aria-label="开关音效">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- 力学状态微条（预算 / 峰值受力 / 江风提示） -->
+    <div class="tele-strip">
+      <div id="pill-budget" class="tele-pill"><i class="dot"></i><span id="txt-budget">工料 72 / 145 贯</span></div>
+      <div id="pill-stress" class="tele-pill"><i class="dot"></i><span id="txt-stress">峰值受力 0%</span></div>
+      <div id="pill-wind" class="tele-pill wind hidden"><i class="dot"></i><span id="txt-wind">江风阵阵</span></div>
+    </div>
+
+    <!-- 实时反馈提示条 -->
+    <div id="toast-msg" class="toast-msg">点选或拖拽两枚亮起的木榫节点即可搭梁，搭好后点击「放车过桥」试压！</div>
+
+    <!-- 底部 ≤54px 宣纸极简工具栏 -->
+    <section class="craft-dock" aria-label="造桥工坊工具栏">
+      <div class="mat-group">
+        <button class="mat-btn" data-mat="deck" id="btn-mat-deck">
+          <span class="mat-swatch sw-deck"></span>
+          <span>桥面</span>
+          <span class="mat-cost">12贯/米</span>
+        </button>
+        <button class="mat-btn active" data-mat="timber" id="btn-mat-timber">
+          <span class="mat-swatch sw-timber"></span>
+          <span>杉木梁</span>
+          <span class="mat-cost">9贯/米</span>
+        </button>
+        <button class="mat-btn" data-mat="rope" id="btn-mat-rope">
+          <span class="mat-swatch sw-rope"></span>
+          <span>麻悬索</span>
+          <span class="mat-cost">5贯/米</span>
+        </button>
+      </div>
+
+      <span class="dock-div"></span>
+
+      <button id="btn-erase" class="dock-icon-btn" title="拆除构件（桌面右键可直接拆）" aria-label="拆除">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
+      </button>
+      <button id="btn-undo" class="dock-icon-btn" title="撤销上一步 (Ctrl+Z)" aria-label="撤销">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+      </button>
+
+      <span class="dock-div"></span>
+
+      <button id="btn-run" class="run-btn">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+        <span id="txt-run">放车过桥</span>
+      </button>
+    </section>
+
+    <!-- 虹桥落成朱印铭牌 -->
+    <section id="win-plaque" class="win-plaque hidden">
+      <div class="plaque-head">
+        <div class="plaque-title-wrap">
+          <span class="wax-stamp">虹桥落成</span>
+          <div id="win-title" class="win-title">小溪平桥</div>
+        </div>
+        <button id="btn-win-close" class="gal-close" aria-label="收起">✕</button>
+      </div>
+      <div class="win-stats">
+        <span id="ws-stress" class="ws-chip">峰值受力 28%</span>
+        <span id="ws-cost" class="ws-chip">耗费工料 118 / 145 贯</span>
+      </div>
+      <div class="parchment-body">
+        <div id="win-why" class="p-line"></div>
+        <div class="p-div"></div>
+        <div id="win-use" class="p-line"></div>
+      </div>
+      <div class="plaque-btns">
+        <button id="btn-win-replay" class="btn-sub">继续改良</button>
+        <button id="btn-win-next" class="btn-main">下一卷 →</button>
+        <button id="btn-win-portal" class="btn-main hidden">六卷圆满 · 回展馆 →</button>
+      </div>
+    </section>
+
+    <!-- 六卷宋画选关图录 -->
+    <div id="gallery-overlay" class="gallery-overlay hidden" role="dialog" aria-modal="true" aria-label="虹桥无钉六卷选关">
+      <div class="gallery-modal">
+        <div class="gal-head">
+          <h2>虹桥无钉 · 北宋六卷造桥图录</h2>
+          <div class="gal-right">
+            <span id="gal-prog">已落成 0 / 6 卷</span>
+            <button id="btn-close-gallery" class="gal-close" aria-label="关闭">✕</button>
+          </div>
+        </div>
+        <div id="gal-grid" class="gal-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <script defer src="vendor/three.global.js"></script>
+  <script defer src="vendor/OrbitControls.global.js"></script>
+  <script defer src="audio.js"></script>
+  <script defer src="engine.js"></script>
+  <script defer src="main.js"></script>
+</body>
+</html>
