@@ -265,8 +265,8 @@
 
     .cards {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 18px;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
     }
 
     .g-poster {
@@ -286,6 +286,7 @@
     .g-poster.p-blue:hover, .g-poster.p-blue.active-card { border-color: rgba(56, 189, 248, 0.78); box-shadow: 0 22px 48px rgba(2, 132, 199, 0.28); }
     .g-poster.p-gold:hover, .g-poster.p-gold.active-card { border-color: rgba(245, 196, 81, 0.80); box-shadow: 0 22px 48px rgba(217, 119, 6, 0.28); }
     .g-poster.p-teal:hover, .g-poster.p-teal.active-card { border-color: rgba(45, 212, 191, 0.78); box-shadow: 0 22px 48px rgba(15, 118, 110, 0.30); }
+    .g-poster.p-rose:hover, .g-poster.p-rose.active-card { border-color: rgba(251, 113, 133, 0.80); box-shadow: 0 22px 48px rgba(190, 18, 60, 0.28); }
 
     .p-art {
       position: absolute;
@@ -326,6 +327,7 @@
     .spark-blue { background: rgba(2, 132, 199, 0.9); color: #fff; }
     .spark-gold { background: rgba(217, 119, 6, 0.92); color: #fff; }
     .spark-teal { background: rgba(15, 118, 110, 0.92); color: #fff; }
+    .spark-rose { background: rgba(190, 18, 60, 0.90); color: #fff; }
 
     .p-bottom {
       position: absolute;
@@ -350,6 +352,10 @@
       color: var(--ink-dim);
       padding-top: 6px;
       letter-spacing: 0.4px;
+    }
+
+    @media (max-width: 1120px) {
+      .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
 
     @media (max-width: 920px) {
@@ -394,7 +400,7 @@
       </div>
       <button class="deck-btn" id="btn-open-deck" type="button">
         <span>✦ 奇物箔金牌</span>
-        <span class="deck-count" id="deck-count">0 / 21</span>
+        <span class="deck-count" id="deck-count">0 / 27</span>
       </button>
     </header>
 
@@ -425,8 +431,8 @@
     </footer>
   </div>
 
-  <script src="./games_manifest.js?v=20261229v5"></script>
-  <script src="./assets/foil_tarot.js?v=20261229v5"></script>
+  <script src="./games_manifest.js?v=20261229v6"></script>
+  <script src="./assets/foil_tarot.js?v=20261229v6"></script>
   <script>
     (function () {
       'use strict';

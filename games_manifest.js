@@ -68,6 +68,28 @@ window.DAILY_GAMES = [
     cardPos: '50% 45%',
     playUrl: './Day03_虹桥无钉/index.html',
     reportUrl: './Day03_虹桥无钉/reports/02_学科灵感与现实应用.md'
+  },
+  {
+    id: 'day04',
+    day: 'DAY 04',
+    date: '2026-12-29',
+    title: '断键重连',
+    kicker: 'DAY 04 · 万物分子局 · 6 关',
+    spark: '化学 · 分子键',
+    themeClass: 'p-rose',
+    sparkClass: 'spark-rose',
+    dotColor: '#fb7185',
+    venueTag: '瑞士分子图谱',
+    tagline: '亲手划断旧化学键、磁吸重组新分子——看 9 颗原子从汽化逃逸瞬间变液态燃焰！',
+    shortDesc: '划断旧键、磁吸拼出新分子，亲眼见证沸点飙升与燃烧放热。',
+    stagesCount: 6,
+    stageUnit: '关',
+    stageNames: ['伤口白泡泡', '装不住的酒精灯', '浴室毒气拆弹', '灶火的能量差价', '空气里的铁锁链', '气体织成保鲜膜'],
+    coverUrl: './assets/covers/day04_molecules.jpg?v=20261229v6',
+    coverPos: '50% 46%',
+    cardPos: '46% 48%',
+    playUrl: './Day04_断键重连/index.html',
+    reportUrl: './Day04_断键重连/reports/02_学科灵感与现实应用.md'
   }
 ];
 

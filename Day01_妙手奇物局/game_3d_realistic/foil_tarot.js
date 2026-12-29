@@ -11,13 +11,15 @@
   const PALETTES = {
     day01: { bg1: '#0b1d36', bg2: '#091324', accent: '#38bdf8', glow: 'rgba(56,189,248,0.28)', tag: '物理之光', sealChar: '光' },
     day02: { bg1: '#0c211b', bg2: '#14110b', accent: '#f59e0b', glow: 'rgba(245,158,11,0.26)', tag: '器物之化', sealChar: '化' },
-    day03: { bg1: '#0c2422', bg2: '#0b151a', accent: '#2dd4bf', glow: 'rgba(45,212,191,0.26)', tag: '宋画之力', sealChar: '力' }
+    day03: { bg1: '#0c2422', bg2: '#0b151a', accent: '#2dd4bf', glow: 'rgba(45,212,191,0.26)', tag: '宋画之力', sealChar: '力' },
+    day04: { bg1: '#261414', bg2: '#140c10', accent: '#fb7185', glow: 'rgba(251,113,133,0.26)', tag: '分子之键', sealChar: '键' }
   };
 
   const GAME_META = {
     day01: { name: '妙手奇物局', day: 'DAY 01', playUrl: './Day01_妙手奇物局/game_3d_realistic/index.html', accent: '#38bdf8' },
     day02: { name: '巷口焕新铺', day: 'DAY 02', playUrl: './Day02_巧手造物/index.html', accent: '#f59e0b' },
-    day03: { name: '虹桥无钉',   day: 'DAY 03', playUrl: './Day03_虹桥无钉/index.html', accent: '#2dd4bf' }
+    day03: { name: '虹桥无钉',   day: 'DAY 03', playUrl: './Day03_虹桥无钉/index.html', accent: '#2dd4bf' },
+    day04: { name: '断键重连',   day: 'DAY 04', playUrl: './Day04_断键重连/index.html', accent: '#fb7185' }
   };
 
   const CARDS = [
@@ -151,6 +153,44 @@
       title: '无 钉 虹 桥', maxim: '双拱相贯不用钉 · 越压越紧锁汴河', seal: '宋代绝艺',
       lifeTip: '《清明上河图》中的汴水虹桥靠错落编木互相压紧形成自锁拱，桥上车马越重、木榫咬合越牢，是力学与工艺的巅峰。',
       art: 'd3_hongqiao'
+    },
+
+    // ================= DAY 04 · 断键重连：万物分子局 (6 张) =================
+    {
+      id: 'day04_1', gameId: 'day04', stageId: 1, no: 'NO.22',
+      title: '脆 键 生 氧', maxim: '过氧单键一触断 · 化作清水与白泡', seal: '伤口杀菌',
+      lifeTip: '医用双氧水里脆弱的 O—O 键仅 146 kJ/mol，一遇伤口过氧化氢酶便迅速分解成水和纯氧白泡，温和杀灭厌氧菌。',
+      art: 'd4_peroxide'
+    },
+    {
+      id: 'day04_2', gameId: 'day04', stageId: 2, no: 'NO.23',
+      title: '异 构 沸 点', maxim: '九子同身换搭法 · 氢键锁液升百度', seal: '同分异构',
+      lifeTip: '二甲醚（-24°C 气体）和酒精（+78°C 液体）一模一样 9 颗原子，只因酒精末端多出 -OH 氢键钩，室温才能乖乖待在瓶里。',
+      art: 'd4_isomer'
+    },
+    {
+      id: 'day04_3', gameId: 'day04', stageId: 3, no: 'NO.24',
+      title: '守 恒 警 报', maxim: '水盐凑齐余双氯 · 洁厕八四莫混倒', seal: '浴室保命',
+      lifeTip: '原子绝不会凭空消失：洁厕灵（HCl）混 84 液（NaClO）凑出水与食盐后，剩余氯原子必然成对变黄绿剧毒氯气 Cl₂↑。',
+      art: 'd4_chlorine'
+    },
+    {
+      id: 'day04_4', gameId: 'day04', stageId: 4, no: 'NO.25',
+      title: '键 能 差 价', maxim: '新键更稳甩余热 · 燃气灶火真账本', seal: '燃烧本质',
+      lifeTip: '燃气燃烧放热不是把原子烧没了，而是生成超稳 C=O 与 O—H 新键放出的热量远超断旧键成本，净赚 802 kJ/mol 差价。',
+      art: 'd4_combustion'
+    },
+    {
+      id: 'day04_5', gameId: 'day04', stageId: 5, no: 'NO.26',
+      title: '催 化 破 锁', maxim: '九百千焦三键硬 · 铁垫降垒化春肥', seal: '哈伯固氮',
+      lifeTip: '空气里 78% 都是氮气，但 N≡N 三键高达 945 kJ/mol 极难拆开；哈伯法靠铁触媒降低门槛合成氨肥，养活了近半个地球。',
+      art: 'd4_haber'
+    },
+    {
+      id: 'day04_6', gameId: 'day04', stageId: 6, no: 'NO.27',
+      title: '链 织 薄 膜', maxim: '撬开双键一根弦 · 气态小卒织成膜', seal: '加聚塑料',
+      lifeTip: '家里透明柔软的食品保鲜膜（聚乙烯 PE），正是催化剂撬开气态乙烯 C=C 双键的一弦，让小分子首尾拉手织成的超长碳链。',
+      art: 'd4_polymer'
     }
   ];
 
@@ -182,21 +222,23 @@
       } catch (e) {}
     });
 
-    // 兼容 Day 03 独立键
-    try {
-      const r3 = localStorage.getItem('daily_day03_hongqiao_done');
-      if (r3) {
-        const m3 = JSON.parse(r3) || {};
-        Object.keys(m3).forEach(function (id) { if (m3[id]) unlocked.add('day03_' + Number(id)); });
-      }
-    } catch (e) {}
+    // 兼容 Day 03 & Day 04 独立键
+    [['daily_day03_hongqiao_done', 'day03'], ['daily_day04_bond_done', 'day04']].forEach(function (pair) {
+      try {
+        const r = localStorage.getItem(pair[0]);
+        if (r) {
+          const m = JSON.parse(r) || {};
+          Object.keys(m).forEach(function (id) { if (m[id]) unlocked.add(pair[1] + '_' + Number(id)); });
+        }
+      } catch (e) {}
+    });
 
     return unlocked;
   }
 
   function getStats() {
     const u = readUnlockedSet();
-    const byGame = { day01: 0, day02: 0, day03: 0 };
+    const byGame = { day01: 0, day02: 0, day03: 0, day04: 0 };
     CARDS.forEach(function (c) {
       if (u.has(c.id)) byGame[c.gameId] = (byGame[c.gameId] || 0) + 1;
     });
@@ -625,7 +667,7 @@
       c.font = '900 15px ui-monospace,monospace'; c.fillStyle = '#6ee7b7'; c.textAlign = 'center';
       c.fillText('索抗重 · 木抗风掀', cx, y + h - 22);
     }
-    else {
+    else if (art === 'd3_hongqiao') {
       // d3_hongqiao: 终极编木虹桥双拱互锁
       const sky = c.createLinearGradient(0, y, 0, y + h);
       sky.addColorStop(0, '#132a29'); sky.addColorStop(1, '#071418');
@@ -635,7 +677,6 @@
       c.beginPath(); c.moveTo(lx, yB); c.quadraticCurveTo(cx, cy - 86, rx, yB); c.stroke();
       c.strokeStyle = '#2dd4bf'; c.lineWidth = 5;
       c.beginPath(); c.moveTo(lx + 16, yB + 14); c.quadraticCurveTo(cx, cy - 58, rx - 16, yB + 14); c.stroke();
-      // 编木横贯榫点
       for (let i = 1; i <= 5; i++) {
         const u = i / 6;
         const px = lx + (rx - lx) * u;
@@ -645,6 +686,102 @@
       c.shadowBlur = 0;
       c.font = '900 15px ui-monospace,monospace'; c.fillStyle = '#fde68a'; c.textAlign = 'center';
       c.fillText('汴水虹桥 · 越压越紧', cx, y + h - 22);
+    }
+    // ================= DAY 04 ARTWORKS =================
+    else if (art === 'd4_peroxide') {
+      c.fillStyle = '#1b1014'; c.fillRect(x, y, w, h);
+      // 划断 O-O 单键火花 + 升腾纯氧白泡
+      c.strokeStyle = '#ef4444'; c.lineWidth = 5; c.setLineDash([7, 6]);
+      c.beginPath(); c.moveTo(cx - 56, cy); c.lineTo(cx + 56, cy); c.stroke(); c.setLineDash([]);
+      c.strokeStyle = '#fde047'; c.lineWidth = 4; c.shadowColor = '#f59e0b'; c.shadowBlur = 14;
+      c.beginPath(); c.moveTo(cx - 20, cy - 54); c.lineTo(cx + 22, cy + 52); c.stroke(); c.shadowBlur = 0;
+      [[cx - 64, cy, 26, '#e3674f', 'O'], [cx + 64, cy, 26, '#e3674f', 'O'], [cx - 110, cy + 44, 16, '#f8fafc', 'H'], [cx + 110, cy + 44, 16, '#f8fafc', 'H']].forEach(function (a) {
+        c.fillStyle = a[3]; c.beginPath(); c.arc(a[0], a[1], a[2], 0, Math.PI * 2); c.fill();
+        c.fillStyle = a[3] === '#f8fafc' ? '#1e293b' : '#fff'; c.font = '900 16px Georgia,serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(a[4], a[0], a[1]);
+      });
+      c.textBaseline = 'alphabetic';
+      c.font = '900 15px ui-monospace,monospace'; c.fillStyle = '#fde68a'; c.textAlign = 'center';
+      c.fillText('O—O 仅 146 kJ → 2 H₂O + O₂↑', cx, y + h - 20);
+    }
+    else if (art === 'd4_isomer') {
+      c.fillStyle = '#1a1116'; c.fillRect(x, y, w, h);
+      // C-C-O-H 乙醇骨架 + 蓝氢键光晕
+      c.fillStyle = 'rgba(56,189,248,0.22)'; c.beginPath(); c.arc(cx + 72, cy, 56, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = '#f5d07a'; c.lineWidth = 6;
+      c.beginPath(); c.moveTo(cx - 88, cy); c.lineTo(cx - 14, cy); c.lineTo(cx + 58, cy); c.lineTo(cx + 104, cy - 32); c.stroke();
+      [[cx - 88, cy, 24, '#475569', 'C'], [cx - 14, cy, 24, '#475569', 'C'], [cx + 58, cy, 22, '#e3674f', 'O'], [cx + 104, cy - 32, 15, '#f8fafc', 'H']].forEach(function (a) {
+        c.fillStyle = a[3]; c.beginPath(); c.arc(a[0], a[1], a[2], 0, Math.PI * 2); c.fill();
+        c.fillStyle = a[3] === '#f8fafc' ? '#1e293b' : '#fff'; c.font = '900 15px Georgia,serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(a[4], a[0], a[1]);
+      });
+      c.textBaseline = 'alphabetic';
+      c.font = '900 15px ui-monospace,monospace'; c.fillStyle = '#38bdf8'; c.textAlign = 'center';
+      c.fillText('-24°C 气 → +78°C 液（-OH 氢键）', cx, y + h - 20);
+    }
+    else if (art === 'd4_chlorine') {
+      c.fillStyle = '#141d10'; c.fillRect(x, y, w, h);
+      const tg = c.createRadialGradient(cx, cy - 10, 14, cx, cy - 10, 128);
+      tg.addColorStop(0, 'rgba(163,230,53,0.46)'); tg.addColorStop(1, 'rgba(163,230,53,0)');
+      c.fillStyle = tg; c.beginPath(); c.arc(cx, cy - 10, 128, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = '#ef4444'; c.lineWidth = 7;
+      c.beginPath(); c.moveTo(cx - 56, cy - 10); c.lineTo(cx + 56, cy - 10); c.stroke();
+      [[cx - 58, cy - 10], [cx + 58, cy - 10]].forEach(function (p) {
+        c.fillStyle = '#65a30d'; c.strokeStyle = '#d9f99d'; c.lineWidth = 2.5;
+        c.beginPath(); c.arc(p[0], p[1], 32, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.fillStyle = '#fff'; c.font = '900 18px Georgia,serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Cl', p[0], p[1]);
+      });
+      c.textBaseline = 'alphabetic';
+      c.font = '900 15px ui-monospace,monospace'; c.fillStyle = '#bef264'; c.textAlign = 'center';
+      c.fillText('Cl—Cl 氯气 · 严禁混倒！', cx, y + h - 20);
+    }
+    else if (art === 'd4_combustion') {
+      c.fillStyle = '#1e110c'; c.fillRect(x, y, w, h);
+      // O=C=O 超稳双键释放金焰
+      const fg = c.createRadialGradient(cx, cy - 16, 12, cx, cy - 16, 130);
+      fg.addColorStop(0, 'rgba(245,158,11,0.45)'); fg.addColorStop(1, 'rgba(245,158,11,0)');
+      c.fillStyle = fg; c.beginPath(); c.arc(cx, cy - 16, 130, 0, Math.PI * 2); c.fill();
+      [-7, 7].forEach(function (dy) {
+        c.strokeStyle = '#fde047'; c.lineWidth = 4.5;
+        c.beginPath(); c.moveTo(cx - 96, cy - 16 + dy); c.lineTo(cx + 96, cy - 16 + dy); c.stroke();
+      });
+      [[cx - 96, cy - 16, 26, '#e3674f', 'O'], [cx, cy - 16, 28, '#475569', 'C'], [cx + 96, cy - 16, 26, '#e3674f', 'O']].forEach(function (a) {
+        c.fillStyle = a[3]; c.beginPath(); c.arc(a[0], a[1], a[2], 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#fff'; c.font = '900 17px Georgia,serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(a[4], a[0], a[1]);
+      });
+      c.textBaseline = 'alphabetic';
+      c.font = '900 15px ui-monospace,monospace'; c.fillStyle = '#fde047'; c.textAlign = 'center';
+      c.fillText('ΔH = -802 kJ/mol · 放热沸茶', cx, y + h - 20);
+    }
+    else if (art === 'd4_haber') {
+      c.fillStyle = '#111a26'; c.fillRect(x, y, w, h);
+      // 黄铜催化剂圆环 + N≡N 三键被撬开
+      c.strokeStyle = '#f59e0b'; c.lineWidth = 3; c.setLineDash([6, 4]);
+      c.beginPath(); c.arc(cx, cy - 8, 96, 0, Math.PI * 2); c.stroke(); c.setLineDash([]);
+      [-10, 0, 10].forEach(function (dy) {
+        c.strokeStyle = '#60a5fa'; c.lineWidth = 4;
+        c.beginPath(); c.moveTo(cx - 56, cy - 8 + dy); c.lineTo(cx + 56, cy - 8 + dy); c.stroke();
+      });
+      [[cx - 60, cy - 8], [cx + 60, cy - 8]].forEach(function (p) {
+        c.fillStyle = '#2563eb'; c.beginPath(); c.arc(p[0], p[1], 28, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#fff'; c.font = '900 18px Georgia,serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('N', p[0], p[1]);
+      });
+      c.textBaseline = 'alphabetic';
+      c.font = '900 15px ui-monospace,monospace'; c.fillStyle = '#93c5fd'; c.textAlign = 'center';
+      c.fillText('N≡N (945 kJ) → 铁触媒 → 2 NH₃', cx, y + h - 20);
+    }
+    else {
+      // d4_polymer: 聚乙烯锯齿长链薄膜
+      c.fillStyle = '#161420'; c.fillRect(x, y, w, h);
+      const pts = [[cx - 125, cy + 16], [cx - 75, cy - 22], [cx - 25, cy + 16], [cx + 25, cy - 22], [cx + 75, cy + 16], [cx + 125, cy - 22]];
+      c.strokeStyle = '#38bdf8'; c.lineWidth = 6; c.shadowColor = '#38bdf8'; c.shadowBlur = 12;
+      c.beginPath(); pts.forEach(function (p, i) { if (i === 0) c.moveTo(p[0], p[1]); else c.lineTo(p[0], p[1]); }); c.stroke(); c.shadowBlur = 0;
+      pts.forEach(function (p) {
+        c.fillStyle = '#475569'; c.strokeStyle = '#f5d07a'; c.lineWidth = 2;
+        c.beginPath(); c.arc(p[0], p[1], 16, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.fillStyle = '#fff'; c.font = '900 12px Georgia,serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('C', p[0], p[1]);
+      });
+      c.textBaseline = 'alphabetic';
+      c.font = '900 15px ui-monospace,monospace'; c.fillStyle = '#fde68a'; c.textAlign = 'center';
+      c.fillText('n CH₂=CH₂ → -[CH₂-CH₂]-n', cx, y + h - 20);
     }
 
     c.restore();
@@ -975,6 +1112,7 @@
         '<button type="button" class="ft-tab" data-f="day01">妙手奇物局 (' + stats.byGame.day01 + '/8)</button>' +
         '<button type="button" class="ft-tab" data-f="day02">巷口焕新铺 (' + stats.byGame.day02 + '/7)</button>' +
         '<button type="button" class="ft-tab" data-f="day03">虹桥无钉 (' + stats.byGame.day03 + '/6)</button>' +
+        '<button type="button" class="ft-tab" data-f="day04">断键重连 (' + (stats.byGame.day04 || 0) + '/6)</button>' +
       '</div>' +
       '<button type="button" class="ft-close" aria-label="关闭">✕</button>';
 
